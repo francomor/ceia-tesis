@@ -5,32 +5,32 @@
 
 
 % El títulos de la memoria, se usa en la carátula y se puede usar el cualquier lugar del documento con el comando \ttitle
-\titulo{Título del proyecto} 
+\titulo{Desarrollo de un sistema inteligente de pronóstico probabilístico subestacional de eventos de precipitación para el centro de Argentina}
 
 % Nombre del posgrado, se usa en la carátula y se puede usar el cualquier lugar del documento con el comando \degreename
-\posgrado{Carrera de Especialización en Sistemas Embebidos} 
-%\posgrado{Carrera de Especialización en Internet de las Cosas} 
-%\posgrado{Carrera de Especialización en Inteligencia Artificial}
-%\posgrado{Maestría en Sistemas Embebidos} 
+%\posgrado{Carrera de Especialización en Sistemas Embebidos}
+%\posgrado{Carrera de Especialización en Internet de las Cosas}
+\posgrado{Carrera de Especialización en Inteligencia Artificial}
+%\posgrado{Maestría en Sistemas Embebidos}
 %\posgrado{Maestría en Internet de las cosas}
 
 % Tu nombre, se puede usar el cualquier lugar del documento con el comando \authorname
 % IMPORTANTE: no omitir titulaciones ni tildación en los nombres, también se recomienda escribir los nombres completos (tal cual los tienen en su documento)
-\autor{Título y Nombre del autor}
+\autor{Ing. Franco Marcelo Morero}
 
 % El nombre del director y co-director, se puede usar el cualquier lugar del documento con el comando \supname y \cosupname y \pertesupname y \pertecosupname
-\director{Título y Nombre del director}
-\pertenenciaDirector{pertenencia} 
+\director{Dra. Ing. Carolina Salto}
+\pertenenciaDirector{LISI -- FI-UNLPam}
 \codirector{} % para que aparezca en la portada se debe descomentar la opción codirector en los parámetros de documentclass
-\pertenenciaCoDirector{FIUBA}
+\pertenenciaCoDirector{}
 
 % Nombre del cliente, quien va a aprobar los resultados del proyecto, se puede usar con el comando \clientename y \empclientename
-\cliente{Nombre del cliente}
-\empresaCliente{Empresa del cliente}
- 
-\fechaINICIO{30 de abril de 2023}		%Fecha de inicio de la cursada de GdP \fechaInicioName
-\fechaFINALPlan{18 de junio de 2023} 	%Fecha de final de cursada de GdP
-\fechaFINALTrabajo{15 de mayo de 2024}	%Fecha de defensa pública del trabajo final
+\cliente{Ing. Pablo M. Vázquez}
+\empresaCliente{INTA, EEA Anguil}
+
+\fechaINICIO{28 de abril de 2026}		%Fecha de inicio de la cursada de GdP \fechaInicioName
+\fechaFINALPlan{16 de junio de 2026} 	%Fecha de final de cursada de GdP
+\fechaFINALTrabajo{diciembre de 2026}	%Fecha de defensa pública del trabajo final
 
 
 \begin{document}
@@ -59,7 +59,7 @@
 \rowcolor[HTML]{C0C0C0} 
 Revisión & \multicolumn{1}{c|}{\cellcolor[HTML]{C0C0C0}Detalles de los cambios realizados} & Fecha      \\ \hline
 0      & Creación del documento                                 &\fechaInicioName \\ \hline
-%1      & Se completa hasta el punto 5 inclusive                & {día} de {mes} de 202X \\ \hline
+1      & Se completa hasta el punto 5 inclusive                & 9 de mayo de 2026 \\ \hline
 %2      & Se completa hasta el punto 9 inclusive
 %		  Se puede agregar algo más \newline
 %		  En distintas líneas \newline
@@ -85,7 +85,7 @@ Buenos Aires, \fechaInicioName
 
 \vspace{2cm}
 
-Por medio de la presente se acuerda con el \authorname\hspace{1px} que su Trabajo Final de la \degreename\hspace{1px} se titulará ``\ttitle'' y consistirá en \textcolor{red}{la implementación de un prototipo de un sistema de control de temperatura de una caldera industrial}. El trabajo tendrá un presupuesto preliminar estimado de \textcolor{red}{600} horas y un costo estimado de \textcolor{red}{\$ XXX}, con fecha de inicio el \fechaInicioName\hspace{1px} y fecha de presentación pública el \fechaFinalName.
+Por medio de la presente se acuerda con el \authorname\hspace{1px} que su Trabajo Final de la \degreename\hspace{1px} se titulará ``\ttitle'' y consistirá en la automatización del pipeline de ingesta y preprocesamiento de datos meteorológicos históricos, la mejora del modelo \textit{random forest} desarrollado por la Estación Experimental Agropecuaria Anguil (EEA) del INTA, y el desarrollo de módulos de inteligencia artificial para la detección de degradación de predictores y la recalibración adaptativa del índice IS15d. El trabajo tendrá un presupuesto preliminar estimado de 600 horas y un costo estimado de \textcolor{red}{USD POR DEFINIR} (a precisar en la sección~\ref{sec:presupuesto}), con fecha de inicio el \fechaInicioName\hspace{1px} y fecha de presentación pública el \fechaFinalName.
 
 Se adjunta a esta acta la planificación inicial.
 
@@ -106,144 +106,113 @@ Se adjunta a esta acta la planificación inicial.
 \section{1. Descripción técnica-conceptual del proyecto a realizar}
 \label{sec:descripcion}
 
-\begin{consigna}{red} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
-El objetivo es que el lector, en una o dos páginas, exponga de qué se trata el proyecto y cuáles son sus desafíos, cuál es la motivación para realizarlo y su importancia.
+La producción agropecuaria del centro de Argentina enfrenta una vulnerabilidad creciente debido a la variabilidad climática y a la recurrencia de eventos extremos. La sequía de 2022-2023, la más severa de las últimas cuatro décadas, redujo un 37\,\% la producción agrícola y generó pérdidas estimadas en USD 24\,700 millones. Los modelos meteorológicos globales (GFS, GEFS, ECMWF) presentan sesgos sistemáticos en la región pampeana: tienden a sobreestimar la probabilidad de lluvia, lo que produce una falsa percepción de alivio hídrico y conduce a decisiones erróneas en siembra, logística y seguros.
 
-Se debe introducir el contexto del proyecto, el estado del arte en la temática, describir la propuesta de valor, cuál es el problema que atiende y cuál es la solución que se propone. Se debe dar una descripción funcional de la solución que incluya un diagrama en bloques.
+El INTA EEA Anguil, en conjunto con el Laboratorio de Investigación en Sistemas Inteligentes (LISI) de la Facultad de Ingeniería de la UNLPam, desarrolló el sistema PRONOSEQ: un esquema de pronóstico probabilístico subestacional basado en un modelo \textit{random forest} que estima el índice IS15d, calibrado para detectar eventos de precipitación acumulada $\geq$\,30\,mm en ventanas de 15 días, condicionados a períodos de sequía previa $\geq$\,20 días. El modelo actual presenta un desempeño prometedor en validaciones preliminares, pero exhibe dos limitaciones operativas relevantes: la recopilación de imágenes y metadatos meteorológicos se realiza de forma manual, archivo por archivo, sobre series históricas de aproximadamente 40 años; y no existen mecanismos automáticos de detección de degradación de predictores ni de recalibración adaptativa frente a la no estacionariedad climática.
 
-Puede ser útil incluir en esta sección la respuesta a alguna de estas preguntas:
+Este Trabajo Final propone proyectar PRONOSEQ hacia una arquitectura escalable y adaptativa. Se construirá un pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos a partir de las fuentes consolidadas por el INTA (GFS, GEFS, ECMWF y observaciones in situ). Sobre esa base se refactorizará y optimizará el modelo \textit{random forest} existente, y se incorporarán módulos basados en inteligencia artificial capaces de evaluar la pérdida de significancia estadística de los predictores en ventanas móviles, recomendar la incorporación o eliminación de variables y disparar la recalibración del índice IS15d cuando el desempeño se deteriore.
 
-\begin{itemize}
-	\item ¿Cuál es el contexto del proyecto, es un emprendimiento personal, un proyecto para una empresa, es parte del programa de vinculación con empresas del posgrado?
-	\item ¿Existen o aplican condiciones especiales al proyecto, financiamiento de algún programa público o privado, acuerdos de confidencialidad, acuerdos sobre la propiedad intelectual de los entregables u otros?
-	\item ¿Cómo se compara la solución propuesta con el estado del arte en el campo de aplicación? ¿En qué aspectos destaca?
-	\item ¿Ayuda a la explicación si se incluye un lienzo Canvas del Modelo de Negocio?
-	\item ¿En qué estado del ciclo de vida está la solución que se propone?
-	\item ¿Cuáles son las características del cliente (el adoptante de los entregables del proyecto) qué valora, qué necesita?
-	\item ¿Por dónde pasa la innovación?
-\end{itemize}
+En la figura~\ref{fig:diagBloques} se presenta el diagrama en bloques del sistema. El flujo se organiza en seis bloques: 
 
-La descripción técnica-conceptual \textbf{debe incluir al menos un diagrama en bloques del sistema} y descripción funcional de la solución propuesta.
+* Ingesta automatizada de datos meteorológicos desde las fuentes provistas por el INTA. 
 
-Las figuras se deben mencionar en el texto ANTES de que aparezcan con una frase como la siguiente: ``En la figura \ref{fig:diagBloques} se presenta el diagrama en bloques del sistema. Se observa que...''.  La regla es que las figuras nunca pueden ir antes de ser mencionadas en el texto, porque sino el lector no entiende por qué de pronto aparece una figura.
+* Preprocesamiento y control de calidad, con limpieza, alineación temporal e imputación.
 
+* Construcción de predictores climáticos a partir de teleconexiones (MJO, AAO), anomalías de temperatura superficial del mar (SST), índices de bloqueos atmosféricos, condiciones de superficie y persistencia; 
+
+* Núcleo PRONOSEQ, con el modelo \textit{random forest} extendido y el cálculo del índice IS15d. 
+
+* Módulo de monitoreo de predictores y detección de degradación.
+
+* Módulo de recalibración adaptativa y publicación del pronóstico probabilístico para ventanas de 15 días.
+
+% TODO: reemplazar diagBloques.png por el diagrama propio del sistema PRONOSEQ.
 \begin{figure}[htpb]
-\centering 
+\centering
 \includegraphics[width=.65\textwidth]{./Figuras/diagBloques.png}
-\caption{Diagrama en bloques del sistema.}
+\caption{Diagrama en bloques del sistema PRONOSEQ.}
 \label{fig:diagBloques}
 \end{figure}
 
-\vspace{25px}
-
-El tamaño del texto en TODAS las figuras debe ser adecuado \textbf{para que NO pase lo que ocurre en la figura \ref{fig:diagBloques}}, donde el lector debe esforzarse para poder leer el texto. 
-
-Los colores usados en el diagrama deben ser adecuados, tal que ayuden a comprender mejor el diagrama. Se recomienda evitar colores primarios (como rojo, verde o cyan) y usar la gama de colores pastel.
-
-\end{consigna} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
+La propuesta innova en tres ejes respecto del estado del arte. En primer lugar, la regionalización: los desarrollos se calibran para el centro de Argentina y se enfocan en eventos relevantes para la decisión agropecuaria. En segundo lugar, la automatización integral del ciclo de datos, hoy resuelto de forma manual, que habilita la reproducibilidad y la escalabilidad de las recalibraciones regionales. Por último, la capacidad evolutiva del modelo: los módulos adaptativos permiten sostener el valor predictivo del índice IS15d ante cambios en los procesos conductores de la precipitación regional.
 
 \section{2. Identificación y análisis de los interesados}
 \label{sec:interesados}
 
-\begin{consigna}{red} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
-\textbf{Nota importante:} borrar esto y todas las consignas en color rojo antes de entregar este documento). Esto se hace eliminando el par de comandos que forman el bloque consigna, \verb!\begin{consigna}{red}! y \verb!\end{consigna}{red}! del código. 
- 
-Es inusual que una misma persona esté en más de un rol, incluso en proyectos chicos. Si se considera que una persona cumple dos o más roles, entonces \textbf{solo dejarla en el rol más importante}. 
-
-Por ejemplo, si una persona es Cliente pero también colabora u orienta, dejarla solo como Cliente. Si una persona es el Responsable, \textbf{no debe ser colocado también como miembro del equipo}.
-
-
 \begin{table}[ht]
-%\caption{Identificación de los interesados}
-%\label{tab:interesados}
 \begin{tabularx}{\linewidth}{@{}|l|X|X|l|@{}}
 \hline
-\rowcolor[HTML]{C0C0C0} 
+\rowcolor[HTML]{C0C0C0}
 Rol           & Nombre y Apellido & Organización 	& Puesto 	\\ \hline
-Auspiciante   &                   &              	&        	\\ \hline
-Cliente       & \clientename      &\empclientename	&        	\\ \hline
-Impulsor      &                   &              	&        	\\ \hline
+Cliente       & \clientename      & \empclientename	& Investigador \\ \hline
 Responsable   & \authorname       & FIUBA        	& Alumno 	\\ \hline
-Colaboradores &                   &              	&        	\\ \hline
-Orientador    & \supname	      & \pertesupname 	& Director del Trabajo Final \\ \hline
-Equipo        & miembro1 \newline 
-				miembro2          &              	&        	\\ \hline
-Opositores    &                   &              	&        	\\ \hline
-Usuario final &                   &              	&        	\\ \hline
+Orientador    & \supname	      & \pertesupname 	& Directora del Trabajo Final \\ \hline
+Usuario final & - & - & Sector agropecuario del centro de Argentina \\ \hline
 \end{tabularx}
 \end{table}
 
-El Director suele ser uno de los orientadores.
+A continuación se describen las principales características de cada interesado:
 
-No dejar celdas vacías; si no hay nada que poner en una celda colocar un signo ``-''.
-
-No dejar filas vacías; si no hay nada que poner en una fila entonces eliminarla.
-
-Es deseable listar a continuación las principales características de cada interesado.
- 
-Por ejemplo:
 \begin{itemize}
-	\item Orientador: la Dra. Ing. María Gómez es experta en la temática y va a ayudar con la definición de los requerimientos y el desarrollo del firmware del embebido.
-	\item Auspiciante: es riguroso y exigente con la rendición de gastos. Tener mucho cuidado con esto.
-	\item Equipo: Juan Perez, suele pedir licencia porque tiene un familiar con una enfermedad. Planificar considerando esto.
+	\item \textbf{Cliente:} Pablo M. Vázquez es responsable del INTA EEA Anguil, autor del modelo \textit{random forest} base de PRONOSEQ y proveedor de las fuentes de datos meteorológicos. Es el principal validador funcional del proyecto y el encargado de aprobar los entregables desde la perspectiva agroclimática.
+	\item \textbf{Orientadora:} la Dra. Ing. Carolina Salto, responsable del LISI, conduce el trabajo desde el aspecto metodológico y aporta experiencia en sistemas inteligentes.
+	\item \textbf{Responsable:} \authorname\hspace{1px} es el alumno a cargo del desarrollo, la validación y la documentación del Trabajo Final.
+	\item \textbf{Usuario final:} sector agropecuario del centro de Argentina, sensibles a falsos positivos por su impacto operativo en la planificación de siembra, logística y contratación de seguros.
 \end{itemize}
-
-\end{consigna} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
 
 
 \section{3. Propósito del proyecto}
 \label{sec:proposito}
 
-\begin{consigna}{red} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
-
-¿Por qué se hace el proyecto? ¿Qué se quiere lograr? 
-
-Se recomienda que sea solo un párrafo que continúe con la idea de la frase ``el propósito de este proyecto es...'' (omitir la frase, ya que está en el título de la sección).
-\end{consigna}
+Desarrollar el sistema PRONOSEQ, automatizando el ciclo de ingesta y preprocesamiento de datos meteorológicos hoy resuelto de forma manual, mejorando el modelo \textit{random forest} existente y dotándolo de módulos de inteligencia artificial para la detección de degradación de predictores y la recalibración adaptativa del índice IS15d. Se busca reducir el sesgo sistemático de los modelos globales en la región pampeana y entregar al INTA y a los productores agropecuarios del centro de Argentina una herramienta validada, escalable y operativamente sostenible que mitigue las pérdidas asociadas a eventos extremos de precipitación, estimadas históricamente entre el 10\,\% y el 15\,\% del rendimiento agrícola.
 
 \section{4. Alcance del proyecto}
 \label{sec:alcance}
 
-\begin{consigna}{red}
-¿Qué se incluye y que no se incluye en este proyecto?
-
-Se refiere al trabajo que se va a hacer para entregar el producto o resultado especificado. 
-
-Explicitar todo lo quede comprendido dentro del alcance del proyecto. Por ejemplo:
-
 El proyecto incluye:
 \begin{itemize}
-	\item Ítem 1.
-	\item Ítem 2.
+	\item Automatización del pipeline de datos:
 		\begin{itemize}
-		\item Subítem 1.
-		\item Subítem 2.
-		\item ...
+			\item Relevamiento de las fuentes y endpoints de descarga utilizados por el INTA (GFS, GEFS, ECMWF, reanálisis y observaciones in situ).
+			\item Desarrollo de scripts reproducibles de descarga, validación y almacenamiento de imágenes y metadatos meteorológicos sobre series históricas de aproximadamente 20 años.
+			\item Preprocesamiento, control de calidad e imputación de series temporales.
 		\end{itemize}
-	\item ...
-	
+	\item Mejora del modelo PRONOSEQ:
+		\begin{itemize}
+			\item Refactor y documentación del código \textit{random forest} desarrollado por el INTA.
+			\item Construcción del set de predictores climáticos (teleconexiones MJO y AAO, anomalías de SST, índices de bloqueos atmosféricos, condiciones de superficie y persistencia).
+			\item Reentrenamiento, validación y cuantificación de la mejora del índice IS15d para eventos $\geq$\,30\,mm en ventanas de 15 días tras sequías $\geq$\,20 días.
+		\end{itemize}
+	\item Módulos adaptativos basados en inteligencia artificial:
+		\begin{itemize}
+			\item Monitoreo de la significancia estadística de los predictores en ventanas móviles.
+			\item Mecanismo de recomendación automática de inclusión y eliminación de variables.
+			\item Disparador de recalibración automática del índice IS15d.
+		\end{itemize}
 \end{itemize}
 
-Explicitar además todo lo que no quede incluido (``El presente proyecto no incluye...'')
-
-\end{consigna} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
+El presente proyecto no incluye:
+\begin{itemize}
+	\item El despliegue operativo a escala nacional ni la integración con sistemas externos de alerta temprana o plataformas comerciales.
+	\item El desarrollo de interfaces gráficas finales o dashboards de usuario; el entregable es un prototipo de validación.
+	\item La extensión geográfica fuera del centro de Argentina.
+	\item El pronóstico de variables meteorológicas distintas de la precipitación acumulada.
+	\item El pronóstico a horizontes temporales distintos de 15 días.
+	\item El mantenimiento del sistema con posterioridad a la defensa del Trabajo Final.
+\end{itemize}
 
 
 \section{5. Supuestos del proyecto}
 \label{sec:supuestos}
 
-\begin{consigna}{red} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
-``Para el desarrollo del presente proyecto se supone que: ...''
+Para el desarrollo del presente proyecto se supone que:
 
 \begin{itemize}
-	\item Supuesto 1.
-	\item Supuesto 2.
-	\item ...
+	\item Pablo M. Vázquez (INTA) entregará en tiempo y forma las direcciones de descarga y los metadatos asociados a las fuentes meteorológicas que utiliza el modelo \textit{random forest} base, así como una versión funcional del código existente.
+	\item El acceso a GFS, GEFS y ECMWF se mantendrá disponible y bajo licencias compatibles durante todo el desarrollo del proyecto.
+	\item Los registros históricos de precipitación y de variables meteorológicas para el centro de Argentina tendrán cobertura y calidad suficientes para entrenar y validar las mejoras del índice IS15d.
+	\item Las teleconexiones (MJO, AAO), las anomalías de SST y los índices de bloqueos atmosféricos mantendrán una relación predictiva detectable con la precipitación regional, suficiente como para sostener el valor operativo del índice IS15d.
 \end{itemize}
-
-Por ejemplo, se podrían incluir supuestos respecto a disponibilidad de tiempo y recursos humanos y materiales, sobre la factibilidad técnica de distintos aspectos del proyecto, sobre otras cuestiones que sean necesarias para el éxito del proyecto como condiciones macroeconómicas o reglamentarias.
-
-\end{consigna} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
 
 \section{6. Requerimientos}
 \label{sec:requerimientos}

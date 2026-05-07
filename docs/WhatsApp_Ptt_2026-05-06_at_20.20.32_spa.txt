@@ -1,0 +1,8 @@
+00:00:00,899 --> 00:00:45,559 [Speaker 0]
+Hola, Franco, ¿cómo va? Una cosa positiva de Vázquez, el contacto que tenemos con INTA, es que contesta muy rápido. El lunes estuvimos, eh, allá. Tiene avanzado bastante su código, su modelo de [chasquido de lengua] aprendizaje automático, son unos random forest para predecir el clima. Por los cálculos que le he hecho, eh, funciona muy bien. Lo que nos quedamos ahora para avanzar es en la automatización de la recopilación de la información. Él bajó mucha, eh, imágenes y metadatos de forma manual y los procesó de forma manual. Con esto quiero decir de que, eh, iba día por día, eh, buscando archivos. 
+
+00:00:46,899 --> 00:01:18,639 [Speaker 0]
+No sé, seleccionaba los archivos del primero de enero, de los cuarenta años que él estaba recabando para sacar la temperatura media que había en ese día a través de los años. Que esas son cosas que se pueden automatizar y muy fácil, sabiendo cómo bajar las imágenes. Así que quedamos en ese proceso que él nos va a enviar todos los archivos, eh, perdón, todas las direcciones de donde él baja la información y nosotros, eh, tratar de hacer un código para automatizar ese proceso. Eh, y bueno, y también estamos en el proceso de, eh, 
+
+00:01:19,659 --> 00:01:44,719 [Speaker 0]
+obviamente, que mu-mucho ayudados por la inteligencia artificial, de mejorar el código que él tiene como para avanzar en el paso siguiente. Estamos por escribir. Nos dio mucho material para escribir trabajos de divulgación. Eh, así que bueno, estamos bastante encaminados con eso. Así que cuando vos tengas que definir más el proyecto e ir avanzando, bueno, nos ponemos en contacto, hacemos alguna videollamada y avanzamos
