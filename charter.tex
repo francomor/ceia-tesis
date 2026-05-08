@@ -1,7 +1,9 @@
 \documentclass[
 11pt, % The default document font size, options: 10pt, 11pt, 12pt
 %codirector, % Uncomment to add a codirector to the title page
-]{charter} 
+]{charter}
+
+\usepackage{svg} % Inclusión directa de SVG; requiere Inkscape al compilar.
 
 
 % El títulos de la memoria, se usa en la carátula y se puede usar el cualquier lugar del documento con el comando \ttitle
@@ -19,7 +21,7 @@
 \autor{Ing. Franco Marcelo Morero}
 
 % El nombre del director y co-director, se puede usar el cualquier lugar del documento con el comando \supname y \cosupname y \pertesupname y \pertecosupname
-\director{Dra. Ing. Carolina Salto}
+\director{Dra. Carolina Salto}
 \pertenenciaDirector{LISI -- FI-UNLPam}
 \codirector{} % para que aparezca en la portada se debe descomentar la opción codirector en los parámetros de documentclass
 \pertenenciaCoDirector{}
@@ -85,7 +87,7 @@ Buenos Aires, \fechaInicioName
 
 \vspace{2cm}
 
-Por medio de la presente se acuerda con el \authorname\hspace{1px} que su Trabajo Final de la \degreename\hspace{1px} se titulará ``\ttitle'' y consistirá en la automatización del pipeline de ingesta y preprocesamiento de datos meteorológicos históricos, la mejora del modelo \textit{random forest} desarrollado por la Estación Experimental Agropecuaria Anguil (EEA) del INTA, y el desarrollo de módulos de inteligencia artificial para la detección de degradación de predictores y la recalibración adaptativa del índice IS15d. El trabajo tendrá un presupuesto preliminar estimado de 600 horas y un costo estimado de \textcolor{red}{USD POR DEFINIR} (a precisar en la sección~\ref{sec:presupuesto}), con fecha de inicio el \fechaInicioName\hspace{1px} y fecha de presentación pública el \fechaFinalName.
+Por medio de la presente se acuerda con el \authorname\hspace{1px} que su Trabajo Final de la \degreename\hspace{1px} se titulará ``\ttitle'' y consistirá en la automatización del pipeline de datos meteorológicos del INTA EEA Anguil y la validación operativa del modelo IS15d mediante un flujo de \textit{MLOps} de reentrenamiento periódico. El trabajo tendrá un presupuesto preliminar estimado de 600 horas y un costo estimado de 9.900.000 \$ pesos, con fecha de inicio el \fechaInicioName\hspace{1px} y fecha de presentación pública en \fechaFinalName.
 
 Se adjunta a esta acta la planificación inicial.
 
@@ -106,35 +108,23 @@ Se adjunta a esta acta la planificación inicial.
 \section{1. Descripción técnica-conceptual del proyecto a realizar}
 \label{sec:descripcion}
 
-La producción agropecuaria del centro de Argentina enfrenta una vulnerabilidad creciente debido a la variabilidad climática y a la recurrencia de eventos extremos. La sequía de 2022-2023, la más severa de las últimas cuatro décadas, redujo un 37\,\% la producción agrícola y generó pérdidas estimadas en USD 24\,700 millones. Los modelos meteorológicos globales (GFS, GEFS, ECMWF) presentan sesgos sistemáticos en la región pampeana: tienden a sobreestimar la probabilidad de lluvia, lo que produce una falsa percepción de alivio hídrico y conduce a decisiones erróneas en siembra, logística y seguros.
+La producción agropecuaria del centro de Argentina enfrenta una vulnerabilidad creciente debido a la variabilidad climática y a la recurrencia de eventos extremos. La sequía de 2008-2009 redujo un 32\,\% la producción agrícola y representó una caída del 2,5\,\% del PBI nacional; en 2018, las pérdidas asociadas a lluvias mal pronosticadas superaron los USD 6\,000 millones; y la sequía de 2022-2023, la más severa de las últimas cuatro décadas, redujo un 37\,\% la producción agrícola y generó pérdidas estimadas en USD 24\,700 millones. Los modelos meteorológicos globales (GFS, GEFS, ECMWF) presentan sesgos sistemáticos en la región pampeana: tienden a sobreestimar la probabilidad de lluvia, lo que genera una falsa percepción de alivio hídrico y conduce a decisiones erróneas en siembra, logística de cosecha y contratación de seguros.
 
-El INTA EEA Anguil, en conjunto con el Laboratorio de Investigación en Sistemas Inteligentes (LISI) de la Facultad de Ingeniería de la UNLPam, desarrolló el sistema PRONOSEQ: un esquema de pronóstico probabilístico subestacional basado en un modelo \textit{random forest} que estima el índice IS15d, calibrado para detectar eventos de precipitación acumulada $\geq$\,30\,mm en ventanas de 15 días, condicionados a períodos de sequía previa $\geq$\,20 días. El modelo actual presenta un desempeño prometedor en validaciones preliminares, pero exhibe dos limitaciones operativas relevantes: la recopilación de imágenes y metadatos meteorológicos se realiza de forma manual, archivo por archivo, sobre series históricas de aproximadamente 40 años; y no existen mecanismos automáticos de detección de degradación de predictores ni de recalibración adaptativa frente a la no estacionariedad climática.
+El Instituto Nacional de Tecnología Agropecuaria (INTA), Estación Experimental Agropecuaria (EEA) Anguil, junto con el Laboratorio de Investigación en Sistemas Inteligentes (LISI) de la Facultad de Ingeniería de la UNLPam, impulsa el desarrollo de PRONOSEQ: un esquema probabilístico subestacional centrado en el índice IS15d. Formalmente, IS15d se define como la probabilidad de que la precipitación acumulada en los próximos 15 días sea $\geq$\,30\,mm, condicionada a un período previo de 20 días de sequía. 
 
-Este Trabajo Final propone proyectar PRONOSEQ hacia una arquitectura escalable y adaptativa. Se construirá un pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos a partir de las fuentes consolidadas por el INTA (GFS, GEFS, ECMWF y observaciones in situ). Sobre esa base se refactorizará y optimizará el modelo \textit{random forest} existente, y se incorporarán módulos basados en inteligencia artificial capaces de evaluar la pérdida de significancia estadística de los predictores en ventanas móviles, recomendar la incorporación o eliminación de variables y disparar la recalibración del índice IS15d cuando el desempeño se deteriore.
+Este Trabajo Final propone tres líneas de desarrollo. En primer lugar, un pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA. En segundo lugar, el desarrollo y la validación del modelo IS15d sobre la base consolidada, evaluando distintas familias de algoritmos de aprendizaje automático con criterios de desempeño y robustez. En tercer lugar, la implementación de un flujo de \textit{MLOps} que automatice la descarga, el reentrenamiento y la validación periódica del modelo. 
 
-En la figura~\ref{fig:diagBloques} se presenta el diagrama en bloques del sistema. El flujo se organiza en seis bloques: 
+En la figura~\ref{fig:diagBloques} se presenta el diagrama en bloques del sistema. Se observa que el sistema se compone de dos etapas principales más un módulo transversal de orquestación. La entrada son los datos meteorológicos provistos por las fuentes curadas por el INTA, y la salida es la probabilidad de sequía en los próximos 15 días.
 
-* Ingesta automatizada de datos meteorológicos desde las fuentes provistas por el INTA. 
 
-* Preprocesamiento y control de calidad, con limpieza, alineación temporal e imputación.
-
-* Construcción de predictores climáticos a partir de teleconexiones (MJO, AAO), anomalías de temperatura superficial del mar (SST), índices de bloqueos atmosféricos, condiciones de superficie y persistencia; 
-
-* Núcleo PRONOSEQ, con el modelo \textit{random forest} extendido y el cálculo del índice IS15d. 
-
-* Módulo de monitoreo de predictores y detección de degradación.
-
-* Módulo de recalibración adaptativa y publicación del pronóstico probabilístico para ventanas de 15 días.
-
-% TODO: reemplazar diagBloques.png por el diagrama propio del sistema PRONOSEQ.
 \begin{figure}[htpb]
 \centering
-\includegraphics[width=.65\textwidth]{./Figuras/diagBloques.png}
+\includesvg[width=\textwidth]{./Figuras/diagBloques}
 \caption{Diagrama en bloques del sistema PRONOSEQ.}
 \label{fig:diagBloques}
 \end{figure}
 
-La propuesta innova en tres ejes respecto del estado del arte. En primer lugar, la regionalización: los desarrollos se calibran para el centro de Argentina y se enfocan en eventos relevantes para la decisión agropecuaria. En segundo lugar, la automatización integral del ciclo de datos, hoy resuelto de forma manual, que habilita la reproducibilidad y la escalabilidad de las recalibraciones regionales. Por último, la capacidad evolutiva del modelo: los módulos adaptativos permiten sostener el valor predictivo del índice IS15d ante cambios en los procesos conductores de la precipitación regional.
+La propuesta innova en tres ejes respecto del estado del arte. En primer lugar, la regionalización: el sistema se calibra específicamente para el centro de Argentina, donde los modelos globales presentan los sesgos más severos. En segundo lugar, la automatización integral del ciclo de datos, hoy resuelto de forma manual, que habilita la reproducibilidad y la escalabilidad de futuras recalibraciones regionales. Por último, la incorporación de un flujo \textit{MLOps} que sostiene la operación del IS15d a lo largo del tiempo y sienta las bases para futuras extensiones adaptativas del sistema.
 
 \section{2. Identificación y análisis de los interesados}
 \label{sec:interesados}
@@ -154,17 +144,17 @@ Usuario final & - & - & Sector agropecuario del centro de Argentina \\ \hline
 A continuación se describen las principales características de cada interesado:
 
 \begin{itemize}
-	\item \textbf{Cliente:} Pablo M. Vázquez es responsable del INTA EEA Anguil, autor del modelo \textit{random forest} base de PRONOSEQ y proveedor de las fuentes de datos meteorológicos. Es el principal validador funcional del proyecto y el encargado de aprobar los entregables desde la perspectiva agroclimática.
-	\item \textbf{Orientadora:} la Dra. Ing. Carolina Salto, responsable del LISI, conduce el trabajo desde el aspecto metodológico y aporta experiencia en sistemas inteligentes.
+	\item \textbf{Cliente:} \clientename, investigador del INTA EEA Anguil, referente agroclimático de PRONOSEQ y proveedor de las fuentes de datos meteorológicos. Es el principal validador funcional del proyecto y el encargado de aprobar los entregables desde la perspectiva agroclimática.
+	\item \textbf{Orientadora:} la \supname, responsable del LISI, conduce el trabajo desde el aspecto metodológico y aporta experiencia en sistemas inteligentes.
 	\item \textbf{Responsable:} \authorname\hspace{1px} es el alumno a cargo del desarrollo, la validación y la documentación del Trabajo Final.
-	\item \textbf{Usuario final:} sector agropecuario del centro de Argentina, sensibles a falsos positivos por su impacto operativo en la planificación de siembra, logística y contratación de seguros.
+	\item \textbf{Usuario final:} sector agropecuario del centro de Argentina, sensibles a falsos positivos por su impacto operativo en la planificación de siembra, en la logística de cosecha y en la contratación de seguros.
 \end{itemize}
 
 
 \section{3. Propósito del proyecto}
 \label{sec:proposito}
 
-Desarrollar el sistema PRONOSEQ, automatizando el ciclo de ingesta y preprocesamiento de datos meteorológicos hoy resuelto de forma manual, mejorando el modelo \textit{random forest} existente y dotándolo de módulos de inteligencia artificial para la detección de degradación de predictores y la recalibración adaptativa del índice IS15d. Se busca reducir el sesgo sistemático de los modelos globales en la región pampeana y entregar al INTA y a los productores agropecuarios del centro de Argentina una herramienta validada, escalable y operativamente sostenible que mitigue las pérdidas asociadas a eventos extremos de precipitación, estimadas históricamente entre el 10\,\% y el 15\,\% del rendimiento agrícola.
+Desarrollar el sistema PRONOSEQ: automatizar el ciclo de ingesta y preprocesamiento de datos meteorológicos, hoy resuelto manualmente por el INTA EEA Anguil; desarrollar y validar el modelo probabilístico IS15d para el centro de Argentina; e implementar un flujo de \textit{MLOps} que permita su reentrenamiento y validación periódica. Se busca reducir el sesgo sistemático de los modelos globales (GFS, GEFS, ECMWF) en la zona de estudio y entregar al INTA y al sector agropecuario del centro del país una herramienta probabilística reproducible. Se espera disminuir las pérdidas operativas asociadas a la falta de precisión de los pronósticos meteorológicos en la región, estimadas actualmente en el orden del 10\,\% al 15\,\% del rendimiento agrícola.
 
 \section{4. Alcance del proyecto}
 \label{sec:alcance}
@@ -173,28 +163,27 @@ El proyecto incluye:
 \begin{itemize}
 	\item Automatización del pipeline de datos:
 		\begin{itemize}
-			\item Relevamiento de las fuentes y endpoints de descarga utilizados por el INTA (GFS, GEFS, ECMWF, reanálisis y observaciones in situ).
-			\item Desarrollo de scripts reproducibles de descarga, validación y almacenamiento de imágenes y metadatos meteorológicos sobre series históricas de aproximadamente 20 años.
-			\item Preprocesamiento, control de calidad e imputación de series temporales.
+			\item Desarrollo de \textit{scripts} reproducibles para la descarga de imágenes y metadatos meteorológicos desde las fuentes curadas por el INTA sobre series históricas de aproximadamente 40 años.
+			\item Preprocesamiento, control de calidad e imputación de las series temporales para su consumo por el modelo.
 		\end{itemize}
-	\item Mejora del modelo PRONOSEQ:
+	\item Desarrollo del modelo IS15d:
 		\begin{itemize}
-			\item Refactor y documentación del código \textit{random forest} desarrollado por el INTA.
-			\item Construcción del set de predictores climáticos (teleconexiones MJO y AAO, anomalías de SST, índices de bloqueos atmosféricos, condiciones de superficie y persistencia).
-			\item Reentrenamiento, validación y cuantificación de la mejora del índice IS15d para eventos $\geq$\,30\,mm en ventanas de 15 días tras sequías $\geq$\,20 días.
+			\item Evaluación de distintas familias de algoritmos de aprendizaje automático y selección de la de mejor desempeño.
+			\item Definición del umbral de la alerta operativa para eventos $\geq$\,30\,mm en ventanas de 15 días tras sequías $\geq$\,20 días.
+			\item Código Python con la implementación y el entrenamiento del modelo propuesto.
 		\end{itemize}
-	\item Módulos adaptativos basados en inteligencia artificial:
+	\item Flujo de \textit{MLOps} de reentrenamiento periódico:
 		\begin{itemize}
-			\item Monitoreo de la significancia estadística de los predictores en ventanas móviles.
-			\item Mecanismo de recomendación automática de inclusión y eliminación de variables.
-			\item Disparador de recalibración automática del índice IS15d.
+			\item Código Python para automatizar la descarga y el reentrenamiento del modelo IS15d a lo largo del tiempo.
+			\item Validación periódica del modelo y registro de su desempeño en cada corrida.
 		\end{itemize}
 \end{itemize}
 
 El presente proyecto no incluye:
 \begin{itemize}
-	\item El despliegue operativo a escala nacional ni la integración con sistemas externos de alerta temprana o plataformas comerciales.
-	\item El desarrollo de interfaces gráficas finales o dashboards de usuario; el entregable es un prototipo de validación.
+	\item La puesta en producción operativa del sistema (despliegue, monitoreo en tiempo real e integración con sistemas de alerta del INTA o el SMN).
+	\item El despliegue a escala nacional ni la integración con plataformas comerciales o sistemas externos de alerta temprana.
+	\item El desarrollo de interfaces gráficas finales o \textit{dashboards} de usuario.
 	\item La extensión geográfica fuera del centro de Argentina.
 	\item El pronóstico de variables meteorológicas distintas de la precipitación acumulada.
 	\item El pronóstico a horizontes temporales distintos de 15 días.
@@ -208,10 +197,10 @@ El presente proyecto no incluye:
 Para el desarrollo del presente proyecto se supone que:
 
 \begin{itemize}
-	\item Pablo M. Vázquez (INTA) entregará en tiempo y forma las direcciones de descarga y los metadatos asociados a las fuentes meteorológicas que utiliza el modelo \textit{random forest} base, así como una versión funcional del código existente.
-	\item El acceso a GFS, GEFS y ECMWF se mantendrá disponible y bajo licencias compatibles durante todo el desarrollo del proyecto.
-	\item Los registros históricos de precipitación y de variables meteorológicas para el centro de Argentina tendrán cobertura y calidad suficientes para entrenar y validar las mejoras del índice IS15d.
-	\item Las teleconexiones (MJO, AAO), las anomalías de SST y los índices de bloqueos atmosféricos mantendrán una relación predictiva detectable con la precipitación regional, suficiente como para sostener el valor operativo del índice IS15d.
+	\item El INTA EEA Anguil entregará en tiempo y forma las direcciones de descarga, los metadatos asociados a las fuentes meteorológicas y la documentación de las definiciones agroclimáticas necesarias para el desarrollo del modelo IS15d.
+	\item Las fuentes externas de datos se mantendrán disponibles bajo licencias compatibles, con APIs y formatos estables, durante todo el desarrollo del proyecto.
+	\item Los registros históricos de precipitación y de las variables predictoras tendrán cobertura y calidad suficientes para entrenar y validar el índice IS15d sobre el período objetivo.
+	\item La Facultad de Ingeniería de la UNLPam proveerá los recursos de cómputo necesarios para el entrenamiento del modelo y la operación del flujo de \textit{MLOps}.
 \end{itemize}
 
 \section{6. Requerimientos}

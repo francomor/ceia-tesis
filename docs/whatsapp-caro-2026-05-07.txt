@@ -1,0 +1,16 @@
+[15:10, 7/5/2026] Carolina Salto: Proseq son las siglas de pronóstico de sequía
+[15:11, 7/5/2026] Carolina Salto: IS15d es el índice de sequía a 15 días!
+
+[9:12, 8/5/2026] Franco Morero: buen dia caro, como va? ahi estuve leyendo los documentos que me pasaste
+[9:12, 8/5/2026] Franco Morero: ahora me queda mas claro el alcance del proyecto
+[9:14, 8/5/2026] Franco Morero: que te parece si en ves de lo que escribi (se que tenes comentarios) lo cambio a lo siguiente:
+1. Automatizacion del pipeline de datos
+2. Desarrollo del modelo IS15d (cambio mejora por desarrollo, asi no queda fijo en el plan que es un random forest y podemos experimentar con otros modelos)
+3. Creacion de un flujo de MLOps de reentrenamiento automatico
+[9:16, 8/5/2026] Franco Morero: y el proyecto termina ahi, sin la puesta a produccion. Los entregables serian: 
+1. Scrips para descarga automatica de los datos de las fuentes definidas
+2. un notebook con el modelo IS15d
+3. Codigo python para automatizar la descarga, entrenamiento y validacion de el modelo IS15d a lo largo del tiempo de forma automatica (por ejemplo con Airflow)
+[9:16, 8/5/2026] Franco Morero: te parece bien?
+[9:23, 8/5/2026] Carolina Salto: Hola Franco!
+[9:25, 8/5/2026] Carolina Salto: Ok con los entregables. La posibilidad de analizar otros modelos también la habíamos barajado
