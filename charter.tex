@@ -159,7 +159,7 @@ A continuación se describen las principales características de cada interesado
 \section{3. Propósito del proyecto}
 \label{sec:proposito}
 
-Desarrollar el sistema PRONOSEQ: automatizar el ciclo de ingesta y preprocesamiento de datos meteorológicos, hoy resuelto manualmente por el INTA EEA Anguil; desarrollar y validar el modelo probabilístico IS15d para el centro de Argentina; e implementar un flujo de \textit{MLOps} que permita su reentrenamiento y validación periódica. Se busca reducir el sesgo sistemático de los modelos globales (GFS, GEFS, ECMWF) en la zona de estudio y entregar al INTA y al sector agropecuario del centro del país una herramienta probabilística reproducible. Se espera disminuir las pérdidas operativas asociadas a la falta de precisión de los pronósticos meteorológicos en la región, estimadas actualmente en el orden del 10\,\% al 15\,\% del rendimiento agrícola.
+Desarrollar y validar el sistema PRONOSEQ, un esquema probabilístico subestacional reproducible que estima, para el centro de Argentina, la probabilidad de ocurrencia de eventos de precipitación acumulada relevantes en ventanas de 15 días posteriores a un período de sequía. El sistema se construye mediante técnicas de aprendizaje automático aplicadas sobre las fuentes meteorológicas curadas por el INTA, con el objetivo de reducir el sesgo sistemático que presentan los modelos globales sobre la región. De este modo, se busca proveer al sector agropecuario una herramienta de pronóstico confiable que mejore la planificación de siembra, cosecha y contratación de seguros, hoy condicionada por la baja precisión de los pronósticos meteorológicos disponibles a 15 días.
 
 \section{4. Alcance del proyecto}
 \label{sec:alcance}
