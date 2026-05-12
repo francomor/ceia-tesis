@@ -1,88 +1,105 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 Guía para trabajar en este repositorio. Idioma de trabajo: **español**. Toda la prosa, comentarios, mensajes de commit y contenido del documento se escriben en español argentino, salvo términos técnicos consagrados (Machine Learning, ensamble, dataset, etc.).
 
 ## Contexto del proyecto
 
 Plan de proyecto (Trabajo Final) para la **Carrera de Especialización en Inteligencia Artificial (CEIA)** de la FIUBA.
 
-**Título:** *Proyección y Desarrollo Futuro del sistema inteligente de pronóstico probabilístico subestacional de eventos de precipitación basado en Machine Learning para el centro de Argentina — PRONOSEQ.*
+**Título:** *Sistema inteligente de pronóstico probabilístico subestacional de eventos de precipitación para el centro de Argentina* (sistema PRONOSEQ).
 
-**Organizaciones proponentes:**
-- Laboratorio de Investigación en Sistemas Inteligentes (LISI), Facultad de Ingeniería, UNLPam. Responsable: Carolina Salto (`saltoc@ing.unlpam.edu.ar`).
-- INTA, EEA Anguil. Responsable: Pablo Mauricio Vázquez.
+**Datos cargados en el preámbulo de `charter.tex`:**
+- Autor: Ing. Franco Marcelo Morero.
+- Directora: Dra. Carolina Salto, LISI -- FI-UNLPam (`saltoc@ing.unlpam.edu.ar`).
+- Cliente: Ing. Pablo M. Vázquez, INTA EEA Anguil.
+- Fechas: inicio 28 de abril de 2026; fin de cursada GdP 16 de junio de 2026; defensa pública diciembre de 2026.
+- Acta de constitución: 600 h preliminares; costo estimado ARS 9 900 000.
 
-**Objetivo general:** validar el sistema PRONOSEQ calibrado para detectar eventos de precipitación acumulada ≥ 30 mm en ventanas de 15 días en el centro de Argentina, posteriores a sequías de al menos 20 días. Reducir sesgo de modelos globales (GFS, GEFS, ECMWF) y aportar información para decisiones agropecuarias.
+**Definición operativa del índice IS15d:** probabilidad de que la precipitación acumulada en los próximos 15 días sea ≥ 30 mm, condicionada a un período previo de 20 días de sequía. Calibrado para el centro de Argentina (definido en nota al pie como noreste de La Pampa, sur de Córdoba, sur de Santa Fe y oeste de Buenos Aires).
 
-**Métrica/índice clave:** IS15d (índice probabilístico subestacional a 15 días).
+**Tres líneas de desarrollo del trabajo final (alcance refinado en sección 4):**
+1. Pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA (series ~40 años).
+2. Desarrollo, entrenamiento y validación del modelo IS15d evaluando familias de algoritmos de aprendizaje automático.
+3. Flujo de *MLOps* de reentrenamiento periódico, validación y registro de desempeño.
 
-**Variables predictoras candidatas:** teleconexiones (MJO, AAO), anomalías de SST, bloqueos atmosféricos, condiciones de superficie, persistencia atmosférica.
+**Fuera de alcance explícito (sección 4):** puesta en producción operativa, despliegue nacional, interfaces gráficas/dashboards, otras regiones, otras variables meteorológicas, otros horizontes temporales, mantenimiento posterior a la defensa.
 
-**Pilares del trabajo final (a desarrollar en el documento):**
-1. Reducción de sesgo sistemático respecto de modelos numéricos globales.
-2. Mejora en la detección de eventos ≥ 30 mm.
-3. Infraestructura computacional escalable para recalibración regional.
-4. Soporte a la decisión agropecuaria (mitigar pérdidas operativas estimadas en 10–15 % del rendimiento).
-5. Módulos de IA para detección de degradación de predictores y recalibración adaptativa.
+**Fuentes citadas en notas al pie (sección 1):**
+- CREA (2010) — sequía 2008-2009 (-32 % producción agrícola, -2,5 % PBI).
+- Reuters (2018) — pérdidas por lluvias mal pronosticadas USD 6 000 millones.
+- Bolsa de Comercio de Rosario (2023) — sequía 2022-2023 (-37 % producción, USD 24 700 millones).
+- Castro y Godoy (2024) — sesgo de GFS/GEFS sobre la región pampeana.
 
 ## Estructura del repositorio
 
 ```
-charter.cls       # Clase LaTeX FIUBA (Patricio Bos, LSE) — NO modificar salvo necesidad fundamentada
-charter.tex       # Documento principal del plan de proyecto
-charter.pdf       # Salida compilada (no editar a mano)
-Figuras/          # Imágenes: AoN.png, Gantt-2.png, diagBloques.png, logoFIUBA.pdf
-es_AR.aff         # Diccionario español Argentina (hunspell) — corrector ortográfico
-es_AR.dic         # Diccionario español Argentina (hunspell)
-README.md         # Descripción mínima de la plantilla original
+charter.cls              # Clase LaTeX FIUBA (Patricio Bos, LSE) — NO modificar salvo necesidad fundamentada
+charter.tex              # Documento principal del plan de proyecto
+charter.pdf              # Salida compilada (no editar a mano)
+charter_original.pdf     # Copia de referencia del PDF original de la plantilla (no editar)
+Figuras/                 # AoN.png, Gantt-2.png, diagBloques.svg (autogenerado), logoFIUBA.pdf
+scripts/                 # gen_diagrama_bloques.py — genera Figuras/diagBloques.svg con matplotlib
+docs/                    # Material fuente: anteproyecto, PDF del cliente Vázquez, convenio CCT FI-UNLPam/INTA, chats con la directora Salto
+documentos-de-ejemplo/   # Planes finales CEIA de promociones previas (referencia de formato y nivel de detalle)
+presentaciones/          # Slides de cátedra de Gestión de Proyectos
+es_AR.aff                # Diccionario español Argentina (hunspell) — corrector ortográfico
+es_AR.dic                # Diccionario español Argentina (hunspell)
+.gitignore               # Solo excluye .DS_Store; auxiliares LaTeX deben descartarse manualmente o con latexmk -c
+README.md                # Descripción mínima de la plantilla original
 ```
+
+`Figuras/diagBloques.svg` se **regenera** ejecutando `python scripts/gen_diagrama_bloques.py` desde la raíz del repo (requiere `matplotlib`). Editar el SVG a mano se pierde en la próxima corrida; modificar el script en lugar del SVG.
+
+Antes de redactar una sección nueva consultar `docs/` (definiciones agroclimáticas del cliente, anteproyecto, convenios) y `documentos-de-ejemplo/` (formato y profundidad esperados por la cátedra) para alinearse con el contenido oficial y el tono.
 
 `charter.cls` define los comandos de metadatos (`\titulo`, `\autor`, `\director`, `\posgrado`, `\fechaINICIO`, `\fechaFINALPlan`, `\fechaFINALTrabajo`, `\cliente`, etc.). Cargar metadatos editando el preámbulo de `charter.tex`, no la clase.
 
-Para CEIA descomentar en `charter.tex`:
+Posgrado activo en `charter.tex`:
 ```latex
 \posgrado{Carrera de Especialización en Inteligencia Artificial}
 ```
-y comentar la línea de Sistemas Embebidos.
 
 ## Compilación
 
-Build estándar (pdflatex, dos pasadas para tabla de contenidos y referencias cruzadas):
+`charter.tex` carga el paquete `svg` para incluir `Figuras/diagBloques.svg` vía `\includesvg`. Requiere **Inkscape instalado y en `PATH`**, y compilar con `--shell-escape`:
 
 ```bash
-pdflatex -interaction=nonstopmode charter.tex
-pdflatex -interaction=nonstopmode charter.tex
+pdflatex -shell-escape -interaction=nonstopmode charter.tex
+pdflatex -shell-escape -interaction=nonstopmode charter.tex
 ```
 
 O con `latexmk` (preferido si está disponible):
 
 ```bash
-latexmk -pdf charter.tex
+latexmk -pdf -pdflatex="pdflatex -shell-escape -interaction=nonstopmode" charter.tex
 latexmk -c   # limpiar auxiliares (.aux, .log, .toc, .out)
 ```
 
-Salida: `charter.pdf`. No commitear archivos auxiliares (`.aux`, `.log`, `.out`, `.toc`, `.synctex.gz`).
+Salida: `charter.pdf`. No commitear archivos auxiliares (`.aux`, `.log`, `.out`, `.toc`, `.synctex.gz`, `svg-inkscape/`).
 
 ## Convenciones de escritura
 
-- Marcadores rojos (`\textcolor{red}{...}`) en `charter.tex` indican texto de plantilla pendiente de reemplazar con contenido real del proyecto. Al completar una sección, eliminar el `\textcolor{red}{...}` y dejar texto en negro.
+- Texto envuelto en `\begin{consigna}{red} ... \end{consigna}` corresponde a contenido de plantilla pendiente. Al completar una sección, eliminar el bloque `consigna` (incluidas las marcas de apertura/cierre) y dejar el texto definitivo en negro.
 - Mantener la **tabla de "Registros de cambios"** actualizada por cada revisión entregable: agregar fila con número de revisión, detalle y fecha.
-- Citas y referencias bibliográficas: usar BibTeX/biblatex si se incorpora bibliografía formal. Aún no hay archivo `.bib`; al agregarlo, nombrar `referencias.bib`.
-- Figuras nuevas van en `Figuras/`. Preferir `.pdf` vectorial; usar `.png` solo para capturas o renders.
-- Fechas en el preámbulo siguen el formato literal `"30 de abril de 2023"` (string, no parseable) — actualizar a fechas reales del cronograma CEIA.
+- Citas y referencias bibliográficas: actualmente se usan notas al pie numeradas (`\footnotetext[n]{...}` con `\setcounter{footnote}{n}` al cierre del bloque). Si se incorpora bibliografía formal con BibTeX/biblatex, nombrar el archivo `referencias.bib`.
+- Figuras nuevas van en `Figuras/`. Preferir `.svg` (con `\includesvg`) o `.pdf` vectorial; usar `.png` solo para capturas o renders.
+- Fechas en el preámbulo siguen el formato literal `"28 de abril de 2026"` (string, no parseable).
 
 ## Reglas de edición para Claude
 
 - **No tocar `charter.cls`** salvo pedido explícito; es la clase oficial de la cátedra.
 - Editar `charter.tex` por secciones; preservar la estructura existente (Acta de constitución, Registros de cambios, secciones numeradas del plan).
-- Antes de reemplazar texto de plantilla en rojo, leer el contexto de la sección para mantener tono y formato.
-- Si una sección requiere figura nueva, mencionar el archivo esperado en `Figuras/` y dejar el `\includegraphics` apuntando a él aunque aún no exista.
-- No introducir paquetes LaTeX nuevos sin verificar compatibilidad con `charter.cls` (basada en `article` a4paper).
-- Datos de contacto, nombres, fechas y montos: solicitar al usuario antes de inventarlos. Únicas fechas/datos confirmados son los listados arriba (responsables LISI/INTA, índice IS15d, umbral 30 mm, ventana 15 días, sequía previa ≥ 20 días, pérdidas 2022-2023 USD 24 700 millones / -37 % producción).
+- Antes de reemplazar el bloque `consigna` de una sección, leer las secciones ya completadas (1 a 5) para mantener tono, registro impersonal y formato.
+- Si una sección requiere figura nueva, mencionar el archivo esperado en `Figuras/` y dejar el `\includegraphics`/`\includesvg` apuntando a él aunque aún no exista.
+- No introducir paquetes LaTeX nuevos sin verificar compatibilidad con `charter.cls` (basada en `article` a4paper). Paquetes ya cargados: los provistos por la clase más `svg`.
+- Datos de contacto, nombres, fechas y montos: solicitar al usuario antes de inventarlos. Datos confirmados están en el preámbulo de `charter.tex` y en este archivo.
 
 ## Datos disponibles para el proyecto (informativo, no en repo)
 
-- Modelos globales: GFS, GEFS, ECMWF (acceso institucional).
+- Modelos globales de referencia: GFS, GEFS, ECMWF.
+- Fuentes meteorológicas curadas por el INTA EEA Anguil (acceso vía cliente).
 - Cómputo: aportado por la Facultad de Ingeniería (UNLPam).
 
 ## Como escribir correctamente
