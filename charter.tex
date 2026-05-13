@@ -63,6 +63,7 @@ Revisión & \multicolumn{1}{c|}{\cellcolor[HTML]{C0C0C0}Detalles de los cambios 
 0      & Creación del documento                                 &\fechaInicioName \\ \hline
 1      & Se completa hasta el punto 5 inclusive                & 9 de mayo de 2026 \\ \hline
 2      & Se completa el punto 6 (Requerimientos)               & 12 de mayo de 2026 \\ \hline
+3      & Se completa el punto 7 (Historias de usuarios)        & 13 de mayo de 2026 \\ \hline
 %3      & Se completa hasta el punto 9 inclusive
 %		  Se puede agregar algo más \newline
 %		  En distintas líneas \newline
@@ -244,18 +245,46 @@ Para garantizar la viabilidad del plan de trabajo, se consideran los siguientes 
 \section{7. Historias de usuarios (\textit{Product backlog})}
 \label{sec:backlog}
 
-\begin{consigna}{red}
-Descripción: en esta sección se deben incluir las historias de usuarios y su ponderación (\textit{history points}). Recordar que las historias de usuarios son descripciones cortas y simples de una característica contada desde la perspectiva de la persona que desea la nueva capacidad, generalmente un usuario o cliente del sistema. La ponderación es un número entero que representa el tamaño de la historia comparada con otras historias de similar tipo.
+Las historias se valoran mediante un sistema de puntaje (\textit{story points}) basado en la estimación de tres categorías: dificultad, complejidad e incertidumbre del trabajo en cada una. La escala de \textit{story points} es:
 
-Se debe indicar explícitamente el criterio para calcular los \textit{story points} de cada historia.
+\begin{itemize}
+	\item Trivial: 1
+	\item Bajo: 2
+	\item Medio: 3
+	\item Alto: 5 o más
+\end{itemize}
 
-El formato propuesto es: 
+A cada categoría se le asocia uno de estos valores y luego se suman. Si el resultado no es un número de la serie de Fibonacci, entonces se aproxima al número mayor más cercano de la secuencia. Dicho número determina el \textit{story point}. Cuanto mayor sea el puntaje, más difícil, complejo y/o riesgoso será el trabajo necesario para satisfacer una determinada historia.
+
 \begin{enumerate}
-\item ``Como [rol] quiero [tal cosa] para [tal otra cosa]."
+	\item Como científico de datos, quiero obtener los datos meteorológicos históricos curados por el INTA para construir el dataset que alimenta al modelo IS15d.
 
-\textit{Story points}: 8 (complejidad: 3, dificultad: 2, incertidumbre: 3)
+	\textit{Story points}: 13 (dificultad: 5, complejidad: 3, incertidumbre: 3)
+
+	\item Como científico de datos, quiero limpiar e imputar los datos meteorológicos para garantizar su calidad antes del entrenamiento del modelo.
+
+	\textit{Story points}: 13 (dificultad: 5, complejidad: 5, incertidumbre: 3)
+
+	\item Como desarrollador, quiero entrenar y comparar distintos modelos de aprendizaje automático para seleccionar el que mejor pronostique el índice IS15d.
+
+	\textit{Story points}: 21 (dificultad: 8, complejidad: 5, incertidumbre: 5)
+
+	\item Como cliente del proyecto, quiero validar el modelo IS15d contra los modelos meteorológicos globales para confirmar la mejora del pronóstico en el centro de Argentina.
+
+	\textit{Story points}: 13 (dificultad: 3, complejidad: 5, incertidumbre: 5)
+
+	\item Como desarrollador, quiero automatizar el reentrenamiento periódico del modelo IS15d para mantener su desempeño en el tiempo sin intervención manual.
+
+	\textit{Story points}: 13 (dificultad: 5, complejidad: 3, incertidumbre: 3)
+
+	\item Como cliente del proyecto, quiero que el modelo IS15d entregue la probabilidad de lluvia a 15 días tras un período previo de sequía para validar su utilidad operativa en las decisiones de siembra, cosecha y seguros.
+
+	\textit{Story points}: 8 (dificultad: 2, complejidad: 2, incertidumbre: 3)
+
+	\item Como cliente del proyecto, quiero contar con la documentación del sistema PRONOSEQ y el código publicado en un repositorio para asegurar la transferencia del proyecto al INTA.
+
+	\textit{Story points}: 8 (dificultad: 3, complejidad: 2, incertidumbre: 2)
 \end{enumerate}
-\end{consigna}
 
 \section{8. Entregables principales del proyecto}
 \label{sec:entregables}
