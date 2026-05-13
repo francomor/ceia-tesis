@@ -62,7 +62,8 @@
 Revisión & \multicolumn{1}{c|}{\cellcolor[HTML]{C0C0C0}Detalles de los cambios realizados} & Fecha      \\ \hline
 0      & Creación del documento                                 &\fechaInicioName \\ \hline
 1      & Se completa hasta el punto 5 inclusive                & 9 de mayo de 2026 \\ \hline
-%2      & Se completa hasta el punto 9 inclusive
+2      & Se completa el punto 6 (Requerimientos)               & 12 de mayo de 2026 \\ \hline
+%3      & Se completa hasta el punto 9 inclusive
 %		  Se puede agregar algo más \newline
 %		  En distintas líneas \newline
 %		  Así                                                    & {día} de {mes} de 202X \\ \hline
@@ -212,41 +213,33 @@ Para garantizar la viabilidad del plan de trabajo, se consideran los siguientes 
 \section{6. Requerimientos}
 \label{sec:requerimientos}
 
-\begin{consigna}{red} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
-Los requerimientos deben enumerarse y de ser posible estar agrupados por afinidad, por ejemplo:
-
 \begin{enumerate}
 	\item Requerimientos funcionales:
 		\begin{enumerate}
-			\item El sistema debe...
-			\item Tal componente debe...
-			\item El usuario debe poder...
+			\item El sistema debe descargar de forma automatizada las series meteorológicas curadas por el INTA EEA Anguil.
+			\item El sistema debe calcular el índice IS15d como la probabilidad de que la precipitación acumulada en los próximos 15 días sea $\geq$\,30\,mm, condicionada a un período previo de 20 días con acumulado $\leq$\,5\,mm.
+			\item El sistema debe entrenar y evaluar distintas familias de algoritmos de aprendizaje automático para determinar su conveniencia en términos de precisión, eficiencia y robustez.
+			\item El sistema debe ejecutar el reentrenamiento periódico del modelo de forma desatendida.
+		\end{enumerate}
+	\item Requerimientos no funcionales:
+		\begin{enumerate}
+			\item La solución debe estar programada de forma modular para que el código de sus características funcionales pueda ser fácilmente reutilizado.
+			\item El sistema debe ser capaz de procesar las series históricas de aproximadamente 40 años sin degradar su rendimiento.
+		\end{enumerate}
+	\item Requerimientos de datos:
+		\begin{enumerate}
+			\item Los datos meteorológicos históricos y actuales deben estar disponibles a través de las fuentes curadas por el INTA EEA Anguil.
+			\item Deben aplicarse procedimientos estándar de control de calidad e imputación sobre las series temporales antes de su uso por el modelo.
 		\end{enumerate}
 	\item Requerimientos de documentación:
 		\begin{enumerate}
-			\item Requerimiento 1.
-			\item Requerimiento 2 (prioridad menor)
+			\item Debe crearse una documentación técnica del sistema, incluyendo su arquitectura, su diseño y su funcionamiento.
 		\end{enumerate}
-	\item Requerimiento de testing...
-	\item Requerimientos de la interfaz...
-	\item Requerimientos interoperabilidad...
-	\item etc...
+	\item Requerimientos de \textit{testing}:
+		\begin{enumerate}
+			\item La efectividad de los modelos será acordada y evaluada en conjunto con el cliente.
+		\end{enumerate}
 \end{enumerate}
-
-Leyendo los requerimientos se debe poder interpretar cómo será el proyecto y su funcionalidad.
-
-Indicar claramente cuál es la prioridad entre los distintos requerimientos y si hay requerimientos opcionales. 
-
-\textbf{¡¡¡No olvidarse de que los requerimientos incluyen a las regulaciones y normas vigentes!!!}
-
-Y al escribirlos seguir las siguientes reglas:
-\begin{itemize}
-	\item Ser breve y conciso (nadie lee cosas largas). 
-	\item Ser específico: no dejar lugar a confusiones.
-	\item Expresar los requerimientos en términos que sean cuantificables y medibles.
-\end{itemize}
-
-\end{consigna} % ELIMINAR \begin{consigna}{red} y \end{consigna}{red} en las secciones que vayan completando para cada entrega parcial.
 
 \section{7. Historias de usuarios (\textit{Product backlog})}
 \label{sec:backlog}
