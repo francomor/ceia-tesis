@@ -65,6 +65,7 @@ Revisión & \multicolumn{1}{c|}{\cellcolor[HTML]{C0C0C0}Detalles de los cambios 
 2      & Se completa el punto 6 (Requerimientos)               & 12 de mayo de 2026 \\ \hline
 3      & Se completa el punto 7 (Historias de usuarios)        & 13 de mayo de 2026 \\ \hline
 4      & Se completa el punto 8 (Entregables principales)      & 13 de mayo de 2026 \\ \hline
+5      & Se completa el punto 9 (Desglose del trabajo en tareas) & 13 de mayo de 2026 \\ \hline
 %3      & Se completa hasta el punto 9 inclusive
 %		  Se puede agregar algo más \newline
 %		  En distintas líneas \newline
@@ -304,39 +305,48 @@ Los entregables del proyecto son:
 \section{9. Desglose del trabajo en tareas}
 \label{sec:wbs}
 
-\begin{consigna}{red}
-El WBS debe tener relación directa o indirecta con los requerimientos.  Son todas las actividades que se harán en el proyecto para dar cumplimiento a los requerimientos. Se recomienda mostrar el WBS mediante una lista indexada:
-
 \begin{enumerate}
-\item Grupo de tareas 1 (suma h)
-	\begin{enumerate}
-	\item Tarea 1 (tantas h)
-	\item Tarea 2 (tantas h)
-	\item Tarea 3 (tantas h)
-	\end{enumerate}
-\item Grupo de tareas 2 (suma h)
-	\begin{enumerate}
-	\item Tarea 1 (tantas h)
-	\item Tarea 2 (tantas h)
-	\item Tarea 3 (tantas h)
-	\end{enumerate}
-\item Grupo de tareas 3 (suma h)
-	\begin{enumerate}
-	\item Tarea 1 (tantas h)
-	\item Tarea 2 (tantas h)
-	\item Tarea 3 (tantas h)
-	\item Tarea 4 (tantas h)
-	\item Tarea 5 (tantas h)
-	\end{enumerate}
+	\item Revisión bibliográfica y análisis de fuentes (60 h)
+		\begin{enumerate}
+			\item Revisión del estado del arte (20 h).
+			\item Relevamiento de los métodos de aprendizaje automático (20 h).
+			\item Análisis de las series meteorológicas y de sus formatos (20 h).
+		\end{enumerate}
+	\item Pipeline automatizado de ingesta y preprocesamiento (160 h)
+		\begin{enumerate}
+			\item Diseño de la arquitectura del pipeline (25 h).
+			\item Descarga automatizada de las series meteorológicas (35 h).
+			\item Control de calidad e imputación de las series (35 h).
+			\item Preprocesamiento de las series para el modelo (30 h).
+			\item Cálculo de las variables predictoras (35 h).
+		\end{enumerate}
+	\item Desarrollo y validación del modelo IS15d (200 h)
+		\begin{enumerate}
+			\item Análisis exploratorio y selección de variables (30 h).
+			\item Selección de algoritmos candidatos (25 h).
+			\item Implementación de los modelos candidatos (30 h).
+			\item Entrenamiento y evaluación inicial (35 h).
+			\item Ajuste de hiperparámetros (30 h).
+			\item Validación del modelo y cálculo de métricas de desempeño (30 h).
+			\item Comparación contra los modelos meteorológicos globales y selección del modelo final (20 h).
+		\end{enumerate}
+	\item Flujo de \textit{MLOps} de reentrenamiento periódico (100 h)
+		\begin{enumerate}
+			\item Diseño del flujo de \textit{MLOps} (30 h).
+			\item Implementación del orquestador de tareas (35 h).
+			\item Automatización del reentrenamiento y de la validación periódica del modelo (35 h).
+		\end{enumerate}
+	\item Documentación y entrega final (80 h)
+		\begin{enumerate}
+			\item Documentación técnica del sistema (25 h).
+			\item Documentación del código y publicación del repositorio (15 h).
+			\item Preparación del informe de avance (10 h).
+			\item Redacción del informe final (20 h).
+			\item Preparación de la presentación final (10 h).
+		\end{enumerate}
 \end{enumerate}
 
-Cantidad total de horas: tantas.
-
-\textbf{¡Importante!:} la unidad de horas es h y va separada por espacio del número. Es incorrecto escribir ``23hs".
-
-\textbf{Se recomienda que no haya ninguna tarea que lleve más de 40 h.} De ser así se recomienda dividirla en tareas de menor duración.
-
-\end{consigna}
+Cantidad total de horas: 600 h.
 
 \section{10. Diagrama de Activity On Node}
 \label{sec:AoN}
