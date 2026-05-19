@@ -556,90 +556,90 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 \section{11. Diagrama de Gantt}
 \label{sec:gantt}
 
-\begin{consigna}{red}
-Existen muchos programas y recursos \textit{online} para hacer diagramas de Gantt, entre los cuales destacamos:
-
-\begin{itemize}
-\item Planner
-\item GanttProject
-\item Trello + \textit{plugins}. En el siguiente link hay un tutorial oficial: \\ \url{https://blog.trello.com/es/diagrama-de-gantt-de-un-proyecto}
-\item Creately, herramienta online colaborativa. \\\url{https://creately.com/diagram/example/ieb3p3ml/LaTeX}
-\item Se puede hacer en latex con el paquete \textit{pgfgantt}\\ \url{http://ctan.dcc.uchile.cl/graphics/pgf/contrib/pgfgantt/pgfgantt.pdf}
-\end{itemize}
-
-Pegar acá una captura de pantalla del diagrama de Gantt, cuidando que la letra sea suficientemente grande como para ser legible. 
-Si el diagrama queda demasiado ancho, se puede pegar primero la ``tabla'' del Gantt y luego pegar la parte del diagrama de barras del diagrama de Gantt.
-
-Configurar el software para que en la parte de la tabla muestre los códigos del EDT (WBS).\\
-Configurar el software para que al lado de cada barra muestre el nombre de cada tarea.\\
-Revisar que la fecha de finalización coincida con lo indicado en el Acta Constitutiva.
-
-En la figura \ref{fig:gantt}, se muestra un ejemplo de diagrama de gantt realizado con el paquete de \textit{pgfgantt}. 
-En la plantilla pueden ver el código que lo genera y usarlo de base para construir el propio.
-
-Las fechas pueden ser calculadas utilizando alguna de las herramientas antes citadas. Sin embargo, el siguiente ejemplo
-fue elaborado utilizando 
-\href{https://docs.google.com/spreadsheets/d/1fBz8NhSpc4tkkhz3KjJCbh1nR_ltDkfEcZi4tZXduqs}{esta hoja de cálculo}.
-
-Es importante destacar que el ancho del diagrama estará dado por la longitud del texto utilizado para las tareas 
-(Ejemplo: tarea 1, tarea 2, etcétera) y el valor \textit{x unit}. Para mejorar la apariencia del diagrama, es necesario
-ajustar este valor y, quizás, acortar los nombres de las tareas.
-
-\begin{figure}[htpb]
-  \begin{center}
-    \begin{ganttchart}[
-      time slot unit=day,
-      time slot format=isodate,
-      x unit=0.038cm,
-      y unit title=0.7cm,
-      y unit chart=0.6cm,
-      milestone/.append style={xscale=4}
-      ]{2021-03-05}{2021-12-16}
-      \gantttitlecalendar*{2021-03-05}{2021-12-16}{year} \\
-      \gantttitlecalendar*{2021-03-05}{2021-12-16}{month} \\
-      \ganttgroup{Duración Total}{2021-03-05}{2021-12-16} \\
-      %%%%%%%%%%%%%%%%%Organización
-      \ganttgroup{Organización}{2021-03-05}{2021-04-16} \\
-      \ganttbar{Planificación del proyecto}{2021-03-05}{2021-04-15} \\
-      %%%%%%%%%%%%%%%%%Ejecución
-      \ganttgroup{Ejecución}{2021-04-16}{2021-10-21} \\
-      \ganttbar{Tarea 1}{2021-04-16}{2021-04-29} \\
-      \ganttbar{Tarea 2}{2021-04-30}{2021-05-13} \\
-      \ganttbar{Tarea 3}{2021-05-14}{2021-05-27} \\
-      \ganttbar{Tarea 4}{2021-05-28}{2021-07-12} \\
-      \ganttbar{Tarea 5}{2021-07-13}{2021-08-09} \\
-      \ganttbar{Tarea 6}{2021-08-10}{2021-09-23} \\
-      \ganttbar{Tarea 7}{2021-09-24}{2021-09-30} \\
-      \ganttbar{Tarea 8}{2021-10-01}{2021-10-14} \\
-      \ganttbar{Tarea 9}{2021-10-15}{2021-10-21} \\
-      % %%%%%%%%%%%%%%%%%Finalización
-      \ganttgroup{Finalización}{2021-10-22}{2021-12-16} \\
-      \ganttbar{Memoria v1}{2021-10-22}{2021-11-04} \\
-      \ganttbar{Memoria v2}{2021-11-05}{2021-11-18} \\
-      \ganttbar{Memoria final}{2021-11-19}{2021-12-02} \\
-      % La fecha del siguiente milestone es la fecha en que terminamos la memoria
-      \ganttmilestone{Enviar memoria al director}{2021-12-02} \\
-      \ganttbar{Elaborar la presentación}{2021-12-03}{2021-12-16} \\
-      \ganttmilestone{Ensayo de la presentación}{2021-12-16} \\
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-    \end{ganttchart}
-  \end{center}
-  \caption{Diagrama de gantt de ejemplo}
-  \label{fig:gantt}
-\end{figure}
-
+En la figura~\ref{fig:gantt} se visualiza un diagrama de Gantt construido en base al desglose del trabajo en tareas.
 
 \begin{landscape}
-\begin{figure}[htpb]
-\centering 
-\includegraphics[height=.85\textheight]{./Figuras/Gantt-2.png}
-\caption{Ejemplo de diagrama de Gantt (apaisado).} %Modificar este título acorde.
-\label{fig:diagGantt}
+\begin{figure}[H]
+\centering
+\shorthandoff{<>}%
+\begin{ganttchart}[
+    hgrid,
+    vgrid={*1{draw=gray!25}, *6{draw=gray!10}},
+    x unit=0.080cm,
+    y unit chart=0.36cm,
+    y unit title=0.42cm,
+    time slot format=isodate,
+    title height=1,
+    title label font=\scriptsize\bfseries,
+    bar label font=\scriptsize,
+    bar height=0.65,
+    group label font=\scriptsize\bfseries,
+    group height=0.65,
+    milestone label font=\scriptsize\itshape,
+    group/.append style={draw=darkBorder, fill=black!35},
+    milestone/.append style={fill=loopRed},
+    link/.style={->, thick, draw=loopRed, line width=0.6pt}
+]{2026-06-01}{2026-12-31}
+
+\gantttitlecalendar{year, month} \\
+
+\ganttgroup[group/.append style={fill=wbsRevBd!70}]{1. Revisión bibliográfica}{2026-06-01}{2026-06-07} \\
+\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t11]{1.1 Estado del arte (20\,h)}{2026-06-01}{2026-06-07} \\
+\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t12]{1.2 Métodos de aprendizaje automático (20\,h)}{2026-06-01}{2026-06-07} \\
+\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t13]{1.3 Análisis de series meteorológicas (20\,h)}{2026-06-01}{2026-06-07} \\
+
+\ganttgroup[group/.append style={fill=prepBorder!70}]{2. Pipeline de datos}{2026-06-08}{2026-07-28} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t21]{2.1 Arquitectura del pipeline (25\,h)}{2026-06-08}{2026-06-16} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t22]{2.2 Descarga automatizada (30\,h)}{2026-06-17}{2026-06-27} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t23]{2.3 Control de calidad e imputación (30\,h)}{2026-06-28}{2026-07-08} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t24]{2.4 Preprocesamiento (25\,h)}{2026-07-09}{2026-07-17} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t25]{2.5 Variables predictoras (30\,h)}{2026-07-18}{2026-07-28} \\
+
+\ganttgroup[group/.append style={fill=modBorder!70}]{3. Modelo IS15d}{2026-07-29}{2026-10-01} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t31]{3.1 EDA y selección de variables (30\,h)}{2026-07-29}{2026-08-08} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t32]{3.2 Selección de algoritmos candidatos (20\,h)}{2026-08-09}{2026-08-15} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t33]{3.3 Implementación de modelos (25\,h)}{2026-08-16}{2026-08-24} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t34]{3.4 Entrenamiento y evaluación inicial (30\,h)}{2026-08-25}{2026-09-04} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t35]{3.5 Ajuste de hiperparámetros (25\,h)}{2026-09-05}{2026-09-13} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t36]{3.6 Validación y métricas (30\,h)}{2026-09-14}{2026-09-24} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t37]{3.7 Comparación y selección del modelo final (20\,h)}{2026-09-25}{2026-10-01} \\
+
+\ganttgroup[group/.append style={fill=opsBorder!70}]{4. MLOps}{2026-09-05}{2026-10-27} \\
+\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t41]{4.1 Diseño del flujo de MLOps (30\,h)}{2026-09-05}{2026-09-15} \\
+\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t42]{4.2 Orquestador de tareas (35\,h)}{2026-10-02}{2026-10-14} \\
+\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t43]{4.3 Reentrenamiento y validación periódica (35\,h)}{2026-10-15}{2026-10-27} \\
+
+\ganttgroup[group/.append style={fill=wbsDocBd!70}]{5. Documentación y entrega}{2026-10-28}{2026-12-11} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t53]{5.3 Informe de avance (10\,h)}{2026-10-28}{2026-10-31} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t51]{5.1 Documentación técnica del sistema (25\,h)}{2026-11-01}{2026-11-09} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t52]{5.2 Documentación del código y repositorio (15\,h)}{2026-11-10}{2026-11-15} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t54]{5.4 Redacción del informe final (35\,h)}{2026-11-16}{2026-11-28} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t55]{5.5 Preparación de la presentación final (35\,h)}{2026-11-29}{2026-12-11} \\
+
+% Camino crítico
+\ganttlink{t11}{t21}
+\ganttlink{t21}{t22}
+\ganttlink{t22}{t23}
+\ganttlink{t23}{t24}
+\ganttlink{t24}{t25}
+\ganttlink{t25}{t31}
+\ganttlink{t31}{t32}
+\ganttlink{t32}{t33}
+\ganttlink{t33}{t34}
+\ganttlink{t34}{t35}
+\ganttlink{t35}{t36}
+\ganttlink{t36}{t37}
+\ganttlink{t37}{t42}
+\ganttlink{t41}{t42}
+\ganttlink{t42}{t43}
+\ganttlink{t43}{t54}
+\ganttlink{t54}{t55}
+\end{ganttchart}%
+\shorthandon{<>}%
+\caption{Diagrama de Gantt.}
+\label{fig:gantt}
 \end{figure}
-
 \end{landscape}
-
-\end{consigna}
 
 
 \section{12. Presupuesto detallado del proyecto}
