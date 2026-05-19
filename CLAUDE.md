@@ -39,8 +39,7 @@ charter.cls              # Clase LaTeX FIUBA (Patricio Bos, LSE) — NO modifica
 charter.tex              # Documento principal del plan de proyecto
 charter.pdf              # Salida compilada (no editar a mano)
 charter_original.pdf     # Copia de referencia del PDF original de la plantilla (no editar)
-Figuras/                 # AoN.png, Gantt-2.png, diagBloques.svg (autogenerado), logoFIUBA.pdf
-scripts/                 # gen_diagrama_bloques.py — genera Figuras/diagBloques.svg con matplotlib
+Figuras/                 # AoN.png, Gantt-2.png, logoFIUBA.pdf
 docs/                    # Material fuente: anteproyecto, PDF del cliente Vázquez, convenio CCT FI-UNLPam/INTA, chats con la directora Salto
 documentos-de-ejemplo/   # Planes finales CEIA de promociones previas (referencia de formato y nivel de detalle)
 presentaciones/          # Slides de cátedra de Gestión de Proyectos
@@ -50,7 +49,7 @@ es_AR.dic                # Diccionario español Argentina (hunspell)
 README.md                # Descripción mínima de la plantilla original
 ```
 
-`Figuras/diagBloques.svg` se **regenera** ejecutando `python scripts/gen_diagrama_bloques.py` desde la raíz del repo (requiere `matplotlib`). Editar el SVG a mano se pierde en la próxima corrida; modificar el script en lugar del SVG.
+El diagrama en bloques del sistema (sección 1) se dibuja con un `tikzpicture` inline en `charter.tex`. Editarlo directamente en el documento; no hay artefacto generado externo.
 
 Antes de redactar una sección nueva consultar `docs/` (definiciones agroclimáticas del cliente, anteproyecto, convenios) y `documentos-de-ejemplo/` (formato y profundidad esperados por la cátedra) para alinearse con el contenido oficial y el tono.
 
@@ -63,28 +62,28 @@ Posgrado activo en `charter.tex`:
 
 ## Compilación
 
-`charter.tex` carga el paquete `svg` para incluir `Figuras/diagBloques.svg` vía `\includesvg`. Requiere **Inkscape instalado y en `PATH`**, y compilar con `--shell-escape`:
+Compilación estándar con `pdflatex` (dos pasadas para resolver referencias):
 
 ```bash
-pdflatex -shell-escape -interaction=nonstopmode charter.tex
-pdflatex -shell-escape -interaction=nonstopmode charter.tex
+pdflatex -interaction=nonstopmode charter.tex
+pdflatex -interaction=nonstopmode charter.tex
 ```
 
 O con `latexmk` (preferido si está disponible):
 
 ```bash
-latexmk -pdf -pdflatex="pdflatex -shell-escape -interaction=nonstopmode" charter.tex
+latexmk -pdf charter.tex
 latexmk -c   # limpiar auxiliares (.aux, .log, .toc, .out)
 ```
 
-Salida: `charter.pdf`. No commitear archivos auxiliares (`.aux`, `.log`, `.out`, `.toc`, `.synctex.gz`, `svg-inkscape/`).
+Salida: `charter.pdf`. No commitear archivos auxiliares (`.aux`, `.log`, `.out`, `.toc`, `.synctex.gz`).
 
 ## Convenciones de escritura
 
 - Texto envuelto en `\begin{consigna}{red} ... \end{consigna}` corresponde a contenido de plantilla pendiente. Al completar una sección, eliminar el bloque `consigna` (incluidas las marcas de apertura/cierre) y dejar el texto definitivo en negro.
 - Mantener la **tabla de "Registros de cambios"** actualizada por cada revisión entregable: agregar fila con número de revisión, detalle y fecha.
 - Citas y referencias bibliográficas: actualmente se usan notas al pie numeradas (`\footnotetext[n]{...}` con `\setcounter{footnote}{n}` al cierre del bloque). Si se incorpora bibliografía formal con BibTeX/biblatex, nombrar el archivo `referencias.bib`.
-- Figuras nuevas van en `Figuras/`. Preferir `.svg` (con `\includesvg`) o `.pdf` vectorial; usar `.png` solo para capturas o renders.
+- Figuras nuevas van en `Figuras/`. Preferir TikZ inline o `.pdf` vectorial; usar `.png` solo para capturas o renders.
 - Fechas en el preámbulo siguen el formato literal `"28 de abril de 2026"` (string, no parseable).
 
 ## Reglas de edición para Claude
@@ -93,7 +92,7 @@ Salida: `charter.pdf`. No commitear archivos auxiliares (`.aux`, `.log`, `.out`,
 - Editar `charter.tex` por secciones; preservar la estructura existente (Acta de constitución, Registros de cambios, secciones numeradas del plan).
 - Antes de reemplazar el bloque `consigna` de una sección, leer las secciones ya completadas (1 a 5) para mantener tono, registro impersonal y formato.
 - Si una sección requiere figura nueva, mencionar el archivo esperado en `Figuras/` y dejar el `\includegraphics`/`\includesvg` apuntando a él aunque aún no exista.
-- No introducir paquetes LaTeX nuevos sin verificar compatibilidad con `charter.cls` (basada en `article` a4paper). Paquetes ya cargados: los provistos por la clase más `svg`.
+- No introducir paquetes LaTeX nuevos sin verificar compatibilidad con `charter.cls` (basada en `article` a4paper). Paquetes ya cargados: los provistos por la clase (incluye TikZ vía `pgfgantt`); en `charter.tex` se cargan además las librerías `positioning, arrows.meta, fit, backgrounds, calc` para el diagrama en bloques.
 - Datos de contacto, nombres, fechas y montos: solicitar al usuario antes de inventarlos. Datos confirmados están en el preámbulo de `charter.tex` y en este archivo.
 
 ## Datos disponibles para el proyecto (informativo, no en repo)

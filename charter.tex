@@ -3,7 +3,18 @@
 %codirector, % Uncomment to add a codirector to the title page
 ]{charter}
 
-\usepackage{svg} % Inclusión directa de SVG; requiere Inkscape al compilar.
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+
+\definecolor{ioFill}{HTML}{FDE0A0}
+\definecolor{prepBg}{HTML}{CFE2F3}
+\definecolor{prepBorder}{HTML}{3D85C6}
+\definecolor{modBg}{HTML}{D9EAD3}
+\definecolor{modBorder}{HTML}{6AA84F}
+\definecolor{opsBg}{HTML}{FCE5CD}
+\definecolor{opsBorder}{HTML}{E69138}
+\definecolor{darkBorder}{HTML}{3C3C3C}
+\definecolor{flowColor}{HTML}{1A1A1A}
+\definecolor{loopRed}{HTML}{C00000}
 
 
 % El títulos de la memoria, se usa en la carátula y se puede usar el cualquier lugar del documento con el comando \ttitle
@@ -125,7 +136,78 @@ En la figura~\ref{fig:diagBloques} se presenta el diagrama en bloques del sistem
 
 \begin{figure}[htpb]
 \centering
-\includesvg[width=\textwidth]{./Figuras/diagBloques}
+\shorthandoff{<>}%
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>={Stealth[length=2.4mm,width=2mm]},
+	iobox/.style={
+		rounded corners=3pt, draw=darkBorder, line width=0.8pt,
+		fill=ioFill, align=center, font=\footnotesize,
+		inner sep=4pt, minimum width=2.0cm, minimum height=2.1cm
+	},
+	innerbox/.style={
+		rounded corners=2pt, draw=darkBorder, line width=0.6pt,
+		fill=white, align=center, font=\footnotesize,
+		inner sep=3pt, minimum width=3.1cm, minimum height=1.0cm
+	},
+	stagetitle/.style={
+		font=\small\bfseries, align=center, inner sep=2pt
+	},
+	flow/.style={->, line width=0.9pt, draw=flowColor},
+	mainflow/.style={->, line width=1.1pt, draw=flowColor},
+	loop/.style={->, line width=1.0pt, draw=loopRed},
+]
+	\node[stagetitle] (prepTitle) at (0,0) {Preparación de datos};
+	\node[innerbox, below=2.5mm of prepTitle] (prepTop) {Descarga};
+	\node[innerbox, below=6mm of prepTop] (prepBot) {Preprocesamiento};
+	\draw[flow] (prepTop) -- (prepBot);
+
+	\node[stagetitle] (modTitle) at (5.0cm, 0) {Modelado y predicción};
+	\node[innerbox, below=2.5mm of modTitle] (modTop) {Entrenamiento\\del modelo};
+	\node[innerbox, below=6mm of modTop] (modBot) {Predicción IS15d};
+	\draw[flow] (modTop) -- (modBot);
+
+	\begin{scope}[on background layer]
+		\node[fit=(prepTitle)(prepTop)(prepBot),
+			draw=prepBorder, fill=prepBg, line width=1pt,
+			rounded corners=5pt, inner sep=5pt] (prepStage) {};
+		\node[fit=(modTitle)(modTop)(modBot),
+			draw=modBorder, fill=modBg, line width=1pt,
+			rounded corners=5pt, inner sep=5pt] (modStage) {};
+	\end{scope}
+
+	\node[iobox, left=11mm of prepStage] (input)
+		{Fuentes\\curadas\\por el INTA};
+	\node[iobox, right=11mm of modStage] (output)
+		{Probabilidad\\de sequía\\(15 días)};
+
+	\node[stagetitle] (mlopsTitle)
+		at ($(prepTitle)!0.5!(modTitle) + (0,-4.2cm)$)
+		{Orquestación MLOps};
+	\node[innerbox, below=2.5mm of mlopsTitle] (mlopsTop)
+		{Reentrenamiento\\periódico};
+	\node[innerbox, below=6mm of mlopsTop] (mlopsBot) {Validación};
+	\draw[flow] (mlopsTop) -- (mlopsBot);
+
+	\begin{scope}[on background layer]
+		\node[fit=(mlopsTitle)(mlopsTop)(mlopsBot),
+			draw=opsBorder, fill=opsBg, line width=1pt,
+			rounded corners=5pt, inner sep=5pt] (mlopsStage) {};
+	\end{scope}
+
+	\draw[mainflow] (input.east) -- (prepStage.west);
+	\draw[mainflow] (prepStage.east) -- (modStage.west);
+	\draw[mainflow] (modStage.east) -- (output.west);
+
+	\coordinate (loopCorner) at (input.south |- mlopsStage.west);
+	\draw[loop]
+		(mlopsStage.west) --
+		node[above, font=\itshape\footnotesize, text=loopRed]
+			{ciclo automatizado}
+		(loopCorner) -- (input.south);
+\end{tikzpicture}%
+}%
+\shorthandon{<>}%
 \caption{Diagrama en bloques del sistema PRONOSEQ.}
 \label{fig:diagBloques}
 \end{figure}
