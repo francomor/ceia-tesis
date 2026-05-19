@@ -3,7 +3,7 @@
 %codirector, % Uncomment to add a codirector to the title page
 ]{charter}
 
-\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc, matrix}
 
 \definecolor{ioFill}{HTML}{FDE0A0}
 \definecolor{prepBg}{HTML}{CFE2F3}
@@ -15,6 +15,12 @@
 \definecolor{darkBorder}{HTML}{3C3C3C}
 \definecolor{flowColor}{HTML}{1A1A1A}
 \definecolor{loopRed}{HTML}{C00000}
+
+% Paleta adicional para el AoN (sección 10): grupos del WBS sin contraparte en figura 1
+\definecolor{wbsRevBg}{HTML}{FFF2CC}
+\definecolor{wbsRevBd}{HTML}{BF9000}
+\definecolor{wbsDocBg}{HTML}{E4D5F0}
+\definecolor{wbsDocBd}{HTML}{7E57C2}
 
 
 % El títulos de la memoria, se usa en la carátula y se puede usar el cualquier lugar del documento con el comando \ttitle
@@ -430,25 +436,122 @@ Cantidad total de horas: 600 h.
 \section{10. Diagrama de Activity On Node}
 \label{sec:AoN}
 
-\begin{consigna}{red}
-Armar el AoN a partir del WBS definido en la etapa anterior.
-
-Una herramienta simple para desarrollar los diagramas es el Draw.io (\url{https://app.diagrams.net/}).
-\href{https://app.diagrams.net}{Draw.io}
-
+En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} del proyecto. El camino crítico se visualiza en color rojo. El tiempo de cada tarea se encuentra expresado en horas.
 
 \begin{figure}[htpb]
-\centering 
-\includegraphics[width=.8\textwidth]{./Figuras/AoN.png}
+\centering
+\shorthandoff{<>}%
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>={Stealth[length=2.2mm,width=2mm]},
+	aon/.style={
+		rounded corners=3pt, draw=darkBorder, line width=0.7pt,
+		align=center, font=\footnotesize, inner sep=2pt,
+		minimum width=1.55cm, minimum height=0.9cm
+	},
+	grpRev/.style={fill=wbsRevBg, draw=wbsRevBd},
+	grpPip/.style={fill=prepBg, draw=prepBorder},
+	grpMod/.style={fill=modBg, draw=modBorder},
+	grpOps/.style={fill=opsBg, draw=opsBorder},
+	grpDoc/.style={fill=wbsDocBg, draw=wbsDocBd},
+	ext/.style={
+		ellipse, draw=darkBorder, line width=0.8pt,
+		fill=ioFill, minimum width=1.5cm, minimum height=0.9cm,
+		font=\footnotesize\bfseries, inner sep=1pt, align=center
+	},
+	flow/.style={->, line width=0.7pt, draw=flowColor, dashed,
+		>={Stealth[length=2mm,width=1.8mm]}},
+	crit/.style={->, line width=1.4pt, draw=loopRed,
+		>={Stealth[length=2.4mm,width=2.2mm]}},
+]
+	% Inicio
+	\node[ext] (start) at (-3.0, -1.3) {Inicio};
+
+	% Columna revisión (1.x apilada, paralelas)
+	\node[aon, grpRev] (n11) at (0,    0)    {1.1\\20\,h};
+	\node[aon, grpRev] (n12) at (0,   -1.3)  {1.2\\20\,h};
+	\node[aon, grpRev] (n13) at (0,   -2.6)  {1.3\\20\,h};
+
+	% Fila pipeline (izq → der)
+	\node[aon, grpPip] (n21) at (2.0,  -1.3)  {2.1\\25\,h};
+	\node[aon, grpPip] (n22) at (4.0,  -1.3)  {2.2\\30\,h};
+	\node[aon, grpPip] (n23) at (6.0,  -1.3)  {2.3\\30\,h};
+	\node[aon, grpPip] (n24) at (8.0,  -1.3)  {2.4\\25\,h};
+	\node[aon, grpPip] (n25) at (10.0, -1.3)  {2.5\\30\,h};
+
+	% Fila modelo (snake der → izq, 3.1 directamente debajo de 2.5)
+	\node[aon, grpMod] (n31) at (10.0, -3.9)  {3.1\\30\,h};
+	\node[aon, grpMod] (n32) at (8.0,  -3.9)  {3.2\\20\,h};
+	\node[aon, grpMod] (n33) at (6.0,  -3.9)  {3.3\\25\,h};
+	\node[aon, grpMod] (n34) at (4.0,  -3.9)  {3.4\\30\,h};
+	\node[aon, grpMod] (n35) at (2.0,  -3.9)  {3.5\\25\,h};
+	\node[aon, grpMod] (n36) at (0,    -3.9)  {3.6\\30\,h};
+	\node[aon, grpMod] (n37) at (-2.0, -3.9)  {3.7\\20\,h};
+
+	% Fila MLOps (snake izq → der, 4.1 directamente debajo de 3.7)
+	\node[aon, grpOps] (n41) at (-2.0, -5.85) {4.1\\30\,h};
+	\node[aon, grpOps] (n42) at (0,    -5.85) {4.2\\35\,h};
+	\node[aon, grpOps] (n43) at (2.0,  -5.85) {4.3\\35\,h};
+
+	% Fila documentación (snake izq → der, 5.1 directamente debajo de 4.3)
+	\node[aon, grpDoc] (n51) at (2.0,  -7.8)  {5.1\\25\,h};
+	\node[aon, grpDoc] (n52) at (4.0,  -7.8)  {5.2\\15\,h};
+	\node[aon, grpDoc] (n54) at (6.0,  -7.8)  {5.4\\35\,h};
+	\node[aon, grpDoc] (n55) at (8.0,  -7.8)  {5.5\\35\,h};
+
+	% Fin
+	\node[ext] (end) at (10.0, -7.8) {Fin};
+
+	% Rama semi-crítica (5.3 a la derecha, nivel MLOps)
+	\node[aon, grpDoc] (n53) at (12.0, -5.85) {5.3\\10\,h};
+
+	% Aristas del camino crítico (ortogonales)
+	\draw[crit] (start.east) |- (n11.west);
+	\draw[crit] (start.east) -- (n12.west);
+	\draw[crit] (start.east) |- (n13.west);
+	\draw[crit] (n11.south east) |- (n21.north west);
+	\draw[crit] (n12.east)       --  (n21.west);
+	\draw[crit] (n13.north east) |- (n21.south west);
+	\draw[crit] (n21) -- (n22);
+	\draw[crit] (n22) -- (n23);
+	\draw[crit] (n23) -- (n24);
+	\draw[crit] (n24) -- (n25);
+	\draw[crit] (n25) -- (n31);
+	\draw[crit] (n31) -- (n32);
+	\draw[crit] (n32) -- (n33);
+	\draw[crit] (n33) -- (n34);
+	% Modelo: 3.4 → 3.5 → 3.6 → 3.7 (crítico, requerido por 4.2)
+	\draw[crit] (n34) -- (n35);
+	\draw[crit] (n35) -- (n36);
+	\draw[crit] (n36) -- (n37);
+	% 3.7 → 4.2 (selección de modelo final habilita orquestador)
+	\draw[crit] (n37.south) -- ++(0,-0.35) -| (n42.north);
+	\draw[crit] (n42) -- (n43);
+	% 4.3 → 5.4 (informe final integra MLOps automatizado)
+	\draw[crit] (n43.south) -- ++(0,-0.55) -| ([xshift=-4mm]n54.north);
+	\draw[crit] (n54) -- (n55);
+	\draw[crit] (n55) -- (end);
+
+	% Aristas no críticas (dashed, ortogonales)
+	% 3.4 → 4.1 (paralelización: diseño MLOps arranca con primer entrenamiento)
+	\draw[flow] (n34.south) -- ++(0,-0.75) -| (n41.north);
+	% 4.1 → 4.2 (secuencia interna, 4.2 espera a 3.7)
+	\draw[flow] (n41) -- (n42);
+	% 4.1 → 5.1 (documentación técnica arranca con diseño MLOps)
+	\draw[flow] (n41.south) -- ++(0,-0.7) -| (n51.north);
+	% Doc: 5.1 → 5.2 → 5.4 (cadena con holgura)
+	\draw[flow] (n51) -- (n52);
+	\draw[flow] (n52) -- (n54);
+	% 3.7 → 5.3 (informe de avance reporta resultados validados)
+	\draw[flow] (n37.north) -- ++(0,0.2) -| (n53.north);
+	% 5.3 → 5.4
+	\draw[flow] (n53.west) -| ([xshift=4mm]n54.north);
+\end{tikzpicture}%
+}%
+\shorthandon{<>}%
 \caption{Diagrama de \textit{Activity on Node}.}
 \label{fig:AoN}
 \end{figure}
-
-Indicar claramente en qué unidades están expresados los tiempos.
-De ser necesario indicar los caminos semi críticos y analizar sus tiempos mediante un cuadro.
-Es recomendable usar colores y un cuadro indicativo describiendo qué representa cada color.
-
-\end{consigna}
 
 \section{11. Diagrama de Gantt}
 \label{sec:gantt}
