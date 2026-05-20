@@ -419,11 +419,12 @@ Los entregables del proyecto son:
 		\end{enumerate}
 	\item Documentación y entrega final (120 h)
 		\begin{enumerate}
-			\item Documentación técnica del sistema (25 h).
-			\item Documentación del código y publicación del repositorio (15 h).
-			\item Preparación del informe de avance (10 h).
-			\item Redacción del informe final (35 h).
-			\item Preparación de la presentación final (35 h).
+			\item Documentación técnica del sistema (16 h).
+			\item Documentación del código y publicación del repositorio (10 h).
+			\item Preparación del informe de avance (4 h).
+			\item Redacción de la memoria, TTF A: capítulos 1 a 3 (40 h).
+			\item Redacción de la memoria, TTF B: capítulos 4 y 5, y video demostrativo (40 h).
+			\item Preparación de la presentación final (10 h).
 		\end{enumerate}
 \end{enumerate}
 
@@ -490,16 +491,17 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 	\node[aon, grpOps] (n43) at (2.0,  -5.85) {4.3\\35\,h};
 
 	% Fila documentación (snake izq → der, 5.1 directamente debajo de 4.3)
-	\node[aon, grpDoc] (n51) at (2.0,  -7.8)  {5.1\\25\,h};
-	\node[aon, grpDoc] (n52) at (4.0,  -7.8)  {5.2\\15\,h};
-	\node[aon, grpDoc] (n54) at (6.0,  -7.8)  {5.4\\35\,h};
-	\node[aon, grpDoc] (n55) at (8.0,  -7.8)  {5.5\\35\,h};
+	\node[aon, grpDoc] (n51) at (2.0,  -7.8)  {5.1\\16\,h};
+	\node[aon, grpDoc] (n52) at (4.0,  -7.8)  {5.2\\10\,h};
+	\node[aon, grpDoc] (n54) at (6.0,  -7.8)  {5.4\\40\,h};
+	\node[aon, grpDoc] (n55) at (8.0,  -7.8)  {5.5\\40\,h};
+	\node[aon, grpDoc] (n56) at (10.0, -7.8) {5.6\\10\,h};
 
 	% Fin
-	\node[ext] (end) at (10.0, -7.8) {Fin};
+	\node[ext] (end) at (12.0, -7.8) {Fin};
 
-	% Rama semi-crítica (5.3 a la derecha, nivel MLOps)
-	\node[aon, grpDoc] (n53) at (12.0, -5.85) {5.3\\10\,h};
+	% Rama semi-crítica (5.3 al lado de 4.3, nivel MLOps)
+	\node[aon, grpDoc] (n53) at (4.0, -5.85) {5.3\\4\,h};
 
 	% Aristas del camino crítico (ortogonales)
 	\draw[crit] (start.east) |- (n11.west);
@@ -523,10 +525,12 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 	% 3.7 → 4.2 (selección de modelo final habilita orquestador)
 	\draw[crit] (n37.south) -- ++(0,-0.35) -| (n42.north);
 	\draw[crit] (n42) -- (n43);
-	% 4.3 → 5.4 (informe final integra MLOps automatizado)
-	\draw[crit] (n43.south) -- ++(0,-0.55) -| ([xshift=-4mm]n54.north);
+	% 4.3 → 5.2 (documentación del código requiere MLOps listo)
+	\draw[crit] (n43.south) -- ++(0,-0.55) -| (n52.north);
+	\draw[crit] (n52) -- (n54);
 	\draw[crit] (n54) -- (n55);
-	\draw[crit] (n55) -- (end);
+	\draw[crit] (n55) -- (n56);
+	\draw[crit] (n56) -- (end);
 
 	% Aristas no críticas (dashed, ortogonales)
 	% 3.4 → 4.1 (paralelización: diseño MLOps arranca con primer entrenamiento)
@@ -535,13 +539,12 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 	\draw[flow] (n41) -- (n42);
 	% 4.1 → 5.1 (documentación técnica arranca con diseño MLOps)
 	\draw[flow] (n41.south) -- ++(0,-0.7) -| (n51.north);
-	% Doc: 5.1 → 5.2 → 5.4 (cadena con holgura)
+	% Doc: 5.1 → 5.2 (cadena con holgura; 5.2 → 5.4 ahora es crítico)
 	\draw[flow] (n51) -- (n52);
-	\draw[flow] (n52) -- (n54);
-	% 3.7 → 5.3 (informe de avance reporta resultados validados)
-	\draw[flow] (n37.north) -- ++(0,0.2) -| (n53.north);
+	% 4.3 → 5.3 (informe de avance tras flujo MLOps completo)
+	\draw[flow] (n43.east) -- (n53.west);
 	% 5.3 → 5.4
-	\draw[flow] (n53.west) -| ([xshift=4mm]n54.north);
+	\draw[flow] (n53.east) -| (n54.north);
 \end{tikzpicture}%
 }%
 \shorthandon{<>}%
@@ -575,45 +578,48 @@ En la figura~\ref{fig:gantt} se visualiza un diagrama de Gantt construido en bas
     group/.append style={draw=darkBorder, fill=black!35},
     milestone/.append style={fill=loopRed},
     link/.style={->, thick, draw=loopRed, line width=0.6pt}
-]{2026-06-01}{2026-12-31}
+]{2026-05-01}{2026-12-31}
 
 \gantttitlecalendar{year, month} \\
 
-\ganttgroup[group/.append style={fill=wbsRevBd!70}]{1. Revisión bibliográfica}{2026-06-01}{2026-06-07} \\
-\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t11]{1.1 Estado del arte (20\,h)}{2026-06-01}{2026-06-07} \\
-\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t12]{1.2 Métodos de aprendizaje automático (20\,h)}{2026-06-01}{2026-06-07} \\
-\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t13]{1.3 Análisis de series meteorológicas (20\,h)}{2026-06-01}{2026-06-07} \\
+\ganttgroup[group/.append style={fill=wbsRevBd!70}]{1. Revisión bibliográfica}{2026-05-15}{2026-06-01} \\
+\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t11]{1.1 Estado del arte (20\,h)}{2026-05-15}{2026-05-20} \\
+\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t12]{1.2 Métodos de aprendizaje automático (20\,h)}{2026-05-21}{2026-05-26} \\
+\ganttbar[bar/.append style={fill=wbsRevBg, draw=wbsRevBd}, name=t13]{1.3 Análisis de series meteorológicas (20\,h)}{2026-05-27}{2026-06-01} \\
 
-\ganttgroup[group/.append style={fill=prepBorder!70}]{2. Pipeline de datos}{2026-06-08}{2026-07-28} \\
-\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t21]{2.1 Arquitectura del pipeline (25\,h)}{2026-06-08}{2026-06-16} \\
-\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t22]{2.2 Descarga automatizada (30\,h)}{2026-06-17}{2026-06-27} \\
-\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t23]{2.3 Control de calidad e imputación (30\,h)}{2026-06-28}{2026-07-08} \\
-\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t24]{2.4 Preprocesamiento (25\,h)}{2026-07-09}{2026-07-17} \\
-\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t25]{2.5 Variables predictoras (30\,h)}{2026-07-18}{2026-07-28} \\
+\ganttgroup[group/.append style={fill=prepBorder!70}]{2. Pipeline de datos}{2026-06-02}{2026-06-27} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t21]{2.1 Arquitectura del pipeline (25\,h)}{2026-06-02}{2026-06-06} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t22]{2.2 Descarga automatizada (30\,h)}{2026-06-07}{2026-06-12} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t23]{2.3 Control de calidad e imputación (30\,h)}{2026-06-13}{2026-06-18} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t24]{2.4 Preprocesamiento (25\,h)}{2026-06-19}{2026-06-22} \\
+\ganttbar[bar/.append style={fill=prepBg, draw=prepBorder}, name=t25]{2.5 Variables predictoras (30\,h)}{2026-06-23}{2026-06-27} \\
 
-\ganttgroup[group/.append style={fill=modBorder!70}]{3. Modelo IS15d}{2026-07-29}{2026-10-01} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t31]{3.1 EDA y selección de variables (30\,h)}{2026-07-29}{2026-08-08} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t32]{3.2 Selección de algoritmos candidatos (20\,h)}{2026-08-09}{2026-08-15} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t33]{3.3 Implementación de modelos (25\,h)}{2026-08-16}{2026-08-24} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t34]{3.4 Entrenamiento y evaluación inicial (30\,h)}{2026-08-25}{2026-09-04} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t35]{3.5 Ajuste de hiperparámetros (25\,h)}{2026-09-05}{2026-09-13} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t36]{3.6 Validación y métricas (30\,h)}{2026-09-14}{2026-09-24} \\
-\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t37]{3.7 Comparación y selección del modelo final (20\,h)}{2026-09-25}{2026-10-01} \\
+\ganttgroup[group/.append style={fill=modBorder!70}]{3. Modelo IS15d}{2026-06-28}{2026-07-30} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t31]{3.1 EDA y selección de variables (30\,h)}{2026-06-28}{2026-07-02} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t32]{3.2 Selección de algoritmos candidatos (20\,h)}{2026-07-03}{2026-07-06} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t33]{3.3 Implementación de modelos (25\,h)}{2026-07-07}{2026-07-11} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t34]{3.4 Entrenamiento y evaluación inicial (30\,h)}{2026-07-12}{2026-07-16} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t35]{3.5 Ajuste de hiperparámetros (25\,h)}{2026-07-17}{2026-07-21} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t36]{3.6 Validación y métricas (30\,h)}{2026-07-22}{2026-07-26} \\
+\ganttbar[bar/.append style={fill=modBg, draw=modBorder}, name=t37]{3.7 Comparación y selección del modelo final (20\,h)}{2026-07-27}{2026-07-30} \\
 
-\ganttgroup[group/.append style={fill=opsBorder!70}]{4. MLOps}{2026-09-05}{2026-10-27} \\
-\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t41]{4.1 Diseño del flujo de MLOps (30\,h)}{2026-09-05}{2026-09-15} \\
-\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t42]{4.2 Orquestador de tareas (35\,h)}{2026-10-02}{2026-10-14} \\
-\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t43]{4.3 Reentrenamiento y validación periódica (35\,h)}{2026-10-15}{2026-10-27} \\
+\ganttgroup[group/.append style={fill=opsBorder!70}]{4. MLOps}{2026-07-31}{2026-08-17} \\
+\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t41]{4.1 Diseño del flujo de MLOps (30\,h)}{2026-07-31}{2026-08-04} \\
+\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t42]{4.2 Orquestador de tareas (35\,h)}{2026-08-05}{2026-08-11} \\
+\ganttbar[bar/.append style={fill=opsBg, draw=opsBorder}, name=t43]{4.3 Reentrenamiento y validación periódica (35\,h)}{2026-08-12}{2026-08-17} \\
 
-\ganttgroup[group/.append style={fill=wbsDocBd!70}]{5. Documentación y entrega}{2026-10-28}{2026-12-11} \\
-\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t53]{5.3 Informe de avance (10\,h)}{2026-10-28}{2026-10-31} \\
-\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t51]{5.1 Documentación técnica del sistema (25\,h)}{2026-11-01}{2026-11-09} \\
-\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t52]{5.2 Documentación del código y repositorio (15\,h)}{2026-11-10}{2026-11-15} \\
-\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t54]{5.4 Redacción del informe final (35\,h)}{2026-11-16}{2026-11-28} \\
-\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t55]{5.5 Preparación de la presentación final (35\,h)}{2026-11-29}{2026-12-11} \\
+\ganttgroup[group/.append style={fill=wbsDocBd!70}]{5. Documentación y entrega}{2026-08-18}{2026-12-18} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t51]{5.1 Documentación técnica del sistema (16\,h)}{2026-08-18}{2026-08-20} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t52]{5.2 Documentación del código y repositorio (10\,h)}{2026-08-21}{2026-08-22} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t53]{5.3 Informe de avance (4\,h)}{2026-08-23}{2026-08-23} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t54]{5.4 Memoria TTF A, capítulos 1 a 3 (40\,h)}{2026-08-24}{2026-10-18} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t55]{5.5 Memoria TTF B, capítulos 4 y 5, y video (40\,h)}{2026-10-19}{2026-12-13} \\
+\ganttbar[bar/.append style={fill=wbsDocBg, draw=wbsDocBd}, name=t56]{5.6 Presentación final (10\,h)}{2026-12-14}{2026-12-18} \\
 
-% Camino crítico
-\ganttlink{t11}{t21}
+% Cascada completa
+\ganttlink{t11}{t12}
+\ganttlink{t12}{t13}
+\ganttlink{t13}{t21}
 \ganttlink{t21}{t22}
 \ganttlink{t22}{t23}
 \ganttlink{t23}{t24}
@@ -625,11 +631,15 @@ En la figura~\ref{fig:gantt} se visualiza un diagrama de Gantt construido en bas
 \ganttlink{t34}{t35}
 \ganttlink{t35}{t36}
 \ganttlink{t36}{t37}
-\ganttlink{t37}{t42}
+\ganttlink{t37}{t41}
 \ganttlink{t41}{t42}
 \ganttlink{t42}{t43}
-\ganttlink{t43}{t54}
+\ganttlink{t43}{t51}
+\ganttlink{t51}{t52}
+\ganttlink{t52}{t53}
+\ganttlink{t53}{t54}
 \ganttlink{t54}{t55}
+\ganttlink{t55}{t56}
 \end{ganttchart}%
 \shorthandon{<>}%
 \caption{Diagrama de Gantt.}
