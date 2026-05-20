@@ -131,7 +131,7 @@ La producción agropecuaria del centro de Argentina\footnotemark[1] enfrenta una
 
 El Instituto Nacional de Tecnología Agropecuaria (INTA), Estación Experimental Agropecuaria (EEA) Anguil, junto con el Laboratorio de Investigación en Sistemas Inteligentes (LISI) de la Facultad de Ingeniería de la UNLPam, impulsa el desarrollo de PRONOSEQ: un esquema probabilístico subestacional centrado en el índice IS15d. Formalmente, IS15d se define como la probabilidad de que la precipitación acumulada en los próximos 15 días sea $\geq$\,30\,mm, condicionada a un período previo de 20 días de sequía. 
 
-Este proyecto propone tres líneas de desarrollo. En primer lugar, un pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA. En segundo lugar, el desarrollo y la validación del modelo IS15d sobre la base consolidada, evaluando distintas familias de algoritmos de aprendizaje automático con criterios de desempeño y robustez. En tercer lugar, la implementación de un flujo de \textit{MLOps} que automatice la descarga, el reentrenamiento y la validación periódica del modelo. 
+Este proyecto propone tres líneas de desarrollo. En primer lugar, un pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA. En segundo lugar, el desarrollo y la validación del modelo IS15d sobre la base consolidada, mediante la evaluación de distintas familias de algoritmos de aprendizaje automático con criterios de desempeño y robustez. En tercer lugar, la implementación de un flujo de \textit{MLOps} que automatice la descarga, el reentrenamiento y la validación periódica del modelo. 
 
 En la figura~\ref{fig:diagBloques} se presenta el diagrama en bloques del sistema. Se observa que el sistema se compone de dos etapas principales más un módulo transversal de orquestación. El sistema recibe como entrada los datos meteorológicos provistos por las fuentes curadas por el INTA y genera como salida la probabilidad de sequía para los 15 días posteriores.
 
@@ -317,7 +317,7 @@ Para garantizar la viabilidad del plan de trabajo, se consideran los siguientes 
 		\end{enumerate}
 	\item Requerimientos de documentación:
 		\begin{enumerate}
-			\item Debe crearse una documentación técnica del sistema, incluyendo su arquitectura, su diseño y su funcionamiento.
+			\item Debe crearse una documentación técnica del sistema, con la descripción de su arquitectura, su diseño y su funcionamiento.
 		\end{enumerate}
 	\item Requerimientos de \textit{testing}:
 		\begin{enumerate}
