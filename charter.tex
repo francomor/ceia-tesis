@@ -699,72 +699,67 @@ Lugar de trabajo \textit{home office} &
 \section{13. Gestión de riesgos}
 \label{sec:riesgos}
 
-\begin{consigna}{red}
-a) Identificación de los riesgos (al menos cinco) y estimación de sus consecuencias:
- 
-Riesgo 1: detallar el riesgo (riesgo es algo que si ocurre altera los planes previstos de forma negativa)
-\begin{itemize}
-	\item Severidad (S): mientras más severo, más alto es el número (usar números del 1 al 10).\\
-	Justificar el motivo por el cual se asigna determinado número de severidad (S).
-	\item Probabilidad de ocurrencia (O): mientras más probable, más alto es el número (usar del 1 al 10).\\
-	Justificar el motivo por el cual se asigna determinado número de (O). 
-\end{itemize}   
+A continuación se identifican los principales riesgos del proyecto. Para cada uno se evalúa la severidad (S) y la probabilidad de ocurrencia (O) en una escala del 1 al 10. 
 
-Riesgo 2:
+Riesgo 1: demora en la entrega de datos por parte del INTA EEA Anguil.
 \begin{itemize}
-	\item Severidad (S): X.\\
-	Justificación...
-	\item Ocurrencia (O): Y.\\
-	Justificación...
+	\item Severidad (S): 9. Sin los datos no se puede armar el pipeline ni calcular el índice IS15d.
+	\item Probabilidad de ocurrencia (O): 2. Se asume que el INTA EEA Anguil proporcionará acceso continuo a los datos, pero factores externos como problemas técnicos o administrativos podrían afectar la disponibilidad.
 \end{itemize}
 
-Riesgo 3:
+Riesgo 2: el modelo IS15d no supera a los modelos globales GFS, GEFS y ECMWF.
 \begin{itemize}
-	\item Severidad (S):  X.\\
-	Justificación...
-	\item Ocurrencia (O): Y.\\
-	Justificación...
+	\item Severidad (S): 9. Si el modelo no mejora a los baselines, el sistema pierde utilidad y el aporte del trabajo final se ve comprometido.
+	\item Probabilidad de ocurrencia (O): 4. El pronóstico probabilístico del índice IS15d sobre el centro de Argentina es una aplicación novedosa y puede presentar desafíos imprevistos que dificulten superar a los baselines.
 \end{itemize}
 
+Riesgo 3: las series históricas tienen datos faltantes o de mala calidad.
+\begin{itemize}
+	\item Severidad (S): 7. Las series con huecos o sesgos reducen la calidad del entrenamiento y suman trabajo extra de imputación.
+	\item Probabilidad de ocurrencia (O): 5. Las series de 40~años suelen presentar huecos o inconsistencias en los registros.
+\end{itemize}
 
-b) Tabla de gestión de riesgos:      (El RPN se calcula como RPN=SxO)
+Riesgo 4: retrasos en el cumplimiento de los plazos del proyecto.
+\begin{itemize}
+	\item Severidad (S): 4. Un retraso moderado puede absorberse con esfuerzo adicional sin comprometer la fecha de defensa.
+	\item Probabilidad de ocurrencia (O): 2. La probabilidad es baja gracias a la planificación detallada del proyecto.
+\end{itemize}
+
+Riesgo 5: el cómputo de la FI-UNLPam no está disponible cuando se necesita.
+\begin{itemize}
+	\item Severidad (S): 4. La falta de cómputo demora el entrenamiento, pero la computadora personal del responsable del proyecto permite seguir con menor capacidad.
+	\item Probabilidad de ocurrencia (O): 3. El recurso está comprometido pero su uso es compartido.
+\end{itemize}
+
+A continuación se presenta la tabla de gestión de riesgos, donde el RPN se calcula como $\text{RPN}=S\times O$. Se aplica un plan de mitigación a los riesgos con RPN mayor a 20 y los valores resultantes se indican en las columnas S*, O* y RPN*.
 
 \begin{table}[htpb]
 \centering
 \begin{tabularx}{\linewidth}{@{}|X|c|c|c|c|c|c|@{}}
 \hline
-\rowcolor[HTML]{C0C0C0} 
+\rowcolor[HTML]{C0C0C0}
 Riesgo & S & O & RPN & S* & O* & RPN* \\ \hline
-       &   &   &     &    &    &      \\ \hline
-       &   &   &     &    &    &      \\ \hline
-       &   &   &     &    &    &      \\ \hline
-       &   &   &     &    &    &      \\ \hline
-       &   &   &     &    &    &      \\ \hline
+1. Demora en la entrega de datos por parte del INTA EEA Anguil. & 9 & 2 & 18 & - & - & - \\ \hline
+2. El modelo IS15d no supera a los modelos globales GFS, GEFS y ECMWF. & 9 & 4 & 36 & 9 & 2 & 18 \\ \hline
+3. Series históricas con datos faltantes o de mala calidad. & 7 & 5 & 35 & 5 & 3 & 15 \\ \hline
+4. Retrasos en el cumplimiento de los plazos del proyecto. & 4 & 2 & 8 & - & - & - \\ \hline
+5. El cómputo de la FI-UNLPam no está disponible cuando se necesita. & 4 & 3 & 12 & - & - & - \\ \hline
 \end{tabularx}%
 \end{table}
 
-Criterio adoptado: 
+Plan de mitigación del riesgo 2: evaluar distintas familias de algoritmos de aprendizaje automático para aumentar las probabilidades de éxito. Realizar pruebas y ajustes continuos durante el desarrollo para detectar y corregir problemas de desempeño a tiempo. Involucrar al cliente y a la directora del trabajo para obtener asesoramiento técnico.
+\begin{itemize}
+	\item Severidad (S*): 9. El impacto sobre el objetivo del trabajo final no cambia.
+	\item Probabilidad de ocurrencia (O*): 2. Las medidas implementadas reducen la probabilidad de no superar a los baselines.
+	\item RPN*: 18.
+\end{itemize}
 
-Se tomarán medidas de mitigación en los riesgos cuyos números de RPN sean mayores a...
-
-Nota: los valores marcados con (*) en la tabla corresponden luego de haber aplicado la mitigación.
-
-c) Plan de mitigación de los riesgos que originalmente excedían el RPN máximo establecido:
- 
-Riesgo 1: plan de mitigación (si por el RPN fuera necesario elaborar un plan de mitigación).
-  Nueva asignación de S y O, con su respectiva justificación:
-  \begin{itemize}
-	\item Severidad (S*): mientras más severo, más alto es el número (usar números del 1 al 10).
-          Justificar el motivo por el cual se asigna determinado número de severidad (S).
-	\item Probabilidad de ocurrencia (O*): mientras más probable, más alto es el número (usar del 1 al 10).
-          Justificar el motivo por el cual se asigna determinado número de (O).
-	\end{itemize}
-
-Riesgo 2: plan de mitigación (si por el RPN fuera necesario elaborar un plan de mitigación).
- 
-Riesgo 3: plan de mitigación (si por el RPN fuera necesario elaborar un plan de mitigación).
-
-\end{consigna}
+Plan de mitigación del riesgo 3: desarrollar y documentar procedimientos estandarizados de limpieza, control de calidad e imputación sobre las series de datos. Descartar las estaciones con cobertura insuficiente. Verificar la consistencia de las series seleccionadas.
+\begin{itemize}
+	\item Severidad (S*): 5. La estandarización del proceso limita el impacto de los faltantes sobre el entrenamiento.
+	\item Probabilidad de ocurrencia (O*): 3. La implementación de procedimientos estandarizados minimiza los errores en el preprocesamiento.
+	\item RPN*: 15.
+\end{itemize}
 
 
 \section{14. Gestión de la calidad}
