@@ -699,7 +699,7 @@ Lugar de trabajo \textit{home office} &
 \section{13. Gestión de riesgos}
 \label{sec:riesgos}
 
-A continuación se identifican los principales riesgos del proyecto. Para cada uno se evalúa la severidad (S) y la probabilidad de ocurrencia (O) en una escala del 1 al 10. 
+Se identifican los principales riesgos del proyecto. Para cada uno se evalúa la severidad (S) y la probabilidad de ocurrencia (O) en una escala del 1 al 10. 
 
 Riesgo 1: demora en la entrega de datos por parte del INTA EEA Anguil.
 \begin{itemize}
@@ -709,8 +709,8 @@ Riesgo 1: demora en la entrega de datos por parte del INTA EEA Anguil.
 
 Riesgo 2: el modelo IS15d no supera a los modelos globales GFS, GEFS y ECMWF.
 \begin{itemize}
-	\item Severidad (S): 9. Si el modelo no mejora a los baselines, el sistema pierde utilidad y el aporte del trabajo final se ve comprometido.
-	\item Probabilidad de ocurrencia (O): 4. El pronóstico probabilístico del índice IS15d sobre el centro de Argentina es una aplicación novedosa y puede presentar desafíos imprevistos que dificulten superar a los baselines.
+	\item Severidad (S): 9. Si el modelo no mejora a los modelos base, el sistema pierde utilidad y el aporte del trabajo final se ve comprometido.
+	\item Probabilidad de ocurrencia (O): 4. El pronóstico probabilístico del índice IS15d sobre el centro de Argentina es una aplicación novedosa y puede presentar desafíos imprevistos que dificulten superar a los modelos base.
 \end{itemize}
 
 Riesgo 3: las series históricas tienen datos faltantes o de mala calidad.
@@ -731,7 +731,7 @@ Riesgo 5: el cómputo de la FI-UNLPam no está disponible cuando se necesita.
 	\item Probabilidad de ocurrencia (O): 3. El recurso está comprometido pero su uso es compartido.
 \end{itemize}
 
-A continuación se presenta la tabla de gestión de riesgos, donde el RPN se calcula como $\text{RPN}=S\times O$. Se aplica un plan de mitigación a los riesgos con RPN mayor a 20 y los valores resultantes se indican en las columnas S*, O* y RPN*.
+En la tabla siguiente se detalla la gestión de riesgos, donde el RPN se calcula como $\text{RPN}=S\times O$. Se aplica un plan de mitigación a los riesgos con RPN mayor a 20 y los valores resultantes se indican en las columnas S*, O* y RPN*.
 
 \begin{table}[htpb]
 \centering
@@ -750,11 +750,11 @@ Riesgo & S & O & RPN & S* & O* & RPN* \\ \hline
 Plan de mitigación del riesgo 2: evaluar distintas familias de algoritmos de aprendizaje automático para aumentar las probabilidades de éxito. Realizar pruebas y ajustes continuos durante el desarrollo para detectar y corregir problemas de desempeño a tiempo. Involucrar al cliente y a la directora del trabajo para obtener asesoramiento técnico.
 \begin{itemize}
 	\item Severidad (S*): 9. El impacto sobre el objetivo del trabajo final no cambia.
-	\item Probabilidad de ocurrencia (O*): 2. Las medidas implementadas reducen la probabilidad de no superar a los baselines.
+	\item Probabilidad de ocurrencia (O*): 2. Las medidas implementadas reducen la probabilidad de no superar a los modelos base.
 	\item RPN*: 18.
 \end{itemize}
 
-Plan de mitigación del riesgo 3: desarrollar y documentar procedimientos estandarizados de limpieza, control de calidad e imputación sobre las series de datos. Descartar las estaciones con cobertura insuficiente. Verificar la consistencia de las series seleccionadas.
+Plan de mitigación del riesgo 3: desarrollar y documentar procedimientos estandarizados de limpieza, control de calidad e imputación sobre las series de datos. Verificar la consistencia de las series seleccionadas.
 \begin{itemize}
 	\item Severidad (S*): 5. La estandarización del proceso limita el impacto de los faltantes sobre el entrenamiento.
 	\item Probabilidad de ocurrencia (O*): 3. La implementación de procedimientos estandarizados minimiza los errores en el preprocesamiento.
@@ -765,26 +765,99 @@ Plan de mitigación del riesgo 3: desarrollar y documentar procedimientos estand
 \section{14. Gestión de la calidad}
 \label{sec:calidad}
 
-\begin{consigna}{red}
-Elija al menos diez requerimientos que a su criterio sean los más importantes/críticos/que aportan más valor y para cada uno de ellos indique las acciones de verificación y validación que permitan asegurar su cumplimiento.
+\begin{enumerate}
 
-\begin{itemize} 
-\item Req \#1: copiar acá el requerimiento con su correspondiente número.
+	\item Requerimientos funcionales:
 
-\begin{itemize}
-	\item Verificación para confirmar si se cumplió con lo requerido antes de mostrar el sistema al cliente. Detallar.
-	\item Validación con el cliente para confirmar que está de acuerdo en que se cumplió con lo requerido. Detallar. 
-\end{itemize}
+	\begin{itemize}
 
-\end{itemize}
+		\item Req 1.1: el sistema debe descargar de forma automatizada las series meteorológicas curadas por el INTA EEA Anguil.
+		\begin{itemize}
+			\item Verificación: ejecutar el \textit{pipeline} sobre las series históricas de aproximadamente 40 años y confirmar que la descarga de todas las fuentes se completó sin intervención manual.
+			\item Validación: el cliente verifica que las series descargadas corresponden a las fuentes y al rango temporal esperados. Se realiza además una demostración de ejecución desatendida.
+		\end{itemize}
 
-Tener en cuenta que en este contexto se pueden mencionar simulaciones, cálculos, revisión de hojas de datos, consulta con expertos, mediciones, etc.  
+		\item Req 1.2: el sistema debe calcular el índice IS15d como la probabilidad de que la precipitación acumulada en los próximos 15 días sea $\geq$\,30\,mm, condicionada a un período previo de 20 días con acumulado $\leq$\,5\,mm.
+		\begin{itemize}
+			\item Verificación: ejecutar el modelo de aprendizaje automático entrenado sobre series sintéticas con condiciones de sequía conocidas y confirmar que los valores de salida son probabilidades válidas entre 0 y 1.
+			\item Validación: el cliente confirma que la definición del índice coincide con la acordada al inicio del proyecto. Además, se realiza una revisión conjunta de valores del índice sobre casos históricos conocidos.
+		\end{itemize}
 
-Las acciones de verificación suelen considerar al entregable como ``caja blanca'', es decir se conoce en profundidad su funcionamiento interno.  
+		\item Req 1.3: el sistema debe entrenar y evaluar distintas familias de algoritmos de aprendizaje automático para determinar su conveniencia en términos de precisión, eficiencia y robustez.
+		\begin{itemize}
+			\item Verificación: comparar los resultados de las distintas familias de algoritmos utilizando métricas de evaluación para verificar que los modelos entrenados ofrecen mejoras respecto de los modelos base.
+			\item Validación: presentar los resultados comparativos al cliente para confirmar que las mejoras en precisión cumplen con sus expectativas y se obtiene su aprobación sobre el modelo seleccionado junto con la directora.
+		\end{itemize}
 
-En cambio, las acciones de validación suelen considerar al entregable como ``caja negra'', es decir, que no se conocen los detalles de su funcionamiento interno.
+		\item Req 1.4: el sistema debe ejecutar el reentrenamiento periódico del modelo de forma desatendida.
+		\begin{itemize}
+			\item Verificación: se ejecuta una prueba de extremo a extremo simulando la incorporación de nuevos datos para confirmar que el \textit{pipeline} completa el ciclo de reentrenamiento sin intervención humana.
+			\item Validación: se realiza una demostración ante el cliente, quien confirma que las condiciones de disparo del reentrenamiento son adecuadas para el contexto operativo del INTA.
+		\end{itemize}
 
-\end{consigna}
+	\end{itemize}
+
+	\item Requerimientos no funcionales:
+
+	\begin{itemize}
+
+		\item Req 2.1: la solución debe estar programada de forma modular para que el código de sus características funcionales pueda ser fácilmente reutilizado.
+		\begin{itemize}
+			\item Verificación: revisión de la arquitectura confirmando que cada módulo tiene interfaces de entrada/salida definidas y puede ejecutarse de forma independiente.
+			\item Validación: la directora revisa la arquitectura del sistema y confirma que la modularidad es adecuada para los estándares académicos y para una eventual extensión.
+		\end{itemize}
+
+		\item Req 2.2: el sistema debe ser capaz de procesar las series históricas de aproximadamente 40 años sin degradar su rendimiento.
+		\begin{itemize}
+			\item Verificación: ejecutar el \textit{pipeline} completo sobre la serie histórica de aproximadamente 40 años, medir tiempo de ejecución y consumo de memoria, y verificar que no se producen errores ni pérdida de datos.
+			\item Validación: el cliente verifica que la serie histórica completa se procesa sin pérdidas y que los resultados son consistentes con eventos conocidos del período.
+		\end{itemize}
+
+	\end{itemize}
+
+	\item Requerimientos de datos:
+
+	\begin{itemize}
+
+		\item Req 3.1: los datos meteorológicos históricos y actuales deben estar disponibles a través de las fuentes curadas por el INTA EEA Anguil.
+		\begin{itemize}
+			\item Verificación: se realizan pruebas de conexión y descarga de muestra de cada fuente para comprobar la cobertura temporal de aproximadamente 40 años y la cobertura espacial para la región definida.
+			\item Validación: el cliente confirma que las fuentes y variables disponibles satisfacen los requisitos operativos del sistema PRONOSEQ.
+		\end{itemize}
+
+		\item Req 3.2: deben aplicarse procedimientos estándar de control de calidad e imputación sobre las series temporales antes de su uso por el modelo.
+		\begin{itemize}
+			\item Verificación: se ejecutan pruebas unitarias con series que incluyen huecos y valores atípicos para confirmar que la imputación no introduce sesgo estadístico significativo.
+			\item Validación: el cliente revisa una muestra de series procesadas y confirma que la calidad es adecuada.
+		\end{itemize}
+
+	\end{itemize}
+
+	\item Requerimientos de documentación:
+
+	\begin{itemize}
+
+		\item Req 4.1: debe crearse una documentación técnica del sistema, con la descripción de su arquitectura, su diseño y su funcionamiento.
+		\begin{itemize}
+			\item Verificación: revisar que la documentación cubre arquitectura, módulos, metodología del IS15d, variables predictoras, resultados de validación e instrucciones de uso.
+			\item Validación: la directora y el cliente revisan la documentación y confirman que es completa y comprensible.
+		\end{itemize}
+
+	\end{itemize}
+
+	\item Requerimientos de \textit{testing}:
+
+	\begin{itemize}
+
+		\item Req 5.1: la efectividad de los modelos será acordada y evaluada en conjunto con el cliente.
+		\begin{itemize}
+			\item Verificación: comparar las métricas de evaluación del modelo contra los modelos base de pronóstico actual y confirmar que los resultados muestran una mejora.
+			\item Validación: el cliente revisa los resultados sobre datos reales y aprueba el desempeño del modelo.
+		\end{itemize}
+
+	\end{itemize}
+
+\end{enumerate}
 
 \section{15. Procesos de cierre}    
 \label{sec:cierre}
