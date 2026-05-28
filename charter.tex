@@ -101,7 +101,7 @@ Buenos Aires, \fechaInicioName
 
 \vspace{2cm}
 
-Por medio de la presente se acuerda con el \authorname\hspace{1px} que su Trabajo Final de la \degreename\hspace{1px} se titulará ``\ttitle'' y consistirá en la automatización del pipeline de datos meteorológicos del INTA EEA Anguil y la validación operativa del modelo IS15d mediante un flujo de \textit{MLOps} de reentrenamiento periódico. El trabajo tendrá un presupuesto preliminar estimado de 600 horas y un costo estimado de pesos \$28.905.000, con fecha de inicio el \fechaInicioName\hspace{1px} y fecha de presentación pública en \fechaFinalName.
+Por medio de la presente se acuerda con el \authorname\hspace{1px} que su Trabajo Final de la \degreename\hspace{1px} se titulará ``\ttitle'' y consistirá en la automatización del pipeline de datos meteorológicos del INTA EEA Anguil y la validación operativa del modelo IS15d mediante un flujo de \textit{MLOps} de reentrenamiento periódico. El trabajo tendrá un presupuesto preliminar estimado de 600 horas y un costo estimado de pesos \$29.212.500, con fecha de inicio el \fechaInicioName\hspace{1px} y fecha de presentación pública en \fechaFinalName.
 
 Se adjunta a esta acta la planificación inicial.
 
@@ -430,6 +430,8 @@ Los entregables del proyecto son:
 
 Cantidad total de horas: 600 h.
 
+\pagebreak
+
 \section{10. Diagrama de Activity On Node}
 \label{sec:AoN}
 
@@ -462,7 +464,7 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 		>={Stealth[length=2.4mm,width=2.2mm]}},
 ]
 	% Inicio
-	\node[ext] (start) at (-3.0, -1.3) {Inicio};
+	\node[ext, font=\scriptsize\bfseries] (start) at (-3.0, -1.3) {Inicio\\28/04/2026};
 
 	% Columna revisión (1.x apilada, paralelas)
 	\node[aon, grpRev] (n11) at (0,    0)    {1.1\\20\,h};
@@ -498,7 +500,7 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 	\node[aon, grpDoc] (n56) at (10.0, -7.8) {5.6\\10\,h};
 
 	% Fin
-	\node[ext] (end) at (12.0, -7.8) {Fin};
+	\node[ext, font=\scriptsize\bfseries] (end) at (12.0, -7.8) {Fin\\12/2026};
 
 	% Rama semi-crítica (5.3 al lado de 4.3, nivel MLOps)
 	\node[aon, grpDoc] (n53) at (4.0, -5.85) {5.3\\4\,h};
@@ -545,10 +547,28 @@ En la figura~\ref{fig:AoN} se muestra el diagrama de \textit{Activity on Node} d
 	\draw[flow] (n43.east) -- (n53.west);
 	% 5.3 → 5.4
 	\draw[flow] (n53.east) -| (n54.north);
+
+	% Leyenda
+	\begin{scope}[on background layer]
+		\fill[white, draw=darkBorder, line width=0.6pt, rounded corners=3pt]
+			(-2.5,-9.3) rectangle (11.5,-11.6);
+	\end{scope}
+	\node[aon, grpRev, minimum width=0.55cm, minimum height=0.40cm] at (-1.5,-9.8) {};
+	\node[anchor=west, font=\scriptsize] at (-1.15,-9.8) {1. Revisión bibliográfica};
+	\node[aon, grpPip, minimum width=0.55cm, minimum height=0.40cm] at (3.5,-9.8) {};
+	\node[anchor=west, font=\scriptsize] at (3.85,-9.8) {2. \textit{Pipeline} de datos};
+	\node[aon, grpMod, minimum width=0.55cm, minimum height=0.40cm] at (8.0,-9.8) {};
+	\node[anchor=west, font=\scriptsize] at (8.35,-9.8) {3. Modelo IS15d};
+	\node[aon, grpOps, minimum width=0.55cm, minimum height=0.40cm] at (-1.5,-10.9) {};
+	\node[anchor=west, font=\scriptsize] at (-1.15,-10.9) {4. \textit{MLOps}};
+	\node[aon, grpDoc, minimum width=0.55cm, minimum height=0.40cm] at (3.5,-10.9) {};
+	\node[anchor=west, align=left, font=\scriptsize] at (3.85,-10.9) {5. Documentación y\\entrega};
+	\draw[crit] (7.8,-10.7) -- ++(1.2,0) node[right, font=\scriptsize] {Camino crítico};
+	\draw[flow] (7.8,-11.1) -- ++(1.2,0) node[right, font=\scriptsize] {Tarea no crítica};
 \end{tikzpicture}%
 }%
 \shorthandon{<>}%
-\caption{Diagrama de \textit{Activity on Node}.}
+\caption{Diagrama de \textit{Activity on Node}}
 \label{fig:AoN}
 \end{figure}
 
@@ -653,7 +673,7 @@ En la figura~\ref{fig:gantt} se visualiza un diagrama de Gantt construido en bas
 \section{12. Presupuesto detallado del proyecto}
 \label{sec:presupuesto}
 
-A continuación se detalla el análisis de costo del proyecto. Los valores se expresan en dólares estadounidenses (USD), a una tasa de cambio de 1.410 pesos argentinos por dólar, cotizada el 23 de mayo de 2026.
+A continuación se detalla el análisis del costo del proyecto. Los valores se expresan en dólares estadounidenses (USD), a una tasa de cambio de 1.425 pesos argentinos por dólar, cotizada el 23 de mayo de 2026.
 
 \begin{table}[htpb]
 \centering
