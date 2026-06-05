@@ -1,0 +1,27 @@
+{
+  "name": "ceia-tesis",
+  "version": "1.0.0",
+  "description": "Plan de proyecto para trabajos finales de posgrado en Sistemas Embebidos",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francomor/ceia-tesis.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/francomor/ceia-tesis/issues"
+  },
+  "homepage": "https://github.com/francomor/ceia-tesis#readme",
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}
