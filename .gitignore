@@ -46,3 +46,6 @@
 .mtc
 build/
 charter.pdf
+
+# Node (generador de la presentación)
+node_modules/
