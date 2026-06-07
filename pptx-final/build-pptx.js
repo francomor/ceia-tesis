@@ -153,38 +153,38 @@ function arrow(s, x1, y1, x2, y2, color, width) {
     ],
     { x: 0.5, y: 1.35, w: 12.3, h: 0.5, fontSize: 17, fontFace: FONT },
   );
-  const cy = 3.15; // centro vertical etapas superiores
+  const cy = 3.33; // centro vertical etapas superiores
   // Entrada
-  box(s, { x: 0.95, y: cy - 0.7, w: 1.85, h: 1.4, fill: C_IO, line: "C8A03A", text: "Fuentes\ncuradas\ndel INTA", fs: 12, bold: true });
+  box(s, { x: 0.965, y: cy - 0.7, w: 1.85, h: 1.4, fill: C_IO, line: "C8A03A", text: "Fuentes\ncuradas\ndel INTA", fs: 12, bold: true });
   // Etapa 1
-  box(s, { x: 3.35, y: cy - 1.0, w: 3.0, h: 2.0, fill: C_DATOS, line: B_DATOS, lw: 1.5 });
-  s.addText("Preparación de datos", { x: 3.35, y: cy - 0.95, w: 3.0, h: 0.4, align: "center", fontSize: 12, bold: true, color: B_DATOS, fontFace: FONT });
-  box(s, { x: 3.6, y: cy - 0.45, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Descarga", fs: 11 });
-  box(s, { x: 3.6, y: cy + 0.3, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Preprocesamiento", fs: 11 });
-  arrow(s, 4.85, cy + 0.1, 4.85, cy + 0.3, DARK, 1.5);
+  box(s, { x: 3.365, y: cy - 1.0, w: 3.0, h: 2.0, fill: C_DATOS, line: B_DATOS, lw: 1.5 });
+  s.addText("Preparación de datos", { x: 3.365, y: cy - 0.95, w: 3.0, h: 0.4, align: "center", fontSize: 12, bold: true, color: B_DATOS, fontFace: FONT });
+  box(s, { x: 3.615, y: cy - 0.45, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Descarga", fs: 11 });
+  box(s, { x: 3.615, y: cy + 0.3, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Preprocesamiento", fs: 11 });
+  arrow(s, 4.865, cy + 0.1, 4.865, cy + 0.3, DARK, 1.5);
   // Etapa 2
-  box(s, { x: 6.9, y: cy - 1.0, w: 3.0, h: 2.0, fill: C_MODELO, line: B_MODELO, lw: 1.5 });
-  s.addText("Modelado y predicción", { x: 6.9, y: cy - 0.95, w: 3.0, h: 0.4, align: "center", fontSize: 12, bold: true, color: "3C7A2E", fontFace: FONT });
-  box(s, { x: 7.15, y: cy - 0.45, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Entrenamiento del modelo", fs: 11 });
-  box(s, { x: 7.15, y: cy + 0.3, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Predicción IS15d", fs: 11 });
-  arrow(s, 8.4, cy + 0.1, 8.4, cy + 0.3, DARK, 1.5);
+  box(s, { x: 6.915, y: cy - 1.0, w: 3.0, h: 2.0, fill: C_MODELO, line: B_MODELO, lw: 1.5 });
+  s.addText("Modelado y predicción", { x: 6.915, y: cy - 0.95, w: 3.0, h: 0.4, align: "center", fontSize: 12, bold: true, color: "3C7A2E", fontFace: FONT });
+  box(s, { x: 7.165, y: cy - 0.45, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Entrenamiento del modelo", fs: 11 });
+  box(s, { x: 7.165, y: cy + 0.3, w: 2.5, h: 0.55, fill: WHITE, line: LINEGREY, text: "Predicción IS15d", fs: 11 });
+  arrow(s, 8.415, cy + 0.1, 8.415, cy + 0.3, DARK, 1.5);
   // Salida
-  box(s, { x: 10.45, y: cy - 0.7, w: 1.9, h: 1.4, fill: C_IO, line: "C8A03A", text: "Probabilidad\nde sequía\n(15 días)", fs: 12, bold: true });
+  box(s, { x: 10.465, y: cy - 0.7, w: 1.9, h: 1.4, fill: C_IO, line: "C8A03A", text: "Probabilidad\nde sequía\n(15 días)", fs: 12, bold: true });
   // Flechas principales
-  arrow(s, 2.8, cy, 3.35, cy, NAVY, 2.5);
-  arrow(s, 6.35, cy, 6.9, cy, NAVY, 2.5);
-  arrow(s, 9.9, cy, 10.45, cy, NAVY, 2.5);
+  arrow(s, 2.815, cy, 3.365, cy, NAVY, 2.5);
+  arrow(s, 6.365, cy, 6.915, cy, NAVY, 2.5);
+  arrow(s, 9.915, cy, 10.465, cy, NAVY, 2.5);
   // MLOps
-  const my = 5.5;
-  box(s, { x: 4.75, y: my, w: 3.6, h: 1.35, fill: C_MLOPS, line: B_MLOPS, lw: 1.5 });
-  s.addText("Orquestación MLOps", { x: 4.75, y: my + 0.05, w: 3.6, h: 0.35, align: "center", fontSize: 12, bold: true, color: "B5651D", fontFace: FONT });
-  box(s, { x: 4.95, y: my + 0.5, w: 1.55, h: 0.6, fill: WHITE, line: LINEGREY, text: "Reentrenamiento", fs: 10 });
-  box(s, { x: 6.6, y: my + 0.5, w: 1.55, h: 0.6, fill: WHITE, line: LINEGREY, text: "Validación", fs: 10 });
-  arrow(s, 6.5, my + 0.8, 6.6, my + 0.8, DARK, 1.5);
+  const my = 5.102;
+  box(s, { x: 4.765, y: my, w: 3.71, h: 1.252, fill: C_MLOPS, line: B_MLOPS, lw: 1.5 });
+  s.addText("Orquestación MLOps", { x: 4.765, y: my + 0.07, w: 3.6, h: 0.35, align: "center", fontSize: 12, bold: true, color: "B5651D", fontFace: FONT });
+  box(s, { x: 4.965, y: my + 0.52, w: 1.55, h: 0.6, fill: WHITE, line: LINEGREY, text: "Reentrenamiento", fs: 10 });
+  box(s, { x: 6.715, y: my + 0.52, w: 1.55, h: 0.6, fill: WHITE, line: LINEGREY, text: "Validación", fs: 10 });
+  arrow(s, 6.515, my + 0.82, 6.715, my + 0.82, DARK, 1.5);
   // Lazo rojo "ciclo automatizado": de MLOps -> abajo izquierda -> sube a entrada
-  s.addShape(pptx.ShapeType.line, { x: 1.85, y: my + 0.65, w: 2.9, h: 0, line: { color: RED, width: 2 } });
-  s.addShape(pptx.ShapeType.line, { x: 1.85, y: cy + 0.7, w: 0, h: my + 0.65 - (cy + 0.7), line: { color: RED, width: 2, beginArrowType: "triangle" } });
-  s.addText("ciclo automatizado", { x: 1.9, y: my + 0.7, w: 2.8, h: 0.3, align: "center", fontSize: 11, italic: true, color: RED, fontFace: FONT });
+  s.addShape(pptx.ShapeType.line, { x: 1.866, y: 5.772, w: 2.9, h: 0, line: { color: RED, width: 2 } });
+  s.addShape(pptx.ShapeType.line, { x: 1.865, y: cy + 0.7, w: 0, h: 1.728, line: { color: RED, width: 2, beginArrowType: "triangle" } });
+  s.addText("ciclo automatizado", { x: 1.916, y: 5.822, w: 2.8, h: 0.3, align: "center", fontSize: 11, italic: true, color: RED, fontFace: FONT });
 }
 
 // ───────────────────────── Slide 4 — Interesados ─────────────────────────
@@ -196,7 +196,7 @@ function arrow(s, x1, y1, x2, y2, color, width) {
     [hdr("Rol"), hdr("Nombre y apellido"), hdr("Organización"), hdr("Puesto")],
     [cell("Cliente", true), cell("Ing. Pablo M. Vázquez"), cell("INTA EEA Anguil"), cell("Investigador")],
     [cell("Responsable", true), cell("Ing. Franco M. Morero"), cell("FIUBA"), cell("Alumno")],
-    [cell("Orientadora", true), cell("Dra. Carolina Salto"), cell("LISI, FI-UNLPam"), cell("Directora del TF")],
+    [cell("Orientador", true), cell("Dra. Carolina Salto"), cell("LISI, FI-UNLPam"), cell("Directora del TF")],
     [cell("Usuario final", true), cell(""), cell(""), cell("Sector agropecuario del centro de Argentina")],
   ];
   s.addTable(rows, {
@@ -281,7 +281,7 @@ function arrow(s, x1, y1, x2, y2, color, width) {
   s.addText("Las cinco fases son secuenciales: todas forman el camino crítico (en rojo).", {
     x: 0.5, y: 1.35, w: 12.3, h: 0.4, fontSize: 15, color: DARK, fontFace: FONT,
   });
-  const by = 3.3, bh = 1.35, bw = 1.62;
+  const by = 3.3, bh = 1.35, bw = 1.58, g = 0.35, ew = 1.15;
   const phases = [
     ["1. Revisión\nbibliográfica", "60 h", C_REV],
     ["2. Pipeline\nde datos", "140 h", C_DATOS],
@@ -290,23 +290,24 @@ function arrow(s, x1, y1, x2, y2, color, width) {
     ["5. Documentación\ny entrega", "120 h", C_DOC],
   ];
   // Inicio
-  s.addShape(pptx.ShapeType.ellipse, { x: 0.8, y: by + 0.2, w: 1.3, h: 0.95, fill: { color: GREEN }, line: { type: "none" } });
-  s.addText([{ text: "Inicio", options: { fontSize: 11, bold: true, breakLine: true } }, { text: "28/4/2026", options: { fontSize: 9 } }], { x: 0.8, y: by + 0.2, w: 1.3, h: 0.95, align: "center", valign: "middle", bold: true, color: WHITE, fontFace: FONT });
-  let x = 2.2;
+  const ix = 0.52;
+  s.addShape(pptx.ShapeType.ellipse, { x: ix, y: by + 0.2, w: ew, h: 0.95, fill: { color: GREEN }, line: { type: "none" } });
+  s.addText([{ text: "Inicio", options: { fontSize: 11, bold: true, breakLine: true } }, { text: "28/4/2026", options: { fontSize: 9 } }], { x: ix, y: by + 0.2, w: ew, h: 0.95, align: "center", valign: "middle", bold: true, color: WHITE, fontFace: FONT });
+  let x = ix + ew + g;
   const centers = [];
   phases.forEach(([t, h, c]) => {
     s.addShape(pptx.ShapeType.roundRect, { x, y: by, w: bw, h: bh, rectRadius: 0.05, fill: { color: c }, line: { color: "888888", width: 1 } });
-    s.addText([{ text: t, options: { fontSize: 12, bold: true, breakLine: true } }, { text: h, options: { fontSize: 13, bold: true, color: NAVY } }],
+    s.addText([{ text: t, options: { fontSize: 11, bold: true, breakLine: true } }, { text: h, options: { fontSize: 13, bold: true, color: NAVY } }],
       { x, y: by, w: bw, h: bh, align: "center", valign: "middle", color: DARK, fontFace: FONT });
     centers.push([x, x + bw]);
-    x += bw + 0.22;
+    x += bw + g;
   });
   // Fin
-  s.addShape(pptx.ShapeType.ellipse, { x: x - 0.2, y: by + 0.2, w: 1.3, h: 0.95, fill: { color: RED }, line: { type: "none" } });
-  s.addText([{ text: "Fin", options: { fontSize: 11, bold: true, breakLine: true } }, { text: "dic. 2026", options: { fontSize: 9 } }], { x: x - 0.2, y: by + 0.2, w: 1.3, h: 0.95, align: "center", valign: "middle", bold: true, color: WHITE, fontFace: FONT });
+  s.addShape(pptx.ShapeType.ellipse, { x, y: by + 0.2, w: ew, h: 0.95, fill: { color: RED }, line: { type: "none" } });
+  s.addText([{ text: "Fin", options: { fontSize: 11, bold: true, breakLine: true } }, { text: "dic. 2026", options: { fontSize: 9 } }], { x, y: by + 0.2, w: ew, h: 0.95, align: "center", valign: "middle", bold: true, color: WHITE, fontFace: FONT });
   // Flechas rojas (camino crítico)
   const yc = by + bh / 2;
-  arrow(s, 1.95, yc, 2.2, yc, RED, 2.5);
+  arrow(s, ix + ew, yc, centers[0][0], yc, RED, 2.5);
   for (let i = 0; i < centers.length - 1; i++) arrow(s, centers[i][1], yc, centers[i + 1][0], yc, RED, 2.5);
   arrow(s, centers[centers.length - 1][1], yc, x, yc, RED, 2.5);
   // Total
@@ -359,7 +360,7 @@ function arrow(s, x1, y1, x2, y2, color, width) {
   const rows = [
     [h("#"), h("Riesgo"), h("S"), h("O"), h("RPN"), h("S*"), h("O*"), h("RPN*")],
     [c("1"), c("Demora en la entrega de datos del INTA", "left"), c("9"), c("2"), rpn(18), dash(), dash(), dash()],
-    [c("2"), c("El modelo no supera a GFS / GEFS / ECMWF", "left"), c("9"), c("4"), rpn(36), c("9"), c("2"), rpn(18)],
+    [c("2"), c("El modelo no supera a los modelos globales", "left"), c("9"), c("4"), rpn(36), c("9"), c("2"), rpn(18)],
     [c("3"), c("Series históricas con datos faltantes", "left"), c("7"), c("5"), rpn(35), c("5"), c("3"), rpn(15)],
     [c("4"), c("Retrasos en los plazos del proyecto", "left"), c("4"), c("2"), rpn(8), dash(), dash(), dash()],
     [c("5"), c("Cómputo de la FI-UNLPam no disponible", "left"), c("4"), c("3"), rpn(12), dash(), dash(), dash()],
@@ -380,12 +381,13 @@ function arrow(s, x1, y1, x2, y2, color, width) {
   const c = (t, b) => ({ text: t, options: { color: DARK, bold: !!b, align: "left", valign: "middle", fontSize: 14 } });
   const rows = [
     [h("Requisito crítico"), h("Verificación"), h("Validación")],
-    [c("IS15d devuelve probabilidades entre 0 y 1", true), c("Test sobre series sintéticas de sequía"), c("El cliente revisa casos históricos")],
-    [c("Mejora frente a los modelos globales", true), c("Métricas comparativas vs. GFS / GEFS"), c("Aprobación del cliente y la directora")],
-    [c("Reentrenamiento desatendido", true), c("Prueba end-to-end con datos nuevos"), c("Demostración ante el cliente")],
+    [c("Ingesta automatizada de series del INTA", true), c("El pipeline descarga las fuentes sin intervención manual"), c("El cliente confirma que las series y el rango son los esperados")],
+    [c("Cálculo del índice IS15d", true), c("Sobre series sintéticas de sequía, las salidas caen entre 0 y 1"), c("El cliente confirma que la definición del índice es la acordada")],
+    [c("Evaluación de algoritmos de ML", true), c("Las métricas muestran mejora frente a los modelos base"), c("El cliente y la directora aprueban el modelo elegido")],
+    [c("Reentrenamiento desatendido", true), c("Una prueba de extremo a extremo completa el ciclo sin intervención"), c("El cliente confirma en una demostración que funciona desatendido")],
   ];
   s.addTable(rows, {
-    x: 0.5, y: 1.7, w: 12.33, colW: [4.0, 4.16, 4.17], rowH: [0.7, 1.25, 1.25, 1.25],
+    x: 0.5, y: 1.7, w: 12.33, colW: [4.0, 4.16, 4.17], rowH: [0.7, 1.0, 1.0, 1.0, 1.0],
     border: { type: "solid", color: "D5DCE4", pt: 1 }, fontFace: FONT, valign: "middle", margin: 8,
     fill: { color: "F4F7FB" },
   });
@@ -397,7 +399,7 @@ function arrow(s, x1, y1, x2, y2, color, width) {
   const items = [
     ["1", "Cumplimiento del plan", "Comparar resultados y plazos contra lo planificado.", "A cargo del responsable y la directora."],
     ["2", "Lecciones aprendidas", "Registrar técnicas útiles, problemas y soluciones.", "A cargo del responsable y la directora."],
-    ["3", "Defensa y agradecimientos", "Presentar el trabajo y reconocer a los interesados.", "Organiza la FIUBA."],
+    ["3", "Defensa y agradecimientos", "Presentar el trabajo y reconocer a los interesados.", "A cargo del responsable y organizada por FIUBA."],
   ];
   let y = 1.75;
   for (const [n, title, desc, who] of items) {
