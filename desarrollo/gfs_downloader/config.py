@@ -156,4 +156,4 @@ ATMOS_SINCE = "20210323"  # since this date files live under /atmos (GFS v16)
 DEFAULT_CYCLES = ("00",)
 DEFAULT_FHOURS = ("f006",)  # used for components with source="forecast" (TMAX)
 DEFAULT_CONCURRENCY = 8
-DEFAULT_OUT = "data"
+DEFAULT_OUT = "data/gfs"
