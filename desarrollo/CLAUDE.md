@@ -2,9 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Subproyecto `desarrollo/` del repo CEIA-tesis (PRONOSEQ). Contiene `gfs-downloader`:
-CLI para descargar históricos de GFS 0.25° desde AWS S3. El CLAUDE.md del repo padre
-(`../CLAUDE.md`) cubre el plan de proyecto LaTeX; este archivo cubre solo el código.
+Subproyecto `desarrollo/` del repo CEIA-tesis (PRONOSEQ). Contiene dos CLIs de
+descarga de datos: `gfs-download` (GFS 0.25° desde AWS S3, predictores) y
+`gpm-download` (precipitación diaria GPM IMERG GeoTIFF desde NASA PPS, variable
+objetivo del IS15d). El CLAUDE.md del repo padre (`../CLAUDE.md`) cubre el plan de
+proyecto LaTeX; este archivo cubre solo el código.
 
 ## Convención de idioma
 
@@ -18,8 +20,10 @@ CLI para descargar históricos de GFS 0.25° desde AWS S3. El CLAUDE.md del repo
 
 ```bash
 uv sync                                       # instalar deps (curl_cffi, rich, typer)
-uv run gfs-download --days 2 --config all     # descarga de prueba
+uv run gfs-download --days 2 --config all     # descarga de prueba GFS
 uv run gfs-download --help
+uv run gpm-download --days 3 --source nrt-late   # descarga de prueba GPM IMERG
+uv run gpm-download --help
 ```
 
 No hay suite de tests. La verificación es de **regresión por igualdad byte a byte**
@@ -30,9 +34,12 @@ curl -s "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=/gfs.YYYYMM
 cmp data/gfs.YYYYMMDD.t00z.500-hgt.anl.grib2 n.grib2   # debe dar idénticos
 ```
 
-**Red**: el sandbox bloquea S3 y NOMADS (no whitelisted). Cualquier `curl`/`uv run`
-que toque la red necesita `dangerouslyDisableSandbox: true` (síntoma: "SSL validation
-failed ... Operation not permitted").
+**Red**: el sandbox bloquea S3, NOMADS y los servidores PPS (`jsimpsonhttps`,
+`arthurhouhttps`) — no whitelisted. Cualquier `curl`/`uv run` que toque la red necesita
+`dangerouslyDisableSandbox: true` (síntoma: "SSL validation failed ... Operation not
+permitted"). Aparte: `arthurhouhttps` (IMERG Final) puede no resolver/conectar desde
+redes argentinas (timeout en port 443) — limitación de acceso geográfico, no del código;
+ver `gpm-downloader` abajo.
 
 ## Arquitectura
 
@@ -71,7 +78,57 @@ Decisiones no obvias (validadas empíricamente, ver `.claude/plans/`):
 Para agregar variables/niveles: extender `CONFIGS` (y `CONFIG_DESC`) usando los códigos
 de `VARIABLES`; respetar `source="forecast"` para campos de `FORECAST_ONLY`.
 
-## Límite
+### Límite (GFS)
 
 S3 = pronósticos operativos desde 2021. Para serie homogénea de ~40 años la fuente es
 **ERA5 / reanálisis** (CDS API), no GFS — pendiente como fuente complementaria.
+
+## gpm-downloader (precipitación diaria GPM IMERG)
+
+Tres módulos en `gpm_downloader/`, espejo de `gfs_downloader/` (misma convención de
+idioma; estados `ok`/`skipped`/`unavailable`/`error` → etiquetas español):
+- `config.py` — `SOURCES` (final / nrt-late / nrt-early), credenciales default, defaults.
+- `gpm.py` — núcleo async: crawl del listado, match por regex, descarga, cache de listados.
+- `cli.py` — Typer + Rich; entry point `gpm-download`.
+
+Decisiones no obvias (validadas empíricamente contra los servidores, 2026-06):
+
+1. **GeoTIFF, no HDF5.** GeoTIFF da acumulación diaria lista, sin `h5py`, georreferenciada
+   (EPSG:4326, 3600×1800, 0.1°). El producto diario se distribuye **solo como `.zip`** que
+   empaqueta varios `.tif` (total/líquida/hielo + worldfiles); el raster de precipitación
+   total es el `.tif` sin sufijo de variable. **Valores ×10 → ÷10 = mm** (relleno 29999).
+
+2. **Híbrido Final + NRT, una sola auth.** Email registrado en PPS = usuario **y**
+   contraseña (HTTP Basic, sin token Earthdata). `AsyncSession(auth=(email, email))`.
+   - `final` (arthurhouhttps, `/gpmdata/{Y}/{M}/{D}/gis/`): IMERG Final calibrado con
+     pluviómetros, ~1998 → hoy−~3.5 meses → serie histórica homogénea.
+   - `nrt-late` (jsimpsonhttps, `/imerg/gis/{Y}/{M}/`): IMERG Late near real-time → llena
+     el tramo reciente que Final aún no procesó.
+   - `--source auto` (default) elige Final si `FINAL_MIN ≤ fecha ≤ hoy−FINAL_LAG_DAYS`,
+     si no `nrt-late` (`resolve_source`).
+   - GES DISC descartado: requiere token Earthdata (`.netrc`/OAuth), más complejo.
+
+3. **No hardcodear nombres: crawl + regex.** El nombre exacto varía por versión y servidor.
+   Se baja el listado de texto (`/text/...`), se matchea `file_pattern` contra los nombres
+   (`select_line`) y se baja el `.zip` matcheado. Nombres reales verificados:
+   - nrt-late: `3B-DAY-L.GIS.IMERG.{date}.V07C.zip` (verificado live).
+   - final: `3B-DAY-GIS.MS.MRG.3IMERG.{date}-S000000-E235959.{seq}.V07B.zip` (verificado
+     live, `imerg.final.20250601.zip`; `{seq}` varía, p. ej. `4530`). El `.zip` trae
+     `.total.accum.tif` (acumulación, mm×10) y `.total.rate.tif` (tasa). `file_pattern` de
+     `final` es tolerante a la variación de `{seq}`/versión.
+   - **Early no publica producto diario calendario** (solo half-hourly) → `nrt-early` da
+     `no disponible` por diseño.
+
+4. **Listados cacheados.** `ListingCache` (dict + `asyncio.Lock`) evita re-pedir el mismo
+   directorio cuando varias unidades concurrentes caen en el mismo mes/día.
+
+5. **Proxies rotativos opcionales.** `--proxy-file` (txt `scheme://ip:port`). 
+   `_proxy_chain` rota por índice de unidad y cae a conexión directa si todos fallan.
+   Workaround del bloqueo geográfico **intermitente** de arthurhou desde AR. Orden recomendado: **VPN US**
+   (p. ej. Mullvad) > proxies US (`--proxy-file`) > red INTA / FTPS. **`proxysite.com` NO
+   sirve**: es proxy web (reescribe páginas), no forward HTTP/SOCKS; no se puede pasar a
+   curl_cffi. La auth viaja por TLS extremo a extremo (proxy solo `CONNECT`), pero los
+   proxies públicos no son confiables → preferir VPN o directo.
+
+Salida: `data/gpm/imerg.{source}.{date}.zip` (≈9 MB), reanudable (se saltan los ya
+existentes). `data/` ya está en `.gitignore`.

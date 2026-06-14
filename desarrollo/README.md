@@ -101,3 +101,86 @@ en forecast) para extender el CLI con nuevas configuraciones cuando haga falta.
   antes, directo de `gfs.{fecha}/{HH}/`. El descargador prueba ambos.
 - Reintentos con backoff exponencial; las fechas/ciclos inexistentes (p. ej. < 2021)
   se reportan como *no disponible* sin abortar la corrida.
+
+---
+
+# gpm-download
+
+Descarga de **precipitación diaria** del producto **GPM IMERG** (NASA) en formato
+**GeoTIFF**, desde los servidores PPS. La precipitación observada es la **variable
+objetivo** del índice IS15d (probabilidad de ≥30 mm acumulados en 15 días); GFS aporta
+predictores, IMERG aporta la lluvia de referencia.
+
+## Fuentes (híbrido Final + NRT)
+
+Una sola autenticación (email registrado en PPS como usuario **y** contraseña) cubre los
+dos servidores:
+
+| fuente | servidor | cobertura | calidad |
+|---|---|---|---|
+| `final` | `arthurhouhttps` | ~1998 → hoy − ~3.5 meses | IMERG Final, calibrado con pluviómetros (recomendado para histórico) |
+| `nrt-late` | `jsimpsonhttps` | últimos meses | IMERG Late near real-time (complemento reciente) |
+| `nrt-early` | `jsimpsonhttps` | — | Early no publica producto diario calendario |
+
+`--source auto` (default) elige **Final** para fechas que ya cubre y **NRT Late** para el
+tramo reciente que Final aún no procesó.
+
+> **Acceso desde Argentina:** el servidor `arthurhouhttps` (Final) suele bloquearse /
+> dar timeout de forma **intermitente** desde redes argentinas (a veces conecta en
+> ~1.5 s, a veces no resuelve el port 443). Soluciones, en orden de preferencia:
+> 1. **VPN con salida en EE. UU.** (p. ej. [Mullvad](https://mullvad.net/es)) — la más
+>    confiable; resuelve el bloqueo de ambos servidores PPS.
+> 2. **Proxies US** vía `--proxy-file`.
+> 3. Red del **INTA** o acceso por **FTPS**.
+>
+> `nrt-late` (jsimpson) suele responder directo sin VPN.
+
+## Credenciales
+
+Registro gratuito en <https://registration.pps.eosdis.nasa.gov/registration/> (tildar
+"Near-Realtime Products" para jsimpson). El email es usuario y contraseña a la vez.
+Orden de resolución: `--email` > variable de entorno `PPS_EMAIL` > default del cliente.
+
+## Uso
+
+```bash
+# Últimos 3 días (NRT Late)
+uv run gpm-download --days 3 --source nrt-late
+
+# Rango histórico (Final) — requiere arthurhou accesible
+uv run gpm-download --start 20250101 --end 20250131 --source final
+
+# Automático: Final para lo viejo, NRT Late para lo reciente
+uv run gpm-download --start 20250101 --end 20260613
+
+# Con proxies rotativos (workaround de bloqueo geográfico)
+uv run gpm-download --days 3 --proxy-file proxies.txt -v
+```
+
+### Opciones
+
+| Opción | Descripción | Default |
+|---|---|---|
+| `--start` / `--end` | Rango de fechas `YYYYMMDD` | — |
+| `--days N` | Últimos N días hasta hoy | — |
+| `--source`, `-s` | `auto`, `final`, `nrt-late`, `nrt-early` (repetible) | `auto` |
+| `--email` | Email registrado en PPS (usuario y contraseña) | env `PPS_EMAIL` / cliente |
+| `--proxy-file` | Archivo txt con un proxy por línea (`scheme://ip:port`), rotativo con fallback directo | — |
+| `--concurrency` | Descargas concurrentes | `8` |
+| `--out` | Directorio de salida | `data/gpm` |
+| `--verbose`, `-v` | Log detallado por unidad | off |
+
+## Archivos de salida
+
+Un `.zip` por fecha/fuente:
+
+```
+data/gpm/imerg.nrt-late.20260613.zip
+data/gpm/imerg.final.20250101.zip
+```
+
+Cada `.zip` (≈9 MB) trae los GeoTIFFs de acumulación (`.tif` total/líquida/hielo +
+`liquidPercent`, `numValidHalfHour`, `numPrecipHalfHour`) y sus worldfiles `.tfw`. El
+raster de precipitación total es el `....V07?.tif` (sin sufijo de variable). Grilla
+global 3600×1800, 0.1°, EPSG:4326. **Valores escalados ×10 → dividir por 10 para mm**
+(relleno = 29999). Descargas **reanudables** (se saltan los `.zip` ya existentes).
