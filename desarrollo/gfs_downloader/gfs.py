@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from curl_cffi import AsyncSession
+
+import shared
 
 from . import config
 
@@ -47,33 +48,7 @@ class Unit:
         return f"gfs.{self.date}.t{self.cycle}z.{self.config}.{self.ftype}.grib2"
 
 
-@dataclass
-class Result:
-    unit: Unit
-    status: str  # "ok" | "skipped" | "unavailable" | "error"
-    messages: int = 0
-    size: int = 0
-    detail: str = ""
-
-
-# --- Date and URL construction -------------------------------------------------
-
-def date_range(start: str, end: str):
-    """Yield YYYYMMDD dates between start and end (inclusive)."""
-    d0 = datetime.strptime(start, "%Y%m%d").date()
-    d1 = datetime.strptime(end, "%Y%m%d").date()
-    step = 1 if d1 >= d0 else -1
-    d = d0
-    while (d <= d1) if step > 0 else (d >= d1):
-        yield d.strftime("%Y%m%d")
-        d += timedelta(days=step)
-
-
-def recent_dates(days: int, today: date | None = None):
-    """The ``days`` most recent dates up to today (descending)."""
-    base = today or date.today()
-    return [(base - timedelta(days=i)).strftime("%Y%m%d") for i in range(days)]
-
+# --- URL construction ----------------------------------------------------------
 
 def _file_name(cycle: str, ftype: str) -> str:
     return f"gfs.t{cycle}z.pgrb2.0p25.{ftype}"
@@ -160,67 +135,44 @@ def build_units(
 
 # --- Download ------------------------------------------------------------------
 
-async def _fetch(session: AsyncSession, url: str, headers: dict | None = None,
-                 retries: int = 3):
-    """GET with retries and exponential backoff. Returns the Response, or None on 404."""
-    last_error: Exception | None = None
-    for attempt in range(retries):
-        try:
-            r = await session.get(url, headers=headers, timeout=120)
-            if r.status_code == 404:
-                return None
-            if r.status_code in (200, 206):
-                return r
-            last_error = RuntimeError(f"HTTP {r.status_code}")
-        except Exception as exc:  # noqa: BLE001 - retry network errors
-            last_error = exc
-        await asyncio.sleep(2 ** attempt)
-    if last_error:
-        raise last_error
-    return None
-
-
 async def download_unit(
     session: AsyncSession, sem: asyncio.Semaphore, unit: Unit, out_dir: Path
-) -> Result:
+) -> shared.Result:
     dest = out_dir / unit.out_name
-    if dest.exists() and dest.stat().st_size > 0:
-        return Result(unit, "skipped", detail="ya existe")
+    if shared.exists_nonempty(dest):
+        return shared.Result(unit.out_name, "skipped", detail="ya existe")
 
     async with sem:
         r_idx = None
         atmos = True
         try:
             for atmos in _layouts(unit.date):
-                r_idx = await _fetch(session, idx_url(unit.date, unit.cycle, unit.ftype, atmos))
+                r_idx = await shared.fetch(session, idx_url(unit.date, unit.cycle, unit.ftype, atmos))
                 if r_idx is not None:
                     break
         except Exception as exc:  # noqa: BLE001
-            return Result(unit, "error", detail=f"idx: {exc}")
+            return shared.Result(unit.out_name, "error", detail=f"idx: {exc}")
         if r_idx is None:
-            return Result(unit, "unavailable", detail="404 (idx)")
+            return shared.Result(unit.out_name, "unavailable", detail="404 (idx)")
 
         records = parse_idx(r_idx.text)
         ranges = select_ranges(records, unit.wanted)
         if not ranges:
             missing = ", ".join(f"{v}@{lvl}" for v, lvl in unit.wanted)
-            return Result(unit, "unavailable", detail=f"sin mensajes: {missing}")
+            return shared.Result(unit.out_name, "unavailable", detail=f"sin mensajes: {missing}")
 
         url = file_url(unit.date, unit.cycle, unit.ftype, atmos)
         parts: list[bytes] = []
         try:
             for start, end in ranges:
                 rng = f"bytes={start}-" if end is None else f"bytes={start}-{end}"
-                r = await _fetch(session, url, headers={"Range": rng})
+                r = await shared.fetch(session, url, headers={"Range": rng})
                 if r is None:
-                    return Result(unit, "unavailable", detail="404 (archivo)")
+                    return shared.Result(unit.out_name, "unavailable", detail="404 (archivo)")
                 parts.append(r.content)
         except Exception as exc:  # noqa: BLE001
-            return Result(unit, "error", detail=str(exc))
+            return shared.Result(unit.out_name, "error", detail=str(exc))
 
     data = b"".join(parts)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
-    tmp.write_bytes(data)
-    tmp.replace(dest)
-    return Result(unit, "ok", messages=len(ranges), size=len(data))
+    shared.atomic_write(dest, data)
+    return shared.Result(unit.out_name, "ok", size=len(data))

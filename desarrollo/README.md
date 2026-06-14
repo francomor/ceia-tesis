@@ -184,3 +184,109 @@ Cada `.zip` (≈9 MB) trae los GeoTIFFs de acumulación (`.tif` total/líquida/h
 raster de precipitación total es el `....V07?.tif` (sin sufijo de variable). Grilla
 global 3600×1800, 0.1°, EPSG:4326. **Valores escalados ×10 → dividir por 10 para mm**
 (relleno = 29999). Descargas **reanudables** (se saltan los `.zip` ya existentes).
+
+---
+
+# index-download
+
+Descarga **series completas de índices climáticos teleconectivos** (predictores de gran
+escala para el IS15d). Cada índice es un único archivo de texto con toda su historia; el
+CLI baja el archivo **crudo, sin parseo**.
+
+| fuente | índice | origen | cadencia |
+|---|---|---|---|
+| `mjo` | Madden-Julian Oscillation (RMM1/RMM2, fase, amplitud) | BoM Australia | diario, desde 1974 |
+| `enso` | SST semanal de las 4 regiones Niño (1+2, 3, 3.4, 4) | NOAA CPC | semanal |
+| `aao` | Antarctic Oscillation | NOAA CPC | diario, desde 1979 |
+| `ao` | Arctic Oscillation | NOAA CPC | diario, desde 1950 |
+| `nao` | North Atlantic Oscillation | NOAA CPC | diario, desde 1950 |
+| `pna` | Pacific/North American pattern | NOAA CPC | diario, desde 1950 |
+
+## Uso
+
+```bash
+uv run index-download                       # todas las fuentes
+uv run index-download --source mjo --source enso
+uv run index-download --source all --force  # refrescar (la serie se reescribe entera)
+```
+
+### Opciones
+
+| Opción | Descripción | Default |
+|---|---|---|
+| `--source`, `-s` | `all`, `mjo`, `enso`, `aao`, `ao`, `nao`, `pna` (repetible) | `all` |
+| `--force`, `-f` | Re-descargar aunque el archivo ya exista | off |
+| `--concurrency` | Descargas concurrentes | `6` |
+| `--out` | Directorio de salida | `data/indices` |
+| `--verbose`, `-v` | Log detallado por fuente | off |
+
+## Archivos de salida
+
+Se conserva el nombre original de cada archivo, p. ej.:
+
+```
+data/indices/rmm.74toRealtime.txt
+data/indices/wksst8110.for
+data/indices/norm.daily.aao.index.b790101.current.ascii
+```
+
+Como cada archivo es la serie completa, el resume (saltar si existe) **no trae datos
+nuevos**: para actualizar usar `--force`.
+
+---
+
+# sst-download
+
+Descarga **temperatura superficial del mar diaria** del producto **NOAA OISST v2.1**
+(0.25°, AVHRR) en formato **NetCDF**, desde NCEI. URL determinística por fecha (sin
+crawl, sin auth). Cobertura desde 1981-09-01. Baja el `.nc` **crudo, sin parseo**.
+
+## Uso
+
+```bash
+uv run sst-download --days 5                       # últimos 5 días
+uv run sst-download --start 20240101 --end 20240131
+```
+
+### Opciones
+
+| Opción | Descripción | Default |
+|---|---|---|
+| `--start` / `--end` | Rango de fechas `YYYYMMDD` | — |
+| `--days N` | Últimos N días hasta hoy | — |
+| `--concurrency` | Descargas concurrentes | `8` |
+| `--out` | Directorio de salida | `data/sst` |
+| `--verbose`, `-v` | Log detallado por unidad | off |
+
+## Archivos de salida
+
+Un `.nc` por fecha (≈1.6 MB). Para los días más recientes (que aún no tienen archivo
+final) se cae al nombre `*_preliminary.nc`. Descargas **reanudables**.
+
+```
+data/sst/oisst-avhrr-v02r01.20240115.nc
+```
+
+---
+
+# Descarga batch (todos los CLIs)
+
+`run_today.sh` corre los cuatro descargadores para los **últimos N días** (default 7):
+
+```bash
+./run_today.sh           # últimos 7 días
+DIAS=14 ./run_today.sh   # otros N días
+```
+
+GFS/GPM/SST se piden por fecha (`--days N`); los índices climáticos son series completas
+y se refrescan enteros (`--force`). Los días más recientes pueden no estar publicados aún
+por latencia: el CLI los marca *no disponible* (SST cae a `_preliminary`) y sigue.
+
+---
+
+# Código compartido (`shared/`)
+
+Infraestructura común a todos los CLIs (fechas, fetch async con `curl_cffi`, escritura
+atómica, barra/resumen Rich, modelo de estados `ok`/`skipped`/`unavailable`/`error`).
+Cada descargador conserva solo su lógica de dominio. Ver `desarrollo/CLAUDE.md` para el
+detalle de módulos y cómo agregar un descargador nuevo.
