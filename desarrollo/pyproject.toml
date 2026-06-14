@@ -20,6 +20,27 @@ dev = [
     "pytest>=8",
     "pytest-asyncio>=0.24",
 ]
+# Notebooks de investigación de modelos IS15d (migración R→Python).
+# Instalar con: uv sync --group notebooks
+notebooks = [
+    "pandas>=2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "xgboost>=2",
+    "imbalanced-learn>=0.12",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "optuna>=3",
+    "joblib>=1.3",
+    "jupyter>=1",
+    "ipykernel>=6",
+    # Armado de dataset desde data/ crudo:
+    "xarray>=2024.1",
+    "netCDF4>=1.6",
+    "cfgrib>=0.9",
+    "rioxarray>=0.15",
+    "rasterio>=1.3",
+]
 
 [build-system]
 requires = ["hatchling"]

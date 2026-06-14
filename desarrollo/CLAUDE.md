@@ -156,6 +156,45 @@ de `VARIABLES`; respetar `source="forecast"` para campos de `FORECAST_ONLY`.
 S3 = pronósticos operativos desde 2021. Para serie homogénea de ~40 años la fuente es
 **ERA5 / reanálisis** (CDS API), no GFS — pendiente como fuente complementaria.
 
+## `notebooks/` (investigación de modelos IS15d)
+
+Migración R→Python del desarrollo del cliente (Ing. Vázquez). Los 3 scripts R en
+`~/Downloads/Material Franco/` (`Pronoseq_ppt30_t15{,_V5,_V4_1_1_refactor}.R`) son
+versiones evolutivas del **mismo** modelo (Random Forest por estación NDJF/MAMJ/JASO) y
+entrenan sobre el dataset **ya curado** `PRONOSEQ_dataset_PICO.csv` (16 k filas, 52
+columnas, 1982→2023). Target binario `PPT_GE30_T15` (≥30 mm acumulados en 15 días tras
+20 días de sequía).
+
+- `pronoseq_ml.py` — helpers compartidos (módulo, no notebook): `load_pico`, `hss`,
+  `binary_metrics`, `opt_threshold`, `opt_threshold_weighted`, `make_folds` (10
+  estrategias de split temporal), `add_v5_interactions`, `SEASONS`. Importado por los
+  notebooks vía `sys.path.insert(0, ".")` (correr con cwd = `notebooks/`).
+- `00_armado_dataset.ipynb` — prototipo del pipeline de features desde `data/` crudo
+  (índices→pandas listo; SST/GPM/GFS+bloqueos Tibaldi-Molteni documentados; parcial
+  porque GFS-S3 arranca en 2021 → falta ERA5 para los 40 años).
+- `01_pronoseq_base.ipynb` — RF base (split 70/30 estratificado, umbral HSS).
+- `02_pronoseq_v5.ipynb` — interacciones `SEQ_*`, `class_weight`, split temporal por
+  años, grid de hiperparámetros, umbral ponderado (0.45·HSS+0.35·Sens+0.20·Spec).
+- `03_pronoseq_v4_1_1.ipynb` — refactor: mismo RF bajo varios métodos de split temporal,
+  métricas consolidadas por método/estación.
+
+Decisiones no obvias:
+- **Modelan sobre PICO.csv directo** (copiado a `data/curado/`, gitignored como todo
+  `data/`), no sobre los descargadores: replica fielmente el modelado R. Reconstruir las
+  52 columnas desde crudo es la línea-1 de tesis (notebook `00`).
+- **Predictoras por exclusión** (~34): se descartan `date`, `day`, `PPT_mm`, toda columna
+  `*_T15` (target/leakage) y `fcast_*` (hindcast SMN). Las extra de V5 (`T850_T500_*`,
+  `HR500_*`) **no están** en PICO → pendientes.
+- **Hindcast SMN**: el flag `fcast_SMN_GE30_T15` viene vacío (todo 0); el evento SMN se
+  deriva del acumulado `fcast_acc_SMN_T15 >= 30`. El modelo (HSS≈0.66–0.77, AUC≈0.95)
+  supera ampliamente al SMN (HSS≈0.19), replicando el hallazgo del cliente.
+
+Deps en grupo `notebooks` de `pyproject.toml`: `uv sync --group notebooks`. `cfgrib`
+(lectura GFS GRIB2) requiere el binario `eccodes` (`brew install eccodes`). Ejecutar
+headless: `.venv/bin/jupyter nbconvert --to notebook --execute --inplace <nb>` (necesita
+`dangerouslyDisableSandbox`: el kernel Jupyter abre un socket TCP local que el sandbox
+bloquea).
+
 ## gpm-downloader (precipitación diaria GPM IMERG)
 
 Tres módulos en `gpm_downloader/`, espejo de `gfs_downloader/` (misma convención de

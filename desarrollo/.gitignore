@@ -221,3 +221,6 @@ __marimo__/
 
 # Data
 data/
+
+# Artefactos de modelos entrenados desde los notebooks
+notebooks/modelos/
