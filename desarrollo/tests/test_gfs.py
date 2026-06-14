@@ -1,0 +1,120 @@
+"""Tests del descargador GFS: lógica pura y download_unit con FakeSession."""
+
+from __future__ import annotations
+
+from gfs_downloader import gfs
+
+from conftest import FakeResponse, FakeSession
+
+
+# --- Lógica pura ----------------------------------------------------------------
+
+def test_parse_idx_skips_blank_and_malformed(gfs_idx_text):
+    records = gfs.parse_idx(gfs_idx_text)
+    assert len(records) == 4  # descarta la línea en blanco y la mal formada
+    assert records[0] == gfs.Record(1, 0, "HGT", "500 mb")
+
+
+def test_select_ranges_end_is_next_offset_minus_one(gfs_idx_text):
+    records = gfs.parse_idx(gfs_idx_text)
+    ranges = gfs.select_ranges(records, (("TMP", "500 mb"),))
+    # TMP offset 1000, siguiente (RH) offset 2500 -> end 2499
+    assert ranges == [(1000, 2499)]
+
+
+def test_select_ranges_last_message_open_ended(gfs_idx_text):
+    records = gfs.parse_idx(gfs_idx_text)
+    ranges = gfs.select_ranges(records, (("UGRD", "500 mb"),))
+    assert ranges == [(4000, None)]
+
+
+def test_select_ranges_ordered(gfs_idx_text):
+    records = gfs.parse_idx(gfs_idx_text)
+    ranges = gfs.select_ranges(records, (("RH", "500 mb"), ("HGT", "500 mb")))
+    assert ranges == [(0, 999), (2500, 3999)]
+
+
+def test_layouts_cutoff():
+    assert gfs._layouts("20210323") == (True, False)
+    assert gfs._layouts("20210322") == (False, True)
+
+
+def test_build_units_splits_anl_and_forecast():
+    units = gfs.build_units(["20240101"], ("00",), ["sfc-rh-tmax"], ("f006",))
+    ftypes = sorted(u.ftype for u in units)
+    assert ftypes == ["anl", "f006"]
+    anl = next(u for u in units if u.ftype == "anl")
+    assert anl.wanted == (("RH", "1000 mb"),)
+
+
+def test_build_units_anl_only_config():
+    units = gfs.build_units(["20240101"], ("00",), ["500-hgt"], ("f006",))
+    assert len(units) == 1 and units[0].ftype == "anl"
+
+
+def test_idx_url_atmos_layout():
+    url = gfs.idx_url("20240101", "00", "anl", atmos=True)
+    assert url.endswith("/gfs.20240101/00/atmos/gfs.t00z.pgrb2.0p25.anl.idx")
+
+
+# --- download_unit --------------------------------------------------------------
+
+def _idx_url(date="20240101", cycle="00", ftype="anl", atmos=True):
+    return gfs.idx_url(date, cycle, ftype, atmos)
+
+
+def _file_url(date="20240101", cycle="00", ftype="anl", atmos=True):
+    return gfs.file_url(date, cycle, ftype, atmos)
+
+
+async def test_download_unit_happy_path(tmp_path, sem, gfs_idx_text):
+    unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
+    sess = FakeSession({
+        _idx_url(): FakeResponse(200, text=gfs_idx_text),
+        _file_url(): FakeResponse(206, content=b"GRIBDATA"),
+    })
+    res = await gfs.download_unit(sess, sem, unit, tmp_path)
+    assert res.status == "ok"
+    assert res.size == len(b"GRIBDATA")
+    assert (tmp_path / unit.out_name).read_bytes() == b"GRIBDATA"
+
+
+async def test_download_unit_skipped_if_exists(tmp_path, sem):
+    unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
+    (tmp_path / unit.out_name).write_bytes(b"ya")
+    sess = FakeSession({})
+    res = await gfs.download_unit(sess, sem, unit, tmp_path)
+    assert res.status == "skipped"
+    assert sess.calls == []  # no toca la red
+
+
+async def test_download_unit_unavailable_idx_404(tmp_path, sem):
+    unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
+    sess = FakeSession({})  # todo 404
+    res = await gfs.download_unit(sess, sem, unit, tmp_path)
+    assert res.status == "unavailable" and "idx" in res.detail
+
+
+async def test_download_unit_unavailable_no_ranges(tmp_path, sem, gfs_idx_text):
+    unit = gfs.Unit("20240101", "00", "x", "anl", (("NOEXISTE", "500 mb"),))
+    sess = FakeSession({_idx_url(): FakeResponse(200, text=gfs_idx_text)})
+    res = await gfs.download_unit(sess, sem, unit, tmp_path)
+    assert res.status == "unavailable" and "sin mensajes" in res.detail
+
+
+async def test_download_unit_layout_fallback(tmp_path, sem, gfs_idx_text):
+    # atmos=True da 404, atmos=False sirve. Verifica el fallback de _layouts.
+    unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
+    sess = FakeSession({
+        _idx_url(atmos=False): FakeResponse(200, text=gfs_idx_text),
+        _file_url(atmos=False): FakeResponse(206, content=b"GRIB"),
+    })
+    res = await gfs.download_unit(sess, sem, unit, tmp_path)
+    assert res.status == "ok"
+
+
+async def test_download_unit_error_on_exception(tmp_path, sem):
+    unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
+    sess = FakeSession({_idx_url(): RuntimeError("boom")})
+    res = await gfs.download_unit(sess, sem, unit, tmp_path)
+    assert res.status == "error" and "boom" in res.detail

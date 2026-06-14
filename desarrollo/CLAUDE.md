@@ -44,8 +44,26 @@ default 7) e `index-download --source all --force` (series completas). Pensado p
 corrida diaria/periódica; los días sin publicar aún se marcan "no disponible" y la
 corrida sigue.
 
-No hay suite de tests. La verificación es de **regresión por igualdad byte a byte**
-contra el gribfilter de NOMADS:
+### Suite de tests (pytest, sin red)
+
+`tests/` cubre la lógica pura y los flujos `download_unit` de los cuatro descargadores
+**sin tocar la red**. Toda salida a red pasa por `shared.fetch(session, url, ...)` →
+`session.get(...)`; los tests fakean ese único punto con `FakeSession`/`FakeResponse`
+(`tests/conftest.py`), así se ejercita también el retry/proxy/Range real de `fetch`. El
+filesystem se usa real contra `tmp_path`. `pytest-asyncio` en modo `auto`.
+
+```bash
+uv sync                # instala el grupo dev (pytest, pytest-asyncio)
+uv run pytest          # toda la suite, sin red ni dangerouslyDisableSandbox
+uv run pytest tests/test_gfs.py
+```
+
+Nota sandbox: `uv` necesita su cache (`~/.cache/uv`), bloqueada por el sandbox; si `uv
+run pytest` falla con "Failed to initialize cache", correr `.venv/bin/python -m pytest`
+(no requiere red, queda dentro del sandbox).
+
+Aparte, la verificación de fidelidad del subset GFS es de **regresión por igualdad byte
+a byte** contra el gribfilter de NOMADS:
 
 ```bash
 curl -s "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=/gfs.YYYYMMDD/00/atmos&file=gfs.t00z.pgrb2.0p25.anl&var_HGT=on&lev_500_mb=on" -o n.grib2

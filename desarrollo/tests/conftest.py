@@ -1,0 +1,98 @@
+"""Fakes y fixtures compartidas para la suite.
+
+Toda salida a red de los descargadores pasa por ``shared.fetch(session, url, ...)``,
+que internamente hace ``await session.get(url, **kwargs)`` sobre un ``AsyncSession``
+de curl_cffi. Los tests fakean ese único punto (``session.get``) con ``FakeSession``,
+de modo que también se ejercita la lógica real de retry/proxy/Range de ``fetch`` sin
+tocar la red. El filesystem se usa real contra ``tmp_path``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+
+class FakeResponse:
+    """Respuesta mínima: solo los atributos que el código consume."""
+
+    def __init__(self, status_code: int, content: bytes = b"", text: str = ""):
+        self.status_code = status_code
+        self.content = content
+        self.text = text
+
+
+class FakeSession:
+    """``AsyncSession`` falso y programable.
+
+    ``routes`` mapea URL -> respuesta. Cada valor puede ser:
+      - un ``FakeResponse`` (se devuelve siempre),
+      - una ``Exception`` (se lanza, para probar ramas de retry/error),
+      - una lista de los anteriores (se consume en orden, para fallbacks de layout /
+        preliminary; al agotarse repite el último).
+    URLs no registradas devuelven 404 por defecto.
+
+    Registra cada llamada en ``self.calls`` como ``(url, kwargs)`` para asertar
+    headers Range y proxies.
+    """
+
+    def __init__(self, routes: dict | None = None, default_404: bool = True):
+        self.routes = routes or {}
+        self.default_404 = default_404
+        self.calls: list[tuple[str, dict]] = []
+
+    async def get(self, url: str, **kwargs):
+        self.calls.append((url, kwargs))
+        if url not in self.routes:
+            if self.default_404:
+                return FakeResponse(404)
+            raise AssertionError(f"URL inesperada: {url}")
+        entry = self.routes[url]
+        if isinstance(entry, list):
+            item = entry.pop(0) if len(entry) > 1 else entry[0]
+        else:
+            item = entry
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+@pytest.fixture(autouse=True)
+def _no_backoff(monkeypatch):
+    """Anula el sleep de backoff de ``shared.net.fetch`` para no esperar en los tests."""
+
+    async def _instant(_seconds):
+        return None
+
+    monkeypatch.setattr("shared.net.asyncio.sleep", _instant)
+
+
+@pytest.fixture
+def sem():
+    return asyncio.Semaphore(2)
+
+
+# --- Datos de muestra -----------------------------------------------------------
+
+@pytest.fixture
+def gfs_idx_text() -> str:
+    """`.idx` de muestra: offsets crecientes, formato real ``n:offset:date:var:level:...``."""
+    return (
+        "1:0:d=2024010100:HGT:500 mb:anl:\n"
+        "2:1000:d=2024010100:TMP:500 mb:anl:\n"
+        "3:2500:d=2024010100:RH:500 mb:anl:\n"
+        "4:4000:d=2024010100:UGRD:500 mb:anl:\n"
+        "\n"  # línea en blanco a descartar
+        "mal formada\n"  # < 5 campos: descartar
+    )
+
+
+@pytest.fixture
+def gpm_listing_late() -> list[str]:
+    """Listado PPS de muestra (nrt-late) con el nombre que matchea el patrón real."""
+    return [
+        "3B-HHR-L.MS.MRG.3IMERG.20240101-S000000-E002959.0000.V07C.zip",
+        "3B-DAY-L.GIS.IMERG.20240101.V07C.zip",
+        "subdir/",
+    ]
