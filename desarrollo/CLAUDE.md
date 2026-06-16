@@ -207,8 +207,10 @@ Decisiones no obvias (validadas empíricamente contra los servidores, 2026-06):
 
 1. **GeoTIFF, no HDF5.** GeoTIFF da acumulación diaria lista, sin `h5py`, georreferenciada
    (EPSG:4326, 3600×1800, 0.1°). El producto diario se distribuye **solo como `.zip`** que
-   empaqueta varios `.tif` (total/líquida/hielo + worldfiles); el raster de precipitación
-   total es el `.tif` sin sufijo de variable. **Valores ×10 → ÷10 = mm** (relleno 29999).
+   empaqueta varios `.tif` (total/líquida/hielo + worldfiles). El descargador **extrae y
+   guarda solo el `.liquid.tif`** (precipitación líquida acumulada; `extract_liquid` matchea
+   `\.liquid\.tif$`, evitando `.liquidPercent.tif`) y descarta el resto del bundle, incluido
+   el `.zip`. **Valores ×10 → ÷10 = mm** (relleno 29999).
 
 2. **Híbrido Final + NRT, una sola auth.** Email registrado en PPS = usuario **y**
    contraseña (HTTP Basic, sin token Earthdata). `AsyncSession(auth=(email, email))`.
@@ -242,5 +244,5 @@ Decisiones no obvias (validadas empíricamente contra los servidores, 2026-06):
    curl_cffi. La auth viaja por TLS extremo a extremo (proxy solo `CONNECT`), pero los
    proxies públicos no son confiables → preferir VPN o directo.
 
-Salida: `data/gpm/imerg.{source}.{date}.zip` (≈9 MB), reanudable (se saltan los ya
-existentes). `data/` ya está en `.gitignore`.
+Salida: `data/gpm/imerg.{source}.{date}.liquid.tif` (≈2,7 MB, solo el raster líquido),
+reanudable (se saltan los ya existentes). `data/` ya está en `.gitignore`.

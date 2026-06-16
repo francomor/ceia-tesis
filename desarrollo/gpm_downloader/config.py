@@ -68,6 +68,8 @@ FINAL_MIN = "20000601"   # IMERG GIS historical start used by this tool
 FINAL_LAG_DAYS = 120     # ~3.5 months: Final is not processed more recently than this
 DEFAULT_CONCURRENCY = 8
 DEFAULT_OUT = "data/gpm"
-# The daily product is a .zip bundle of GeoTIFFs + worldfiles. Inside, pixel values
-# are scaled x10 (units of 0.1 mm): divide by 10 to get mm.
-OUT_EXT = "zip"
+# The server distributes the daily product only as a .zip bundle of GeoTIFFs, but we
+# extract and keep only the liquid-precipitation raster (".liquid.tif"); the rest of
+# the bundle is discarded. Pixel values are scaled x10 (units of 0.1 mm): divide by 10
+# to get mm.
+OUT_EXT = "liquid.tif"

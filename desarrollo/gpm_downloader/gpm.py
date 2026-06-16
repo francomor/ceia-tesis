@@ -9,7 +9,9 @@ are deterministic so resumability works without hitting the network.
 from __future__ import annotations
 
 import asyncio
+import io
 import re
+import zipfile
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -98,6 +100,20 @@ def parse_listing(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip()]
 
 
+# El .liquid.tif es la precipitación líquida acumulada; el ancla final ".liquid.tif"
+# evita matchear ".liquidPercent.tif".
+LIQUID_MEMBER = re.compile(r"\.liquid\.tif$", re.IGNORECASE)
+
+
+def extract_liquid(zip_bytes: bytes) -> bytes | None:
+    """Devolver los bytes del GeoTIFF de precipitación líquida dentro del bundle."""
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+        for name in zf.namelist():
+            if LIQUID_MEMBER.search(name):
+                return zf.read(name)
+    return None
+
+
 # --- Download -------------------------------------------------------------------
 
 class ListingCache:
@@ -156,5 +172,12 @@ async def download_unit(
             return shared.Result(unit.out_name, "unavailable", detail="404 (archivo)")
         data = r.content
 
-    shared.atomic_write(dest, data)
-    return shared.Result(unit.out_name, "ok", size=len(data))
+    try:
+        tif = extract_liquid(data)
+    except zipfile.BadZipFile:
+        return shared.Result(unit.out_name, "error", detail="zip inválido")
+    if tif is None:
+        return shared.Result(unit.out_name, "unavailable", detail="sin imagen liquid")
+
+    shared.atomic_write(dest, tif)
+    return shared.Result(unit.out_name, "ok", size=len(tif))

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import zipfile
 from datetime import date
 
 from gpm_downloader import gpm
@@ -78,13 +80,24 @@ async def test_listing_cache_fetches_once(sem):
 
 # --- download_unit --------------------------------------------------------------
 
-def _routes_happy(date_str="20240101"):
+def _zip_with_liquid(liquid=b"LIQ", date_str="20240101"):
+    """Bundle .zip en memoria con varios .tif; el descargador debe quedarse solo con
+    el ".liquid.tif" (no el total ni el ".liquidPercent.tif")."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(f"3B-DAY-L.GIS.IMERG.{date_str}.V07C.tif", b"TOTAL")
+        zf.writestr(f"3B-DAY-L.GIS.IMERG.{date_str}.V07C.liquidPercent.tif", b"PCT")
+        zf.writestr(f"3B-DAY-L.GIS.IMERG.{date_str}.V07C.liquid.tif", liquid)
+    return buf.getvalue()
+
+
+def _routes_happy(date_str="20240101", content=None):
     listing = gpm.listing_url("nrt-late", date_str)
     fname = "3B-DAY-L.GIS.IMERG.20240101.V07C.zip"
     furl = gpm.file_url("nrt-late", fname, date_str)
     return listing, furl, {
         listing: FakeResponse(200, text=fname + "\n"),
-        furl: FakeResponse(200, content=b"ZIPBYTES"),
+        furl: FakeResponse(200, content=content if content is not None else _zip_with_liquid()),
     }
 
 
@@ -94,7 +107,28 @@ async def test_download_unit_happy(tmp_path, sem):
     sess = FakeSession(routes)
     res = await gpm.download_unit(sess, sem, unit, tmp_path, gpm.ListingCache(), [], 0)
     assert res.status == "ok"
-    assert (tmp_path / unit.out_name).read_bytes() == b"ZIPBYTES"
+    assert unit.out_name.endswith(".tif")
+    # Solo el raster líquido, no el total ni el liquidPercent.
+    assert (tmp_path / unit.out_name).read_bytes() == b"LIQ"
+
+
+async def test_download_unit_unavailable_no_liquid(tmp_path, sem):
+    unit = gpm.Unit("20240101", "nrt-late")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("3B-DAY-L.GIS.IMERG.20240101.V07C.tif", b"TOTAL")
+    _, _, routes = _routes_happy(content=buf.getvalue())
+    sess = FakeSession(routes)
+    res = await gpm.download_unit(sess, sem, unit, tmp_path, gpm.ListingCache(), [], 0)
+    assert res.status == "unavailable" and "liquid" in res.detail
+
+
+async def test_download_unit_error_bad_zip(tmp_path, sem):
+    unit = gpm.Unit("20240101", "nrt-late")
+    _, _, routes = _routes_happy(content=b"noesunzip")
+    sess = FakeSession(routes)
+    res = await gpm.download_unit(sess, sem, unit, tmp_path, gpm.ListingCache(), [], 0)
+    assert res.status == "error" and "zip" in res.detail
 
 
 async def test_download_unit_skipped(tmp_path, sem):
