@@ -196,11 +196,8 @@ CLI baja el archivo **crudo, sin parseo**.
 | fuente | índice | origen | cadencia |
 |---|---|---|---|
 | `mjo` | Madden-Julian Oscillation (RMM1/RMM2, fase, amplitud) | BoM Australia | diario, desde 1974 |
-| `enso` | SST semanal de las 4 regiones Niño (1+2, 3, 3.4, 4) | NOAA CPC | semanal |
-| `aao` | Antarctic Oscillation | NOAA CPC | diario, desde 1979 |
-| `ao` | Arctic Oscillation | NOAA CPC | diario, desde 1950 |
-| `nao` | North Atlantic Oscillation | NOAA CPC | diario, desde 1950 |
-| `pna` | Pacific/North American pattern | NOAA CPC | diario, desde 1950 |
+| `enso` | Anomalías SST semanal de las 4 regiones Niño (1+2, 3, 3.4, 4), base 1991-2020 | NOAA CPC | semanal |
+| `aao` | Antarctic Oscillation (CDAS z700) | NOAA CPC | diario, desde 1979 |
 
 ## Uso
 
@@ -214,7 +211,7 @@ uv run index-download --source all --force  # refrescar (la serie se reescribe e
 
 | Opción | Descripción | Default |
 |---|---|---|
-| `--source`, `-s` | `all`, `mjo`, `enso`, `aao`, `ao`, `nao`, `pna` (repetible) | `all` |
+| `--source`, `-s` | `all`, `mjo`, `enso`, `aao` (repetible) | `all` |
 | `--force`, `-f` | Re-descargar aunque el archivo ya exista | off |
 | `--concurrency` | Descargas concurrentes | `6` |
 | `--out` | Directorio de salida | `data/indices` |
@@ -226,8 +223,8 @@ Se conserva el nombre original de cada archivo, p. ej.:
 
 ```
 data/indices/rmm.74toRealtime.txt
-data/indices/wksst8110.for
-data/indices/norm.daily.aao.index.b790101.current.ascii
+data/indices/rel_wksst9120.txt
+data/indices/norm.daily.aao.cdas.z700.19790101_current.csv
 ```
 
 Como cada archivo es la serie completa, el resume (saltar si existe) **no trae datos

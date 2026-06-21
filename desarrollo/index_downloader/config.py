@@ -17,36 +17,20 @@ SOURCES: dict[str, dict[str, str]] = {
         "out_name": "rmm.74toRealtime.txt",
         "desc": "MJO RMM (BoM Australia, diario 1974→hoy)",
     },
-    # ENSO: weekly SST and anomalies for the 4 Niño regions (1+2, 3, 3.4, 4),
-    # climatology base 1981-2010 (NOAA CPC).
+    # ENSO: weekly relative SST anomalies for the 4 Niño regions (1+2, 3, 3.4, 4),
+    # climatology base 1991-2020 (NOAA CPC). Source switched from wksst8110.for,
+    # which stopped updating in Jan 2021.
     "enso": {
-        "url": "https://www.cpc.ncep.noaa.gov/data/indices/wksst8110.for",
-        "out_name": "wksst8110.for",
-        "desc": "ENSO SST semanal 4 regiones Niño (CPC, base 1981-2010)",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/rel_wksst9120.txt",
+        "out_name": "rel_wksst9120.txt",
+        "desc": "ENSO anomalías SST semanal 4 regiones Niño",
     },
-    # Antarctic Oscillation, daily standardized index since 1979 (NOAA CPC).
+    # Antarctic Oscillation, daily standardized index since 1979 (NOAA CPC, CDAS
+    # z700 CSV).
     "aao": {
-        "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.aao.index.b790101.current.ascii",
-        "out_name": "norm.daily.aao.index.b790101.current.ascii",
+        "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.aao.cdas.z700.19790101_current.csv",
+        "out_name": "norm.daily.aao.cdas.z700.19790101_current.csv",
         "desc": "AAO Oscilación Antártica, diario (CPC, desde 1979)",
-    },
-    # Arctic Oscillation, daily since 1950 (NOAA CPC).
-    "ao": {
-        "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.index.b500101.current.ascii",
-        "out_name": "norm.daily.ao.index.b500101.current.ascii",
-        "desc": "AO Oscilación Ártica, diario (CPC, desde 1950)",
-    },
-    # North Atlantic Oscillation, daily since 1950 (NOAA CPC).
-    "nao": {
-        "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.nao.index.b500101.current.ascii",
-        "out_name": "norm.daily.nao.index.b500101.current.ascii",
-        "desc": "NAO Oscilación del Atlántico Norte, diario (CPC, desde 1950)",
-    },
-    # Pacific/North American pattern, daily since 1950 (NOAA CPC).
-    "pna": {
-        "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.pna.index.b500101.current.ascii",
-        "out_name": "norm.daily.pna.index.b500101.current.ascii",
-        "desc": "PNA patrón Pacífico/Norteamérica, diario (CPC, desde 1950)",
     },
 }
 

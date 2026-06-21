@@ -8,8 +8,7 @@ descarga de datos:
 - `gpm-download` — precipitación diaria GPM IMERG GeoTIFF desde NASA PPS (variable
   objetivo del IS15d).
 - `index-download` — series completas de índices climáticos teleconectivos en un solo
-  archivo de texto: MJO (BoM), ENSO Niño semanal (CPC) y los índices diarios
-  AAO/AO/NAO/PNA (CPC).
+  archivo de texto: MJO (BoM), ENSO anomalías SST semanal (CPC) y AAO diario (CPC).
 - `sst-download` — SST diaria NOAA OISST v2.1 (NetCDF) desde NCEI.
 
 Todo el código común vive en `shared/` (ver Arquitectura). El CLAUDE.md del repo padre
@@ -31,7 +30,7 @@ uv run gfs-download --days 2 --config all     # descarga de prueba GFS
 uv run gfs-download --help
 uv run gpm-download --days 3 --source nrt-late   # descarga de prueba GPM IMERG
 uv run gpm-download --help
-uv run index-download --source mjo            # un índice; sin --source baja las 6
+uv run index-download --source mjo            # un índice; sin --source baja las 3
 uv run index-download --source all --force    # refrescar (la serie se reescribe entera)
 uv run sst-download --days 5                   # SST OISST diaria, últimos 5 días
 
@@ -102,8 +101,8 @@ Registrar el entry point en `pyproject.toml` (`[project.scripts]` y `packages`).
 ### `index_downloader/` (CLI `index-download`)
 
 Índices climáticos de archivo único (un GET, serie completa, **solo descarga, sin
-parseo**). `config.SOURCES` mapea cada índice (`mjo`, `enso`, `aao`, `ao`, `nao`, `pna`)
-a su URL y nombre de salida; URLs verificadas live (2026-06). `core.download_source`
+parseo**). `config.SOURCES` mapea cada índice (`mjo`, `enso`, `aao`) a su URL y nombre
+de salida; URLs verificadas live (2026-06). `core.download_source`
 baja el archivo crudo. Resume = salta si existe; `--force` re-descarga (las series se
 reescriben enteras upstream). Salida: `data/indices/`.
 
