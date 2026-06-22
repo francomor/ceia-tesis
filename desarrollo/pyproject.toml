@@ -1,7 +1,7 @@
 [project]
 name = "gfs-downloader"
 version = "0.1.0"
-description = "Descargadores de datos meteorológicos para PRONOSEQ: GFS 0.25° (AWS S3), precipitación diaria GPM IMERG (NASA PPS), índices climáticos MJO/ENSO/AAO/AO/NAO/PNA y SST OISST v2.1 (NOAA)"
+description = "Descargadores de datos meteorológicos para PRONOSEQ: GFS 0.25° (AWS S3), precipitación diaria GPM IMERG (NASA PPS), índices climáticos MJO/ENSO/AAO/AO/NAO/PNA, SST OISST v2.1 y temperatura máxima diaria CPC Global (NOAA)"
 requires-python = ">=3.12"
 dependencies = [
     "curl-cffi>=0.15.0",
@@ -14,6 +14,7 @@ gfs-download = "gfs_downloader.cli:app"
 gpm-download = "gpm_downloader.cli:app"
 index-download = "index_downloader.cli:app"
 sst-download = "sst_downloader.cli:app"
+tmax-download = "tmax_downloader.cli:app"
 
 [dependency-groups]
 dev = [
@@ -47,7 +48,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["shared", "gfs_downloader", "gpm_downloader", "index_downloader", "sst_downloader"]
+packages = ["shared", "gfs_downloader", "gpm_downloader", "index_downloader", "sst_downloader", "tmax_downloader"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

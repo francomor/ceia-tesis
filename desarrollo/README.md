@@ -266,18 +266,65 @@ data/sst/oisst-avhrr-v02r01.20240115.nc
 
 ---
 
+# tmax-download
+
+Descarga **temperatura máxima diaria** del producto **NOAA CPC Global Daily Temperature**
+(0.5°) en formato **NetCDF**, desde NOAA PSL. Temperatura observada (predictor del IS15d),
+fuente confirmada por el cliente. URL determinística por año (sin crawl, sin auth): un
+archivo `tmax.{YYYY}.nc` por año. Cobertura desde 1979. Baja el `.nc` **crudo, sin parseo**.
+
+El archivo del **año en curso crece a diario** (se le agrega el último día publicado); por
+eso, igual que las series de índices, se refresca con `--force` en vez de acumularse por
+fecha.
+
+## Uso
+
+```bash
+uv run tmax-download                          # año en curso
+uv run tmax-download --force                  # refrescar el año en curso
+uv run tmax-download --start-year 1982 --end-year 2023   # backfill histórico
+uv run tmax-download --year 2020 --year 2021             # años sueltos
+```
+
+### Opciones
+
+| Opción | Descripción | Default |
+|---|---|---|
+| `--year`, `-y` | Año `YYYY` (repetible) | año en curso |
+| `--start-year` / `--end-year` | Rango de años (backfill histórico) | — |
+| `--force`, `-f` | Re-descargar aunque el archivo ya exista | off |
+| `--concurrency` | Descargas concurrentes | `4` |
+| `--out` | Directorio de salida | `data/tmax` |
+| `--verbose`, `-v` | Log detallado por unidad | off |
+
+## Archivos de salida
+
+Un `.nc` por año. Descargas **reanudables** (años pasados se saltan si existen; el año en
+curso se refresca con `--force`).
+
+```
+data/tmax/tmax.2026.nc
+```
+
+> **Relación con la config GFS `sfc-rh-tmax`:** este descargador trae el TMAX **observado**
+> de CPC (la fuente correcta del cliente). El TMAX de GFS (`sfc-rh-tmax`) es un máximo de
+> **pronóstico** y se mantiene como predictor; no se elimina.
+
+---
+
 # Descarga batch (todos los CLIs)
 
-`run_today.sh` corre los cuatro descargadores para los **últimos N días** (default 7):
+`run_today.sh` corre los descargadores para los **últimos N días** (default 7):
 
 ```bash
 ./run_today.sh           # últimos 7 días
 DIAS=14 ./run_today.sh   # otros N días
 ```
 
-GFS/GPM/SST se piden por fecha (`--days N`); los índices climáticos son series completas
-y se refrescan enteros (`--force`). Los días más recientes pueden no estar publicados aún
-por latencia: el CLI los marca *no disponible* (SST cae a `_preliminary`) y sigue.
+GFS/GPM/SST se piden por fecha (`--days N`); los índices climáticos y el tmax de CPC son
+series por archivo y se refrescan enteros (`--force`). Los días más recientes pueden no
+estar publicados aún por latencia: el CLI los marca *no disponible* (SST cae a
+`_preliminary`) y sigue.
 
 ---
 

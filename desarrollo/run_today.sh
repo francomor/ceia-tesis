@@ -24,6 +24,9 @@ uv run gpm-download --days "$DIAS"
 echo "==> SST OISST v2.1"
 uv run sst-download --days "$DIAS"
 
+echo "==> CPC tmax (temperatura máxima diaria, año en curso, refresco)"
+uv run tmax-download --force
+
 echo "==> Índices climáticos (serie completa, refresco)"
 uv run index-download --source all --force
 

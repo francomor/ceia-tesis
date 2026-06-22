@@ -10,6 +10,8 @@ descarga de datos:
 - `index-download` — series completas de índices climáticos teleconectivos en un solo
   archivo de texto: MJO (BoM), ENSO anomalías SST semanal (CPC) y AAO diario (CPC).
 - `sst-download` — SST diaria NOAA OISST v2.1 (NetCDF) desde NCEI.
+- `tmax-download` — temperatura máxima diaria NOAA CPC Global (NetCDF) desde PSL; un
+  archivo por año, año en curso refrescado a diario.
 
 Todo el código común vive en `shared/` (ver Arquitectura). El CLAUDE.md del repo padre
 (`../CLAUDE.md`) cubre el plan de proyecto LaTeX; este archivo cubre solo el código.
@@ -33,19 +35,22 @@ uv run gpm-download --help
 uv run index-download --source mjo            # un índice; sin --source baja las 3
 uv run index-download --source all --force    # refrescar (la serie se reescribe entera)
 uv run sst-download --days 5                   # SST OISST diaria, últimos 5 días
+uv run tmax-download                            # CPC tmax, año en curso
+uv run tmax-download --force                    # refrescar el año en curso
+uv run tmax-download --start-year 1982 --end-year 2023   # backfill histórico
 
-./run_today.sh                                 # batch: los 4 CLIs, últimos 7 días
+./run_today.sh                                 # batch: los 5 CLIs, últimos 7 días
 DIAS=14 ./run_today.sh                          # batch, otros N días
 ```
 
-`run_today.sh` corre los cuatro descargadores: GFS/GPM/SST por fecha (`--days $DIAS`,
-default 7) e `index-download --source all --force` (series completas). Pensado para una
-corrida diaria/periódica; los días sin publicar aún se marcan "no disponible" y la
-corrida sigue.
+`run_today.sh` corre los cinco descargadores: GFS/GPM/SST por fecha (`--days $DIAS`,
+default 7), `index-download --source all --force` y `tmax-download --force` (series por
+archivo, se reescriben enteras). Pensado para una corrida diaria/periódica; los días sin
+publicar aún se marcan "no disponible" y la corrida sigue.
 
 ### Suite de tests (pytest, sin red)
 
-`tests/` cubre la lógica pura y los flujos `download_unit` de los cuatro descargadores
+`tests/` cubre la lógica pura y los flujos `download_unit` de los cinco descargadores
 **sin tocar la red**. Toda salida a red pasa por `shared.fetch(session, url, ...)` →
 `session.get(...)`; los tests fakean ese único punto con `FakeSession`/`FakeResponse`
 (`tests/conftest.py`), así se ejercita también el retry/proxy/Range real de `fetch`. El
@@ -69,8 +74,8 @@ curl -s "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=/gfs.YYYYMM
 cmp data/gfs.YYYYMMDD.t00z.500-hgt.anl.grib2 n.grib2   # debe dar idénticos
 ```
 
-**Red**: el sandbox bloquea S3, NOMADS y los servidores PPS (`jsimpsonhttps`,
-`arthurhouhttps`) — no whitelisted. Cualquier `curl`/`uv run` que toque la red necesita
+**Red**: el sandbox bloquea S3, NOMADS, los servidores PPS (`jsimpsonhttps`,
+`arthurhouhttps`) y PSL (`downloads.psl.noaa.gov`, fuente del tmax) — no whitelisted. Cualquier `curl`/`uv run` que toque la red necesita
 `dangerouslyDisableSandbox: true` (síntoma: "SSL validation failed ... Operation not
 permitted"). Aparte: `arthurhouhttps` (IMERG Final) puede no resolver/conectar desde
 redes argentinas (timeout en port 443) — limitación de acceso geográfico, no del código;
@@ -112,6 +117,19 @@ NOAA OISST v2.1 diario (NetCDF, 0.25°). URL determinística por fecha (sin craw
 auth): `.../access/avhrr/{YYYYMM}/oisst-avhrr-v02r01.{YYYYMMDD}.nc`. `sst.download_unit`
 prueba el nombre final y cae al `*_preliminary.nc` para los días más recientes. Cobertura
 desde 1981-09. Solo descarga el `.nc` crudo. Salida: `data/sst/`.
+
+### `tmax_downloader/` (CLI `tmax-download`)
+
+NOAA CPC Global Daily Temperature, tmax (NetCDF, 0.5°). Espejo de `sst_downloader` pero
+**unidad = año**, no fecha. URL determinística por año (sin crawl, sin auth):
+`.../Datasets/cpc_global_temp/tmax.{YYYY}.nc`. Un archivo por año, cobertura desde 1979
+(`MIN_YEAR`). El archivo del **año en curso crece a diario** (se le agrega el último día),
+así que se refresca con `--force` igual que las series de índices; los años pasados son
+fijos y se saltan si existen. `cli._resolve_years` resuelve `--year` (repetible) XOR
+`--start-year/--end-year`, default = año actual (`datetime.date.today().year`); no usa
+`shared.resolve_dates` (trabaja con años, no fechas). Solo descarga el `.nc` crudo.
+Salida: `data/tmax/`. Fuente confirmada por el cliente: este es el TMAX **observado**;
+el TMAX de GFS (`sfc-rh-tmax`) es de pronóstico y se mantiene como predictor.
 
 ### `gfs_downloader/`
 
