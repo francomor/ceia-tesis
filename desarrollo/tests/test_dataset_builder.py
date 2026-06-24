@@ -92,6 +92,8 @@ def test_build_local_target_and_dry():
     assert out["PPT_GE30_T15"].iloc[19] == 1.0
     # prior-drought: day 19 trailing 20d sum = 0 <= 5 -> 1
     assert out["PPT_LE5_Tm20"].iloc[19] == 1.0
+    # warm-up: first 19 days have no 20-day window -> NaN, not a spurious 0
+    assert out["PPT_LE5_Tm20"].iloc[:19].isna().all()
     # tail future window incomplete -> NaN target
     assert np.isnan(out["PPT_GE30_T15"].iloc[-1])
 

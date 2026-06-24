@@ -25,7 +25,7 @@ _DATE_FMT = "%d/%m/%Y"
 
 
 def _assemble() -> pd.DataFrame:
-    """Build all 43 columns over the full available daily span (DatetimeIndex)."""
+    """Build all 39 MVP columns over the full available daily span (DatetimeIndex)."""
     loc = build_local(read_gpm_pico(), read_tmax_pico())
     idf = build_indices(read_aao(), read_enso_nino12(), read_mjo())
     sdf = build_sst()

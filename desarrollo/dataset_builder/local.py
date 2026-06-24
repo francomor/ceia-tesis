@@ -68,6 +68,7 @@ def build_local(ppt: pd.Series, tmax: pd.Series) -> pd.DataFrame:
     dry20 = trailing_sum(ppt, config.PPT_DRY_WINDOW)    # prior 20-day accumulation
     run5 = has_forward_run_ge(tmax, config.TMAX_RUN, config.TMAX_HOT_C, config.LOOKAHEAD)
     dry_now = (dry20 <= config.PPT_DRY_MM).astype("float")
+    dry_now[dry20.isna()] = float("nan")  # warm-up: sin 20 días previos no es "0=no seco"
 
     b = config.PPT_BINS_MM
     out = pd.DataFrame(index=idx)

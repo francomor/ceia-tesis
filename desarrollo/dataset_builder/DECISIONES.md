@@ -93,6 +93,32 @@ globales (ENSO/AAO/MJO/SST) se descargan directos.
 `HR500_*` y las interacciones `SEQ_*` para reproducir el set completo de V5; entonces el dataset
 sirve para reentrenar tanto el modelo base como V5.
 
+## Aclaraciones de la auditoría de correctitud (2026-06-24)
+
+Una auditoría (12 features, código vs Excel/PDF/R) confirmó la sustancia metodológica. Notas que
+cierran las divergencias intencionales detectadas:
+
+- **`Z_ANOM_MAX_*` es por sector (4 columnas), no por celda.** El PDF describe "valor máximo por
+  caja" (12 celdas), pero el **dataset PICO tiene solo 4 columnas** `Z_ANOM_MAX_{WEST,CENTRAL,EAST,EE}`
+  (mientras `AREA_PERC_ANOM_*` sí tiene 12). Por eso se toma el **máximo sobre todo el sector**
+  (las 3 bandas) → 4 valores, fiel al contrato de 52 columnas. No es un error: ampliar a 12 rompería
+  el esquema.
+- **`AREA_PERC_ANOM_*`**: el % se calcula sobre los **píxeles finitos del día** con anomalía > 50 m,
+  a granularidad **celda** (12 celdas). Difiere del Excel (que normaliza por el máximo histórico de
+  píxeles), pero sigue el criterio del PDF y produce un % comparable en el tiempo.
+- **Target y bins `_T15`**: todos usan ventana futura **`[d0+1..d0+15]`** (exclude-d0). El Excel
+  original usaba exclude-d0 para el target `PPT_GE30` e include-d0 para los otros bins; se unificó a
+  exclude-d0 (coherente, asumiendo reentrenamiento). `forward_sum` reproduce la columna del Excel al
+  ~99,98 %.
+- **`ENSO1_2_ANOM_Tm7`**: lag nominal de 7 días sobre la serie semanal (fecha centrada en miércoles).
+  El borde difiere ~1 día respecto del Excel del cliente (que cambia de valor el martes); el impacto
+  es marginal (MAE ~0,22 sea con lag 6 o 7) y queda dominado por el sesgo de base climatológica del
+  ENSO. Se mantiene `ENSO_LAG=7` por fidelidad al nombre `Tm7`.
+
+Correcciones aplicadas tras la auditoría: `PPT_LE5_Tm20` queda **NaN** en el warm-up (primeros 19
+días) en vez de `0`; `schema.py` separa `REQUIRED_PENDING = {HR_AVE_Tm5}` (requerida, fase 2) de los
+descartes permanentes (V850/ADVEC/GPCC/fcast/c).
+
 ## Implicancia principal
 
 El dataset resultante **diverge del `PRONOSEQ_dataset_PICO.csv` original** (menos columnas + target

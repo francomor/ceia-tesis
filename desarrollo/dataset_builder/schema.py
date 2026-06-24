@@ -45,13 +45,19 @@ OPTIONAL: frozenset[str] = frozenset({
     "fcast_acc_SMN_T15", "fcast_acc_TMAX_GE35_T15", "fcast_SMN_LE15_T15",
     "fcast_SMN_GT15_T15", "fcast_SMN_GE30_T15", "fcast_SMN_GE60_T15",
     "fcast_SMN_GE80_T15", "c",  # external SMN benchmark + manual artifact
-    # HR has no public/original source (only the client station workbook, not
-    # reproducible). V850 (GFS 850 hPa wind) is only available from 2021; the 40-year
-    # history needs ERA5. ADVEC = V850 x HR depends on both -> all deferred to phase 2.
-    "HR_AVE_Tm5", "V850_T0", "ADVEC_Tm5", "ADVEC_Tm5xBLOQUEO_CENTRAL_T0",
+    # V850 (GFS 850 hPa wind) only exists from 2021 and is not used as-is by any R model
+    # (V5 uses V850_AVE_Tm5); ADVEC = V850 x HR is used by no R model. Permanent discards.
+    "V850_T0", "ADVEC_Tm5", "ADVEC_Tm5xBLOQUEO_CENTRAL_T0",
+    # HR is a real predictor in all 3 R models -> NOT a discard, only deferred for lack
+    # of a reproducible source (see REQUIRED_PENDING below).
+    "HR_AVE_Tm5",
 })
 
-# Columns actually produced by the MVP (43), preserving PICO order.
+# Out of the MVP but REQUIRED by the model: must be reincorporated in phase 2 (with a
+# reproducible source, e.g. ERA5 humidity). Distinct from the permanent discards above.
+REQUIRED_PENDING: frozenset[str] = frozenset({"HR_AVE_Tm5"})
+
+# Columns actually produced by the MVP (39 = 52 PICO - 13 OPTIONAL), preserving PICO order.
 COLUMNS: tuple[str, ...] = tuple(c for c in PICO_COLUMNS if c not in OPTIONAL)
 
 # --- Column groupings used by validation and the merge step ---
