@@ -1,0 +1,108 @@
+"""Assemble the PRONOSEQ dataset and orchestrate the full / append / reprocess modes.
+
+``_assemble`` always computes every feature over the full available span (rolling/shift
+windows handle their own warm-up); the modes differ only in which rows they *write* and
+how they merge with an existing CSV. Because ``_assemble`` is global, ``reprocess --days N``
+produces exactly the same N rows as a full rebuild (idempotency).
+"""
+
+from __future__ import annotations
+
+import os
+
+import pandas as pd
+
+from . import config, schema
+from .blocking import build_blocking
+from .indices import build_indices
+from .local import build_local
+from .sources import (
+    read_aao, read_enso_nino12, read_gpm_pico, read_mjo, read_tmax_pico,
+)
+from .sst import build_sst
+
+_DATE_FMT = "%d/%m/%Y"
+
+
+def _assemble() -> pd.DataFrame:
+    """Build all 43 columns over the full available daily span (DatetimeIndex)."""
+    loc = build_local(read_gpm_pico(), read_tmax_pico())
+    idf = build_indices(read_aao(), read_enso_nino12(), read_mjo())
+    sdf = build_sst()
+    bdf = build_blocking()
+
+    blocks = [b for b in (loc, idf, sdf, bdf) if not b.empty]
+    if not blocks:
+        return pd.DataFrame(columns=schema.COLUMNS)
+    idx = pd.date_range(min(b.index.min() for b in blocks),
+                        max(b.index.max() for b in blocks), freq="D")
+
+    df = pd.DataFrame(index=idx)
+    for block in blocks:
+        for col in block.columns:
+            if col in schema.COLUMNS:
+                df[col] = block[col].reindex(idx)
+
+    # derived (after the join). HR/V850-dependent ADVEC is phase 2 (see DECISIONES.md).
+    df["day"] = idx.dayofyear.astype("float")
+    df["date"] = idx.strftime(_DATE_FMT)
+
+    # any contractual column with no producer yet (e.g. blocking before 2021) -> NaN
+    for col in schema.COLUMNS:
+        if col not in df.columns:
+            df[col] = float("nan")
+    return df.reindex(columns=schema.COLUMNS)
+
+
+# --- persistence / merge ------------------------------------------------------------
+
+def _read_existing() -> pd.DataFrame | None:
+    if not config.OUT_CSV.exists():
+        return None
+    old = pd.read_csv(config.OUT_CSV)
+    old.index = pd.to_datetime(old["date"], format=_DATE_FMT)
+    return old
+
+
+def _persist(df_new: pd.DataFrame, *, replace_all: bool) -> int:
+    """Write ``df_new`` to the output CSV, merging with the existing file unless
+    ``replace_all``. New rows override old rows on the same date. Returns rows written.
+    """
+    config.OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
+    if replace_all or (old := _read_existing()) is None:
+        merged = df_new
+    else:
+        keep = old[~old.index.isin(df_new.index)]
+        merged = pd.concat([keep, df_new]).sort_index()
+    merged = merged.reindex(columns=schema.COLUMNS)
+    tmp = config.OUT_CSV.with_suffix(".part")
+    merged.to_csv(tmp, index=False)
+    os.replace(tmp, config.OUT_CSV)
+    return len(merged)
+
+
+# --- public modes -------------------------------------------------------------------
+
+def build_full() -> tuple[pd.DataFrame, list[str]]:
+    """Rebuild the whole dataset from scratch."""
+    df = _assemble()
+    warnings = schema.validate(df, strict=False)
+    _persist(df, replace_all=True)
+    return df, warnings
+
+
+def reprocess(days: int) -> tuple[pd.DataFrame, list[str]]:
+    """Recompute and merge the most recent ``days`` rows (with full lookback context)."""
+    df = _assemble().tail(days)
+    _persist(df, replace_all=False)
+    return df, []
+
+
+def append_last() -> tuple[pd.DataFrame, list[str]]:
+    """Append the latest day and re-close any target whose 15-day window just completed."""
+    full = _assemble()
+    if full.empty:
+        return full, []
+    tail = full.tail(config.LOOKAHEAD + 1)
+    _persist(tail, replace_all=False)
+    return tail, []

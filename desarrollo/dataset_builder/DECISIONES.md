@@ -1,0 +1,109 @@
+# Decisiones de diseño del dataset PRONOSEQ — `dataset_builder`
+
+> Fecha: 2026-06-24. Autor: Franco Morero. Documenta qué cambia respecto del dataset original
+> del cliente (`PRONOSEQ_dataset_PICO.csv`, 52 columnas, 1982-01-15 → 2023-02-02) y por qué.
+
+## Contexto
+
+El cliente (Ing. Vázquez) armó el dataset histórico a mano (planillas Excel + GIS). Este pipeline
+lo reconstruye de forma **reproducible y desatendida** desde los datos crudos descargados. La verdad
+del cálculo se reconstruyó desde las planillas Excel del cliente, los PDFs del proyecto y —desde el
+2026-06-24— los **scripts R del modelo** (`Pronoseq_ppt30_t15{,_V5,_V4_1_1_refactor}.R`) y los
+correos del cliente, que aparecieron y permiten verificar qué features consume cada modelo (ver la
+sección "Verificación contra los scripts R"). Las decisiones se tomaron el 2026-06-24.
+
+## Decisiones tomadas
+
+| # | Decisión | Qué cambia vs original | Por qué |
+|---|----------|------------------------|---------|
+| 1 | **Cobertura híbrida por feature** | Índices (MJO/ENSO/AAO), SST y tmax/HR se reconstruyen con histórico completo (~40 años). Bloqueos, `V850_T0` y `ADVEC_Tm5` quedan **solo desde 2021** en el MVP. | GFS-S3 (fuente de z500 y viento) arranca en 2021. El histórico de 40 años de esas variables requiere reanálisis ERA5, que se integra en fase 2. El resto de las fuentes ya cubre 40 años, así que no se las penaliza. |
+| 2 | **Excluir `GPCC_DI_T0` del MVP** | Se elimina 1 columna del dataset. | El producto público GPCC Drought Index (DWD) es mensual, 1,0° y **solo existe desde 2013**. El tramo 1982-2012 que tiene el dataset original no se puede reproducir con la fuente pública. Se difiere hasta confirmar con el cliente qué fuente usó. |
+| 3 | **Excluir el bloque `fcast_*` (SMN) y la columna `c`** | Se eliminan 8 columnas (`fcast_acc_SMN_T15`, `fcast_acc_TMAX_GE35_T15`, `fcast_SMN_{LE15,GT15,GE30,GE60,GE80}_T15`) + `c`. | No son predictores: son **benchmark de verificación** contra el pronóstico del SMN, solo cubren 2017-2023 y provienen de una planilla externa del SMN/INTA (no de los crudos). Además varias columnas están rotas en el Excel (celdas `#REF!`: `LE15` siempre 1, `GE30`/`GE80` siempre 0). `c` es un artefacto de anotación manual (32 filas). Se integran aparte si hace falta comparar contra el SMN. |
+| 4 | **Semántica limpia** (no replicar las rarezas del Excel) | Cambian las definiciones de `N_TMAX_GE35_Tm20`, del target `PPT_GE30_T15` y de la métrica espacial de PPT (ver abajo). | El dataset original arrastra decisiones discutibles de la planilla. Se opta por definiciones correctas y explícitas, asumiendo que el modelo deberá **reentrenarse** sobre el dataset nuevo. |
+| 5 | **Sacar del MVP `HR_AVE_Tm5`, `V850_T0` y `ADVEC_*`** (con matices según los R) | Se eliminan 4 columnas del MVP. | `ADVEC_*`: **ningún modelo R lo usa** → descarte permanente. `V850_T0`: **ningún modelo lo usa** tal cual (V5 usa `V850_AVE_Tm5`, variable distinta) → se descarta esa columna. `HR_AVE_Tm5`: **es predictor en los 3 modelos R** → NO se descarta conceptualmente; sale del MVP solo porque su fuente reproducible (humedad ERA5, o estación) está pendiente (fase 2). Ver "Verificación contra los scripts R". |
+
+## Cambios de columnas: 52 (original) → 39 (MVP)
+
+**Se quitan 13 columnas:**
+- `GPCC_DI_T0` (decisión 2);
+- `fcast_acc_SMN_T15`, `fcast_acc_TMAX_GE35_T15`, `fcast_SMN_LE15_T15`, `fcast_SMN_GT15_T15`,
+  `fcast_SMN_GE30_T15`, `fcast_SMN_GE60_T15`, `fcast_SMN_GE80_T15`, `c` (decisión 3);
+- `HR_AVE_Tm5`, `V850_T0`, `ADVEC_Tm5`, `ADVEC_Tm5xBLOQUEO_CENTRAL_T0` (decisión 5).
+
+Quedan **39 columnas** (mismo orden que el original para las que se conservan). En `schema.py` las
+quitadas se marcan como `OPTIONAL` / fase 2, no se borran del contrato conceptual.
+
+## Cambios de semántica (decisión 4) — detalle y motivo
+
+| Feature | Original (Excel cliente) | Nuevo (semántica limpia) | Por qué |
+|---|---|---|---|
+| `N_TMAX_GE35_Tm20` | `COUNTIF(TMAX[d−19..d0] > 34)` | `count(TMAX[d−19..d0] ≥ 35)` | El nombre dice `GE35` (≥35). El `>34` funciona solo si TMAX es entero; sobre datos float (CPC/ERA5) infla el conteo (ej. 2024: 19 vs 13 días-evento). Se usa el umbral que el nombre declara. |
+| `PPT_GE30_T15` (target) | Acumulado 15 d futuros ≥30 **acoplado** a la sequía previa (explicaba el 95,6% de coincidencia con `PPT_mm≥30`) | `sum(PPT[d0+1..d0+15]) ≥ 30 → 1/0`, **explícito**; la sequía previa (`PPT_LE5_Tm20`) queda como columna/feature separada | Un target debe ser una etiqueta limpia, no una mezcla de evento + precondición. La definición operativa del IS15d (condicionada a 20 días de sequía) se aplica al **filtrar/evaluar**, no se hornea en el target. |
+| PPT (métrica espacial) | Mezcla punto/área según planilla (difieren: 44,3 mm punto vs 35,0 mm área en la ventana validada) | **Media de área** sobre la región Pico (polígono del KMZ `Random Forest Pico`) | Coherente con la nota de diseño: se entrena con los píxeles de la región Pico (alta correlación espacial) y la predicción regional usa el promedio de área. |
+
+## Cambios que NO son cambios (se confirmó la definición correcta)
+
+Estos puntos eran ambiguos pero se resolvieron a favor de lo que ya hacía el cliente; no cambian
+el resultado, solo se documentan para evitar reinterpretaciones:
+
+- **Mapeo de zonas SST** (dirimido por gradiente térmico latitudinal, shapefile + Excel mandan
+  sobre el PDF): `SST_ANOM_Z1` = polígono **SACZ** (norte), `Z2` = **BRASIL** (centro),
+  `Z3` = **ARGENTINA** (sur).
+- **Umbrales de bloqueo** (manda el PDF del proyecto + el paper Tibaldi-Molteni 1990, **no**
+  el Excel): Δlat = 6,5°; `GHGN=(Z_N−Z_C)/6,5`, `GHGS=(Z_C−Z_S)/6,5`; flag diario =
+  `AND(GHGN>0, GHGS<−10 m/°lat)`; `BLOQUEO_*` = flag en **3 días consecutivos**. Además:
+  **suavizado de 3 días** de la serie de altura antes de detectar y **media móvil de 5 días**
+  en la climatología diaria (1980-2020). La rama de anomalía >50 m alimenta `Z_ANOM_MAX_*` y
+  `AREA_PERC_ANOM_*` por separado (no entra en el AND binario).
+  ⚠️ **Corrección (2026-06-24):** el Excel del cliente usaba `GHGS<−1`, que es **no canónico**
+  (factor 10 respecto del valor estándar). El PDF del proyecto y el paper original coinciden en
+  **−10 m/°lat**; se implementa ese. El `−1` infla la detección de bloqueos.
+- **Ventanas trailing** validadas exactas contra el original: `AAO_AVE_Tm15` (media de N días
+  incluyendo d0). MJO (`fase`, `amplitud`) reproduce 100%.
+
+## Verificación contra los scripts R (recuperados 2026-06-24)
+
+Aparecieron los tres scripts R del cliente y dos correos. Confirman y corrigen lo anterior:
+
+**Sets de predictoras por modelo:**
+- **Base (`Pronoseq_ppt30_t15.R`) y refactor (`_V4_1_1`)**: 30 predictoras = exactamente el bloque
+  que el MVP produce **+ `HR_AVE_Tm5`**. NO usan `V850_T0`, `ADVEC_*`, ni inestabilidad.
+- **V5 (`_V5.R`, el más reciente, 11-may-2026)**: 40 predictoras. Agrega sobre el base:
+  - Interacciones (derivadas, triviales): `SEQ_CALOR = PPT_LE5_Tm20·N_TMAX_GE35_Tm20`,
+    `SEQ_HUMEDAD = PPT_LE5_Tm20·HR_AVE_Tm5`, `CALOR_HUMEDAD = N_TMAX_GE35_Tm20·HR_AVE_Tm5`.
+  - Inestabilidad 850-500 hPa: `T850_T500_AVE_Tm3`, `T850_T500_anom_Tm3`, `N_dias_T850_T500_GE30_Tm5`.
+  - Humedad en altura: `HR500_AVE_Tm3`, `N_HR500_LE35_Tm5`.
+  - Viento: `V850_AVE_Tm5` (media 5 días, **no** `V850_T0`).
+
+**Qué cambia respecto de lo que ya hicimos:**
+- ✅ `ADVEC_*` y `V850_T0`: ningún modelo los usa → descarte correcto y definitivo.
+- ⚠️ `HR_AVE_Tm5`: lo usan los 3 modelos → es **requerida**, no descartable; pendiente solo su
+  fuente reproducible (fase 2).
+- 🆕 Para apuntar al modelo **V5** (dirección activa del cliente) faltan, además de HR:
+  `V850_AVE_Tm5`, la familia de inestabilidad `T850_T500_*` (requiere T@850 y T@500 — el GFS config
+  `500-tmp-rh` ya trae T@500 y RH@500; falta agregar T@850) y `HR500_*` (RH@500 ya disponible 2021+).
+  Las 3 interacciones se derivan tras el join (cuando HR esté disponible).
+
+**Contexto del cliente (correos):** V5 prioriza sensibilidad/HSS sobre especificidad; el objetivo
+de interés es **detectar la transición sequía→húmedo** (eventos raros de alto impacto). Confirma que
+HR/TMAX/PPT salen de imágenes que hay que recortar/derivar (= este pipeline), mientras los índices
+globales (ENSO/AAO/MJO/SST) se descargan directos.
+
+**Roadmap (fase 2):** sumar fuente de HR (ERA5), `V850_AVE_Tm5`, T@850 (nuevo config GFS/ERA5),
+`HR500_*` y las interacciones `SEQ_*` para reproducir el set completo de V5; entonces el dataset
+sirve para reentrenar tanto el modelo base como V5.
+
+## Implicancia principal
+
+El dataset resultante **diverge del `PRONOSEQ_dataset_PICO.csv` original** (menos columnas + target
+y umbrales redefinidos). En consecuencia, **el modelo IS15d debe reentrenarse** sobre el dataset
+nuevo; no se reutilizan los `.joblib` existentes. La salida se nombra `PRONOSEQ_dataset.csv` (sin
+`_PICO`) para no pisar la referencia histórica.
+
+## Pendiente de confirmar con el cliente Vázquez (no bloquea el MVP)
+
+1. Fuente GPCC usada para 1982-2012 y período de acumulación del "SPI-15d" (para reincorporar
+   `GPCC_DI_T0` en fase 2).
+2. Base climatológica del ENSO Niño 1+2 (el archivo público base 1991-2020 da un sesgo de ±0,4
+   respecto del original).
+3. Aceptación explícita de la divergencia por "semántica limpia" (implica reentrenar).
