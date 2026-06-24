@@ -1,0 +1,23 @@
+sst: saca el promedio por mes (1 para todos los a;os, 12 en total, y despues saca el del mes menos el mensaul y con eso tiene la anomalia), a partir del 15 de enero del 1982
+
+Tm3: t - menos 3 dias
+Tm7: enzo es una semana hascia atras
+T0: hoy
+
+Tenemos que tomar el area de zona 1, 2 y 3 que nos pasa en el vector, toma la imagen , le soperpone el vector y de ahi lo que saca es el promedio del area y ese es un punto para un dia X.
+
+Los bloqueos se dividen en 4 zonas, oeste, central, esta, y la del atlantico (ee), aparte se dividen en norte, centro y sur. es una media del valor, para bloqueos tengo que mirar 3 dias, si tengo 3 dias consecutivos con bloqueo ahi defino bloqueo, es un 0 o 1 para nosotros. 
+Norte - centro primer indicador, centro - sur el otro indicador, me saco para hoy, para ayer y ante ayer, si tengo los 3 en 1, ahi es bloqueo 1 para hoy
+Tenemos que usar gfs, z500 hgt que lo baja (gfs.20240115.t00z.500-hgt.anl.grib2), lo mismo que el otro me saco el area de cada uno de los cuadrados, promedio el area, y despues con eso calculo los bloqueos.
+
+Tambien encesitamos a partir del bloqueo calcular una anomalia, Aca necesitamos tener 365 valores, uno por dia, para calcular la anomalia. Para cada dia tenemos que calcular la diferencia de ese dia vs el promedio historico.
+Para un dia en particular, tenemos que comparrar todos los pixeles contra el valor medio historico y si tiene mas de 50 de variacion tenes una anomalia, podes calcular si tiene (0 o 1) o tambien el valor. Despues lo que hacemos es contar las anomalias por zona, tenemos la cantidad de pixeles por zonas ese es nuestro feature. Despues sacamos tambien el promedio de los anomalos, para cada una de las zoas, las 9 del cuardrado.
+Ahi con eso despues nos va a quedar 9 features con la cantidad de annomalias pro acada una de las regiones marcas.
+
+
+
+La anomalia de mar es diaria, 
+PPT LE5 Tm20, precpitiacion aculudad menor a 5, en los ultimos 20 dias, es 1 y 0, cumple o no cumple. miramos 20 dias para tras
+
+Para entrenar entonces tenemos que usar todos los datos de Pico para los pixeles (porque hay correlacion alta en la zona marcada), despues para predecir vamos a tener la de cada uno, para las regionales va a tomar el promedio.
+
