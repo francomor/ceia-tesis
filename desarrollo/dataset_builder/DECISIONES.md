@@ -93,6 +93,62 @@ globales (ENSO/AAO/MJO/SST) se descargan directos.
 `HR500_*` y las interacciones `SEQ_*` para reproducir el set completo de V5; entonces el dataset
 sirve para reentrenar tanto el modelo base como V5.
 
+## Fase 2 de BLOQUEOS (1980-2020): cubierta con ERA5 z500 (2026-06-25)
+
+La decisión 1 difería los bloqueos al tramo 2021+ porque GFS-S3 (fuente de z500) arranca en 2021.
+Ese hueco ya tiene fuente reproducible: el descargador **`era5-download`** baja la altura
+geopotencial a 500 hPa de ERA5 (1980-2020, mensual, GRIB; ver `era5_downloader/`). Con él, los
+bloqueos Tibaldi-Molteni se calculan para los ~40 años completos. Pasos de integración en el
+`dataset_builder`:
+
+- **Reader `_read_era5_z500`** (nuevo): abre el GRIB de ERA5 con `cfgrib`. El campo viene como
+  geopotencial `z` (m²/s²); se convierte a altura geopotencial en metros dividiendo por
+  `GRAVITY` (9,80665) — la misma magnitud que entrega GFS (`HGT`), de modo que ambas fuentes
+  quedan homogéneas en metros antes de cualquier cálculo.
+- **Concatenación GFS + ERA5 en `_open_z500_cube`**: el cubo de z500 se arma uniendo ERA5
+  (1980-2020) y GFS (2021+) sobre el eje temporal. ERA5 (área Sudamérica, 0.25°) y GFS 0.25°
+  comparten resolución; alinear la grilla/recorte antes del `concat`.
+- **Regenerar el cache `z500_clim_doy.nc`**: la climatología diaria de z500 (media móvil de 5 días,
+  1980-2020) está cacheada y se calculó con la cobertura previa. Con ERA5 cubriendo todo el período
+  base hay que **recalcularla y reescribir el cache**; las anomalías y los `Z_ANOM_MAX_*` /
+  `AREA_PERC_ANOM_*` dependen de ella.
+- **Verificación del empalme 2020/2021** (ERA5 → GFS): comparar la **media de área del Z500** de
+  diciembre-2020 (ERA5) contra enero-2021 (GFS) y la **tasa de bloqueos** a ambos lados del corte.
+  No se espera continuidad exacta (son modelos distintos), pero el escalón de modelo queda mitigado
+  porque (a) el índice usa **gradientes meridionales** (`GHGN`/`GHGS`), no el valor absoluto, y
+  (b) los `Z_ANOM_*` trabajan sobre **anomalías** respecto de la climatología recalculada. Si la
+  tasa de bloqueos difiere de forma marcada en el corte, revisar la alineación de grilla y el cache.
+
+El resto del roadmap V5 (`T850_T500`, `HR500`, `V850_AVE_Tm5`, `HR`) sigue pendiente: requiere
+variables ERA5 adicionales (T/RH/V850) que aún no tienen descargador.
+
+## Precipitación: GIS líquido + relleno ERA5-Land pre-IMERG (2026-06-25)
+
+`PPT_mm` se arma con `sources.read_ppt_pico`, que empalma dos fuentes en la frontera
+**2000-06-01**:
+
+- **GPM IMERG GeoTIFF GIS** (≥ 2000-06): `gpm-download` baja el producto GIS diario y
+  extrae el raster de lluvia **líquida** `.liquid.tif` directo, que es lo que pide el
+  cliente. El cliente confirmó que el GIS de jsimpson anda bien y trae datos **hasta hoy**
+  vía `nrt-late` (`https://jsimpsonhttps.pps.eosdis.nasa.gov/imerg/gis/{YYYY}/{MM}/`), así que
+  se descartó la migración a HDF5 (que derivaba el líquido como `precipitation × PLP/100`).
+  El raster crudo es uint16 en décimas de mm (sentinel `GPM_FILL=29999`, escala
+  `GPM_SCALE=10`). La métrica espacial es **media de área** (decisión 4), ponderada por
+  `cos φ` sobre la caja Pico. En el centro de Argentina líquido ≈ total.
+- **ERA5-Land** (1982 → 2000-06): IMERG arranca recién en 2000-06, así que el tramo previo
+  se rellena con `era5land-download` (`total_precipitation`, 0.1°, vía CDS). Total diario en
+  mm (m × 1000), con el corrimiento de un día por la acumulación 00 UTC (ver `era5land_downloader`).
+  Para arrancar alcanza con el último mes o dos de GPM; el cliente provee los datos antiguos
+  para indicadores y valores medios.
+
+**Empalme y caveats.** Las dos fuentes tienen origen distinto (satélite+gauge vs reanálisis),
+así que hay una **discontinuidad de sesgo** en 2000-06. No hay solape directo, por lo que la
+corrección de sesgo correcta (mapeo de cuantiles del acumulado 15-d, entrenado en un período
+posterior común) queda **pendiente** como paso posterior; por ahora se concatena crudo. La
+**procedencia es derivable de la fecha** (`< 2000-06-01` → ERA5-Land), así que **no se agrega
+una columna de origen**: meter un flag string rompería el contrato de 52→39 columnas y el
+entrenamiento por exclusión de los notebooks. Anotado para validar contra estaciones INTA.
+
 ## Aclaraciones de la auditoría de correctitud (2026-06-24)
 
 Una auditoría (12 features, código vs Excel/PDF/R) confirmó la sustancia metodológica. Notas que

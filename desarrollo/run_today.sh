@@ -7,6 +7,10 @@
 # - Índices climáticos (MJO/ENSO/AAO/AO/NAO/PNA): son series completas en un único
 #   archivo; se refrescan enteros con --force.
 #
+# NOTA: era5-download NO va en este batch. Es backfill histórico de período fijo
+#   (1980-2020), una corrida única (no diaria); se ejecuta a mano por separado:
+#     uv run era5-download --start-year 1980 --end-year 2020
+#
 # Uso:  ./run_today.sh         (últimos 7 días)
 #       DIAS=14 ./run_today.sh  (otros N días)
 set -euo pipefail

@@ -20,7 +20,8 @@ para el centro de Argentina.
 
 > **Serie de 40 años:** S3 (pronósticos operativos) llega a 2021, no a 40 años. Para
 > una serie homogénea larga la fuente es **ERA5 / reanálisis** (Copernicus CDS API),
-> no GFS. Queda como fuente complementaria / trabajo futuro.
+> no GFS. El z500 histórico (1980-2020) ya tiene su descargador: `era5-download`
+> (ver abajo); el resto de las variables ERA5 queda como trabajo futuro (fase 2).
 
 ## Instalación
 
@@ -107,9 +108,15 @@ en forecast) para extender el CLI con nuevas configuraciones cuando haga falta.
 # gpm-download
 
 Descarga de **precipitación diaria** del producto **GPM IMERG** (NASA) en formato
-**GeoTIFF**, desde los servidores PPS. La precipitación observada es la **variable
-objetivo** del índice IS15d (probabilidad de ≥30 mm acumulados en 15 días); GFS aporta
-predictores, IMERG aporta la lluvia de referencia.
+**GeoTIFF GIS**, desde los servidores PPS. Se extrae el raster de lluvia **líquida**
+(`.liquid.tif`), que es lo que pide el cliente. La precipitación observada es la
+**variable objetivo** del índice IS15d (probabilidad de ≥30 mm acumulados en 15 días);
+GFS aporta predictores, IMERG aporta la lluvia de referencia.
+
+> **GeoTIFF GIS, no HDF5.** El GIS diario entrega el raster líquido directo y trae datos
+> **hasta hoy** vía `nrt-late` (`/imerg/gis/{Y}/{M}/`). Se descartó migrar a HDF5 (que
+> derivaba el líquido como `precipitation × PLP/100`): el cliente confirmó que el GIS de
+> jsimpson anda bien y necesita la lluvia líquida directa.
 
 ## Fuentes (híbrido Final + NRT)
 
@@ -119,7 +126,7 @@ dos servidores:
 | fuente | servidor | cobertura | calidad |
 |---|---|---|---|
 | `final` | `arthurhouhttps` | ~1998 → hoy − ~3.5 meses | IMERG Final, calibrado con pluviómetros (recomendado para histórico) |
-| `nrt-late` | `jsimpsonhttps` | últimos meses | IMERG Late near real-time (complemento reciente) |
+| `nrt-late` | `jsimpsonhttps` | últimos meses (hasta hoy) | IMERG Late near real-time (complemento reciente) |
 | `nrt-early` | `jsimpsonhttps` | — | Early no publica producto diario calendario |
 
 `--source auto` (default) elige **Final** para fechas que ya cubre y **NRT Late** para el
@@ -134,6 +141,13 @@ tramo reciente que Final aún no procesó.
 > 3. Red del **INTA** o acceso por **FTPS**.
 >
 > `nrt-late` (jsimpson) suele responder directo sin VPN.
+
+> **`auto` cae solo a NRT Late.** `--source auto` prefiere **Final** para las fechas que
+> cubre (≤ hoy−120 días), pero desde Argentina ese listado suele dar `404 (listado)`. En
+> ese caso la unidad **reintenta sola `nrt-late`** (jsimpson, que retiene varios meses) y
+> guarda `imerg.nrt-late.{fecha}.liquid.tif`. No hace falta forzar la fuente a mano. Es
+> near-real-time (sin calibrar con pluviómetros): sirve para arrancar; el Final calibrado
+> se reemplaza después con VPN US (`--source final`) o lo provee el cliente.
 
 ## Credenciales
 
@@ -172,18 +186,18 @@ uv run gpm-download --days 3 --proxy-file proxies.txt -v
 
 ## Archivos de salida
 
-Un `.zip` por fecha/fuente:
+Un `.liquid.tif` por fecha/fuente (solo el raster de lluvia líquida; se descarta el resto
+del bundle `.zip`):
 
 ```
-data/gpm/imerg.nrt-late.20260613.zip
-data/gpm/imerg.final.20250101.zip
+data/gpm/imerg.final.20250101.liquid.tif
+data/gpm/imerg.nrt-late.20260613.liquid.tif
 ```
 
-Cada `.zip` (≈9 MB) trae los GeoTIFFs de acumulación (`.tif` total/líquida/hielo +
-`liquidPercent`, `numValidHalfHour`, `numPrecipHalfHour`) y sus worldfiles `.tfw`. El
-raster de precipitación total es el `....V07?.tif` (sin sufijo de variable). Grilla
-global 3600×1800, 0.1°, EPSG:4326. **Valores escalados ×10 → dividir por 10 para mm**
-(relleno = 29999). Descargas **reanudables** (se saltan los `.zip` ya existentes).
+GeoTIFF EPSG:4326, grilla global 3600×1800, 0.1°. **Valores escalados ×10 → dividir por
+10 para mm** (relleno = 29999). El `dataset_builder` lo lee con `rioxarray`, enmascara el
+relleno y promedia (media de área `cos φ`) sobre la caja Pico. Descargas **reanudables**
+(se saltan los `.liquid.tif` ya existentes).
 
 ---
 
@@ -309,6 +323,112 @@ data/tmax/tmax.2026.nc
 > **Relación con la config GFS `sfc-rh-tmax`:** este descargador trae el TMAX **observado**
 > de CPC (la fuente correcta del cliente). El TMAX de GFS (`sfc-rh-tmax`) es un máximo de
 > **pronóstico** y se mantiene como predictor; no se elimina.
+
+---
+
+# era5-download
+
+Descarga **altura geopotencial a 500 hPa (z500)** del reanálisis **ERA5** (Copernicus
+CDS), en formato **GRIB**, paso horario `00:00` UTC, área Sudamérica
+(`[-15, -80, -45, -30]`, nativo 0.25°). Es el backfill histórico que completa el z500
+que GFS solo cubre desde 2021: el período por defecto es **1980-2020**.
+
+A diferencia de los demás descargadores, no usa la infraestructura de red compartida: el
+CDS administra una **cola del lado servidor** y la librería `cdsapi` es bloqueante. La
+unidad de descarga es el **mes** (un request por mes); pedir día por día satura la cola.
+
+## Credenciales
+
+1. Crear una cuenta gratuita en el [Copernicus CDS](https://cds.climate.copernicus.eu/).
+2. **Aceptar los términos de uso** del dataset `reanalysis-era5-pressure-levels` en la
+   web (paso obligatorio y aparte del registro).
+3. Dejar el token en `~/.cdsapirc` (no se versiona):
+
+   ```
+   url: https://cds.climate.copernicus.eu/api
+   key: <token>
+   ```
+
+   Alternativa: variables de entorno `CDSAPI_URL` y `CDSAPI_KEY`.
+
+## Uso
+
+```bash
+uv run era5-download --start-year 1980 --end-year 2020   # backfill histórico completo
+uv run era5-download --year 1995                          # un año suelto
+uv run era5-download --year 1995 --month 1 --month 2      # meses puntuales
+uv run era5-download --start-year 2000 --end-year 2005 --force   # refrescar
+```
+
+### Opciones
+
+| Opción | Descripción | Default |
+|---|---|---|
+| `--year`, `-y` | Año `YYYY` (repetible) | — |
+| `--start-year` / `--end-year` | Rango de años (backfill histórico) | — |
+| `--month`, `-m` | Mes `1..12` (repetible) | `1..12` |
+| `--force`, `-f` | Re-descargar aunque el archivo ya exista | off |
+| `--concurrency` | Descargas concurrentes (la cola del CDS las serializa igual) | `2` |
+| `--out` | Directorio de salida | `data/era5` |
+| `--verbose`, `-v` | Log detallado por unidad | off |
+
+Hay que pasar `--year` **o** `--start-year/--end-year` (no ambos).
+
+## Archivos de salida
+
+Un GRIB por mes. Descargas **reanudables** (se saltan los meses ya existentes; `--force`
+los refresca).
+
+```
+data/era5/era5.199503.z500.grib2
+```
+
+> **No entra en `run_today.sh`:** es un backfill de período fijo (1980-2020), una corrida
+> única (potencialmente larga por la cola del CDS), no una descarga diaria.
+
+---
+
+# era5land-download
+
+Descarga **precipitación diaria** del reanálisis **ERA5-Land** (Copernicus CDS), variable
+`total_precipitation` (dataset `reanalysis-era5-land`, 0,1°), en **NetCDF**, un archivo por
+mes. Rellena el tramo **1982 → 2000-06** previo a GPM IMERG (que arranca 2000-06): el
+`dataset_builder` empalma ERA5-Land (antes de 2000-06) con IMERG (desde 2000-06) en una sola
+serie de lluvia. Misma mecánica que `era5-download` (cola del CDS, unidad = mes, `cdsapi`).
+
+> **Dataset horario, no "daily statistics".** El derivado `derived-era5-land-daily-statistics`
+> **omite** las variables acumuladas (precipitación). Se usa `reanalysis-era5-land` y se pide
+> **solo el paso 00:00 UTC**: la precipitación de ERA5-Land se acumula desde 00 UTC y se
+> reinicia cada día, así que el valor en `D 00:00` es el total del día `D-1` (el lector del
+> `dataset_builder` corre la serie un día hacia atrás). Unidades **metros → ×1000 = mm**.
+
+## Credenciales
+
+Idénticas a `era5-download` (cuenta CDS + aceptar términos del dataset `reanalysis-era5-land`
++ token en `~/.cdsapirc`).
+
+## Uso
+
+```bash
+uv run era5land-download --start-year 1982 --end-year 2000   # backfill pre-IMERG completo
+uv run era5land-download --year 1995                          # un año suelto
+uv run era5land-download --year 1995 --month 1 --month 2      # meses puntuales
+```
+
+### Opciones
+
+Iguales a `era5-download` (`--year`, `--start-year/--end-year`, `--month`, `--force`,
+`--concurrency`, `--out` [default `data/era5land`], `--verbose`).
+
+## Archivos de salida
+
+Un NetCDF por mes. Descargas **reanudables**.
+
+```
+data/era5land/era5land.199503.ppt.nc
+```
+
+> **No entra en `run_today.sh`:** backfill de período fijo (1982-2000), corrida única.
 
 ---
 

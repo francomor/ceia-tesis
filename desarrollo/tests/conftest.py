@@ -58,6 +58,30 @@ class FakeSession:
         return item
 
 
+class FakeCdsClient:
+    """``cdsapi.Client`` falso y programable para el descargador ERA5.
+
+    A diferencia del resto, ERA5 no usa ``shared.fetch``: llama
+    ``client.retrieve(dataset, request, target)`` (3 args posicionales) dentro de un
+    ``asyncio.to_thread``. ``retrieve`` es **síncrono** y escribe el archivo él mismo.
+    Este fake registra cada llamada en ``self.calls`` (lista de dicts con
+    ``dataset``/``request``/``target``) y, según ``error``, o bien escribe
+    ``content`` en ``target`` (caso ok) o lanza una excepción (caso error).
+    """
+
+    def __init__(self, content: bytes = b"GRIB-DATA", error: Exception | None = None):
+        self.content = content
+        self.error = error
+        self.calls: list[dict] = []
+
+    def retrieve(self, dataset, request, target):
+        self.calls.append({"dataset": dataset, "request": request, "target": target})
+        if self.error is not None:
+            raise self.error
+        with open(target, "wb") as fh:
+            fh.write(self.content)
+
+
 @pytest.fixture(autouse=True)
 def _no_backoff(monkeypatch):
     """Anula el sleep de backoff de ``shared.net.fetch`` para no esperar en los tests."""

@@ -4,9 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Subproyecto `desarrollo/` del repo CEIA-tesis (PRONOSEQ). Contiene CLIs de
 descarga de datos:
+- `era5-download` — ERA5 z500 (altura geopotencial a 500 hPa, 00 UTC, GRIB) desde el
+  Copernicus CDS; backfill histórico 1980-2020 que completa el z500 que GFS solo cubre
+  desde 2021.
+- `era5land-download` — precipitación diaria ERA5-Land (`total_precipitation`, NetCDF)
+  desde el Copernicus CDS; relleno 1982 → 2000-06 previo a IMERG.
 - `gfs-download` — GFS 0.25° desde AWS S3 (predictores).
-- `gpm-download` — precipitación diaria GPM IMERG GeoTIFF desde NASA PPS (variable
-  objetivo del IS15d).
+- `gpm-download` — precipitación diaria GPM IMERG GeoTIFF GIS desde NASA PPS; extrae el
+  raster de lluvia **líquida** `.liquid.tif` (variable objetivo del IS15d).
 - `index-download` — series completas de índices climáticos teleconectivos en un solo
   archivo de texto: MJO (BoM), ENSO anomalías SST semanal (CPC) y AAO diario (CPC).
 - `sst-download` — SST diaria NOAA OISST v2.1 (NetCDF) desde NCEI.
@@ -38,19 +43,23 @@ uv run sst-download --days 5                   # SST OISST diaria, últimos 5 d�
 uv run tmax-download                            # CPC tmax, año en curso
 uv run tmax-download --force                    # refrescar el año en curso
 uv run tmax-download --start-year 1982 --end-year 2023   # backfill histórico
+uv run era5-download --start-year 1980 --end-year 2020   # backfill z500, corrida única larga
+uv run era5land-download --start-year 1982 --end-year 2000  # backfill PPT pre-IMERG
 
-./run_today.sh                                 # batch: los 5 CLIs, últimos 7 días
+./run_today.sh                                 # batch: los 5 CLIs diarios, últimos 7 días
 DIAS=14 ./run_today.sh                          # batch, otros N días
 ```
 
-`run_today.sh` corre los cinco descargadores: GFS/GPM/SST por fecha (`--days $DIAS`,
-default 7), `index-download --source all --force` y `tmax-download --force` (series por
-archivo, se reescriben enteras). Pensado para una corrida diaria/periódica; los días sin
-publicar aún se marcan "no disponible" y la corrida sigue.
+`run_today.sh` corre los cinco descargadores diarios: GFS/GPM/SST por fecha
+(`--days $DIAS`, default 7), `index-download --source all --force` y `tmax-download
+--force` (series por archivo, se reescriben enteras). Pensado para una corrida
+diaria/periódica; los días sin publicar aún se marcan "no disponible" y la corrida sigue.
+`era5-download` y `era5land-download` **no** entran en el batch: son backfill histórico
+de período fijo (z500 1980-2020; PPT pre-IMERG 1982-2000), corridas únicas, no diarias.
 
 ### Suite de tests (pytest, sin red)
 
-`tests/` cubre la lógica pura y los flujos `download_unit` de los cinco descargadores
+`tests/` cubre la lógica pura y los flujos `download_unit` de los descargadores
 **sin tocar la red**. Toda salida a red pasa por `shared.fetch(session, url, ...)` →
 `session.get(...)`; los tests fakean ese único punto con `FakeSession`/`FakeResponse`
 (`tests/conftest.py`), así se ejercita también el retry/proxy/Range real de `fetch`. El
@@ -80,6 +89,11 @@ cmp data/gfs.YYYYMMDD.t00z.500-hgt.anl.grib2 n.grib2   # debe dar idénticos
 permitted"). Aparte: `arthurhouhttps` (IMERG Final) puede no resolver/conectar desde
 redes argentinas (timeout en port 443) — limitación de acceso geográfico, no del código;
 ver `gpm-downloader` abajo.
+
+Para ERA5 / ERA5-Land: `cds.climate.copernicus.eu` sí está whitelisted, pero la descarga
+real igual necesita `dangerouslyDisableSandbox: true` (la `cdsapi` requiere credenciales)
+y además el sandbox de lectura bloquea `~/.cdsapirc`, donde vive el token. Una corrida real
+de `era5-download` / `era5land-download` no puede ejecutarse dentro del sandbox.
 
 ## Arquitectura
 
@@ -131,6 +145,68 @@ fijos y se saltan si existen. `cli._resolve_years` resuelve `--year` (repetible)
 Salida: `data/tmax/`. Fuente confirmada por el cliente: este es el TMAX **observado**;
 el TMAX de GFS (`sfc-rh-tmax`) es de pronóstico y se mantiene como predictor.
 
+### `era5_downloader/` (CLI `era5-download`)
+
+ERA5 z500 (**altura geopotencial a 500 hPa**, paso horario `00:00` UTC, formato GRIB)
+desde el Copernicus Climate Data Store (CDS). Dataset
+`reanalysis-era5-pressure-levels`, área Sudamérica `[-15, -80, -45, -30]` (N, W, S, E),
+nativo 0.25°. **Unidad = mes** (un request por mes; se baja un GRIB por mes). Período de
+backfill histórico **1980-2020** (GFS toma el z500 desde 2021 en adelante). Salida:
+`data/era5/era5.{YYYY}{MM}.z500.grib2`. Tres módulos (`config.py`, `era5.py`, `cli.py`)
+con la misma convención de idioma y estados.
+
+Decisiones no obvias:
+
+1. **Cliente = `cdsapi`, no `shared.fetch`.** El CDS maneja una **cola del lado
+   servidor**; `client.retrieve(dataset, request, target)` es **bloqueante** (espera la
+   cola y escribe a `target`) y no soporta byte-range. Por eso no se usa la infra de
+   `shared.net`: la llamada se envuelve en `asyncio.to_thread` y la escritura es atómica
+   vía un temporal `.part` que se renombra al terminar.
+
+2. **GRIB, no NetCDF.** En el CDS el NetCDF4 figura como **experimental** para este
+   producto, así que se baja en GRIB (`data_format="grib"`,
+   `download_format="unarchived"`). La lectura aguas abajo usa `cfgrib`; el campo viene
+   como geopotencial `z` (m²/s²) y se convierte a altura geopotencial en metros
+   dividiendo por `GRAVITY` (9,80665).
+
+3. **Unidad mensual, no diaria.** Pedir día por día satura la cola del CDS. Un request
+   por mes (con los 31 días en `day`; el CDS ignora los inexistentes) es el balance entre
+   tamaño de archivo y presión sobre la cola.
+
+4. **No se incluye `grid`** en el request: ERA5 pressure-levels ya es nativo 0.25°.
+
+**Prerrequisito — credenciales CDS:** cuenta gratuita en el CDS, **aceptar los términos
+de uso del dataset** en la web (paso obligatorio y aparte del registro) y dejar el token
+en `~/.cdsapirc` con el formato:
+
+```
+url: https://cds.climate.copernicus.eu/api
+key: <token>
+```
+
+El token **no se versiona**. Alternativamente, las variables de entorno `CDSAPI_URL` y
+`CDSAPI_KEY`. `era5.check_credentials()` valida esto antes de bajar y, si falta, devuelve
+un mensaje accionable.
+
+### `era5land_downloader/` (CLI `era5land-download`)
+
+Precipitación diaria de **ERA5-Land** (`total_precipitation`, dataset
+`reanalysis-era5-land`, 0.1°) desde el CDS, **un NetCDF por mes**, para el tramo
+**1982 → 2000-06** previo a IMERG (GPM arranca 2000-06). Espejo de `era5_downloader`
+(`config.py`, `era5land.py`, `cli.py`; cliente `cdsapi` en `asyncio.to_thread`, escritura
+atómica `.part`, misma validación de credenciales). Salida:
+`data/era5land/era5land.{YYYYMM}.ppt.nc`.
+
+Decisiones no obvias:
+
+1. **Dataset horario, no "daily statistics".** El derivado `derived-era5-land-daily-statistics`
+   **omite** las variables acumuladas (precipitación). Se usa `reanalysis-era5-land` y se
+   pide **solo el paso 00:00 UTC** de cada día.
+2. **Total diario = (D+1) 00:00.** La precipitación de ERA5-Land se acumula desde 00 UTC y
+   se reinicia cada día, así que el valor en `D 00:00` es el acumulado del día `D-1`. El
+   lector del dataset_builder corre la serie un día hacia atrás. Unidades **metros → ×1000 = mm**.
+3. **No entra en el batch** (`run_today.sh`): backfill de período fijo, corrida única.
+
 ### `gfs_downloader/`
 
 Tres módulos en `gfs_downloader/`:
@@ -171,7 +247,10 @@ de `VARIABLES`; respetar `source="forecast"` para campos de `FORECAST_ONLY`.
 ### Límite (GFS)
 
 S3 = pronósticos operativos desde 2021. Para serie homogénea de ~40 años la fuente es
-**ERA5 / reanálisis** (CDS API), no GFS — pendiente como fuente complementaria.
+**ERA5 / reanálisis** (CDS API), no GFS. El **z500 histórico ya está cubierto** por
+`era5-download` (backfill 1980-2020, ver `era5_downloader/`); las demás variables ERA5
+para el modelo V5 (T@850/T@500, RH@500, viento V850) siguen pendientes para una fase 2
+posterior.
 
 ## `notebooks/` (investigación de modelos IS15d)
 
@@ -227,7 +306,9 @@ Decisiones no obvias (validadas empíricamente contra los servidores, 2026-06):
    empaqueta varios `.tif` (total/líquida/hielo + worldfiles). El descargador **extrae y
    guarda solo el `.liquid.tif`** (precipitación líquida acumulada; `extract_liquid` matchea
    `\.liquid\.tif$`, evitando `.liquidPercent.tif`) y descarta el resto del bundle, incluido
-   el `.zip`. **Valores ×10 → ÷10 = mm** (relleno 29999).
+   el `.zip`. **Valores ×10 → ÷10 = mm** (relleno 29999). El cliente necesita la lluvia
+   **líquida** directa; confirmó que el GIS de jsimpson anda bien y trae datos **hasta hoy**
+   vía `nrt-late`, así que se descartó la migración a HDF5.
 
 2. **Híbrido Final + NRT, una sola auth.** Email registrado en PPS = usuario **y**
    contraseña (HTTP Basic, sin token Earthdata). `AsyncSession(auth=(email, email))`.
@@ -236,7 +317,12 @@ Decisiones no obvias (validadas empíricamente contra los servidores, 2026-06):
    - `nrt-late` (jsimpsonhttps, `/imerg/gis/{Y}/{M}/`): IMERG Late near real-time → llena
      el tramo reciente que Final aún no procesó.
    - `--source auto` (default) elige Final si `FINAL_MIN ≤ fecha ≤ hoy−FINAL_LAG_DAYS`,
-     si no `nrt-late` (`resolve_source`).
+     si no `nrt-late` (`resolve_source`). Cuando el primario es Final, la `Unit` lleva
+     `fallbacks=("nrt-late",)`: si Final da unavailable (p. ej. el `404 (listado)` de
+     arthurhou desde AR), `download_unit` **reintenta solo `nrt-late`** y guarda
+     `imerg.nrt-late.{fecha}.liquid.tif` (verificado 2026-06). El resume chequea todos los
+     candidatos, así que un Final ya cubierto por el fallback no se re-descarga. Con VPN US
+     Final responde y se usa el primario → near-real-time se reemplaza luego por el calibrado.
    - GES DISC descartado: requiere token Earthdata (`.netrc`/OAuth), más complejo.
 
 3. **No hardcodear nombres: crawl + regex.** El nombre exacto varía por versión y servidor.
