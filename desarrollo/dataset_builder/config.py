@@ -68,8 +68,11 @@ HR_WINDOW = 5          # HR_AVE_Tm5
 AAO_WINDOW = 15        # AAO_AVE_Tm15
 TMAX_WINDOW = 20       # N_TMAX_GE35_Tm20
 PPT_DRY_WINDOW = 20    # PPT_LE5_Tm20
-TMAX_RUN = 5           # TMAX_5d_GE35_* : run length of hot days
-ENSO_LAG = 7           # ENSO1_2_ANOM_Tm7
+TMAX_RUN = 5           # TMAX_5d_GE35_* : >= 5 días calientes (TMAX>=35) en la ventana
+                       # futura de 15 días (conteo, def. del cliente; no racha consecutiva)
+ENSO_LAG = 6           # ENSO1_2_ANOM_Tm7 (lag real del cliente = 6 días; "Tm7" es un
+                       # misnomer suyo. Con lag 6 + base climatológica del cliente la
+                       # columna reproduce PICO.csv al 100%; con lag 7 baja a 87,7%.)
 
 # --- Thresholds (clean semantics; see DECISIONES.md) ---
 TMAX_HOT_C = 35.0      # >= 35 C (clean, not the Excel ">34")
@@ -78,12 +81,19 @@ PPT_TARGET_MM = 30.0   # IS15d target threshold
 PPT_BINS_MM = {"LE15": 15.0, "GE30": 30.0, "GE60": 60.0, "GE80": 80.0}
 
 # --- Blocking (Tibaldi-Molteni adapted to SH) ---
-# Thresholds follow the project PDF (1_PRONOSEQ_Proyecto final V2.0) and the original
-# Tibaldi & Molteni (1990) paper, NOT the client's Excel: the Excel used gCS < -1, but
-# both the spec and the canonical paper use -10 m/deg lat (the -1 is non-canonical).
+# Threshold GHGS < -1 m/deg lat: the client's regional calibration (Excel
+# "Bloqueo subtropical daily_calculo.xlsx", celda BLx =IF(AND((Z_N-Z_C)/6.5>0,
+# (Z_C-Z_S)/6.5<-1),1,0)), which reproduces PRONOSEQ_dataset_PICO.csv (WEST/CENTRAL/
+# EAST/EE = 16/11/35/24 vs 15/11/35/22). It is NOT a non-canonical "factor 10" error:
+# in the SH subtropics (20-40S, dlat 6.5) the geopotential height drops poleward, so
+# GHGS=(Z_C-Z_S)/6.5 is climatologically POSITIVE (mean ~+13, min -12/-16, p1 ~-1.5/-3
+# m/deg lat). The TM (1990) -10 is for the HN high-latitude GHGN gradient (span 20 deg,
+# bands 40/60/80N) and is unreachable here -> it degenerates every BLOQUEO_* to 0. The
+# project PDF gives Gth=0 (GHGS<0, ~2x the PICO rate); -1 is preferred for fidelity to
+# the historical dataset the 3 R models train on.
 TIBALDI_DLAT = 6.5      # deg latitude between N/C/S band centres (phi0-phiS = phiN-phi0)
 TIBALDI_GNC_MIN = 0.0   # GHGN = (Z_N - Z_C)/dlat must be > this  (gradient reversal)
-TIBALDI_GCS_MAX = -10.0 # GHGS = (Z_C - Z_S)/dlat must be < this  (m/deg lat; canonical TM)
+TIBALDI_GCS_MAX = -1.0  # GHGS = (Z_C - Z_S)/dlat must be < this  (m/deg lat; client Excel)
 BLOCK_SMOOTH_DAYS = 3   # 3-day moving average of the Z series BEFORE detection (PDF)
 BLOCK_PERSIST = 3       # consecutive days with the daily flag -> BLOQUEO_*
 CLIM_SMOOTH_DAYS = 5    # 5-day moving average of the daily climatology (PDF, avoid jumps)
@@ -99,6 +109,10 @@ GPM_SCALE = 10.0       # raw / 10 = mm
 
 # --- Climatology reference period (explicit, not auto-shifting) ---
 CLIM_REF = (1991, 2020)
+# SST usa climatología mensual sobre TODA la serie disponible (criterio del cliente en
+# "SST AS daily.xlsx"), NO la ventana 1991-2020. Forzar 1991-2020 introduce un sesgo no
+# documentado (MAE 0,34 °C en Z3). None = todos los años.
+SST_CLIM_REF: tuple[int, int] | None = None
 
 # --- Coverage limits ---
 GFS_MIN_YEAR = 2021    # GFS-S3 historical limit; blocking/V850 start here in the MVP

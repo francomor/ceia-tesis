@@ -49,15 +49,22 @@ el resultado, solo se documentan para evitar reinterpretaciones:
 - **Mapeo de zonas SST** (dirimido por gradiente térmico latitudinal, shapefile + Excel mandan
   sobre el PDF): `SST_ANOM_Z1` = polígono **SACZ** (norte), `Z2` = **BRASIL** (centro),
   `Z3` = **ARGENTINA** (sur).
-- **Umbrales de bloqueo** (manda el PDF del proyecto + el paper Tibaldi-Molteni 1990, **no**
-  el Excel): Δlat = 6,5°; `GHGN=(Z_N−Z_C)/6,5`, `GHGS=(Z_C−Z_S)/6,5`; flag diario =
-  `AND(GHGN>0, GHGS<−10 m/°lat)`; `BLOQUEO_*` = flag en **3 días consecutivos**. Además:
-  **suavizado de 3 días** de la serie de altura antes de detectar y **media móvil de 5 días**
-  en la climatología diaria (1980-2020). La rama de anomalía >50 m alimenta `Z_ANOM_MAX_*` y
-  `AREA_PERC_ANOM_*` por separado (no entra en el AND binario).
-  ⚠️ **Corrección (2026-06-24):** el Excel del cliente usaba `GHGS<−1`, que es **no canónico**
-  (factor 10 respecto del valor estándar). El PDF del proyecto y el paper original coinciden en
-  **−10 m/°lat**; se implementa ese. El `−1` infla la detección de bloqueos.
+- **Umbrales de bloqueo**: Δlat = 6,5°; `GHGN=(Z_N−Z_C)/6,5`, `GHGS=(Z_C−Z_S)/6,5`; flag
+  diario = `AND(GHGN>0, GHGS<−1 m/°lat)`; `BLOQUEO_*` = flag en **3 días consecutivos**.
+  Además: **suavizado de 3 días** de la serie de altura antes de detectar y **media móvil de
+  5 días** en la climatología diaria (1980-2020). La rama de anomalía >50 m alimenta
+  `Z_ANOM_MAX_*` y `AREA_PERC_ANOM_*` por separado (no entra en el AND binario).
+  ⚠️ **Corrección (2026-06-25): manda el Excel del cliente (`GHGS<−1`), no `−10`.** Una
+  versión previa cambió el umbral a `−10 m/°lat` creyendo que el `−1` era "no canónico
+  (factor 10)" y que el PDF y el paper Tibaldi-Molteni coincidían en `−10`. **Ambas premisas
+  eran falsas:** (1) el PDF del proyecto fija `Gth = 0 m/°lat`, no `−10`; (2) el `−10` del
+  paper TM (1990) aplica al gradiente de **alta latitud del HN** (span 20°, bandas 40/60/80N),
+  no a un gradiente subtropical de span 6,5°. En el subtrópico del HS la altura cae hacia el
+  polo, así que `GHGS` es climatológicamente **positivo** (media ~+13, mín −12/−16, p1 ~−1,5/−3
+  m/°lat); exigir `<−10` **degenera las 4 columnas `BLOQUEO_*` a 0** en todo el dataset. El `−1`
+  del cliente es su calibración regional, no un error de unidades: reproduce `PRONOSEQ_dataset_PICO.csv`
+  (WEST/CENTRAL/EAST/EE = 16/11/35/24 vs 15/11/35/22). Se revierte a `−1`. (`Gth=0` daría ~2× la
+  tasa de PICO; se prefiere `−1` por fidelidad al histórico contra el que entrenan los 3 modelos R.)
 - **Ventanas trailing** validadas exactas contra el original: `AAO_AVE_Tm15` (media de N días
   incluyendo d0). MJO (`fase`, `amplitud`) reproduce 100%.
 
@@ -134,12 +141,30 @@ cierran las divergencias intencionales detectadas:
   píxeles), pero sigue el criterio del PDF y produce un % comparable en el tiempo.
 - **Target y bins `_T15`**: todos usan ventana futura **`[d0+1..d0+15]`** (exclude-d0). El Excel
   original usaba exclude-d0 para el target `PPT_GE30` e include-d0 para los otros bins; se unificó a
-  exclude-d0 (coherente, asumiendo reentrenamiento). `forward_sum` reproduce la columna del Excel al
-  ~99,98 %.
-- **`ENSO1_2_ANOM_Tm7`**: lag nominal de 7 días sobre la serie semanal (fecha centrada en miércoles).
-  El borde difiere ~1 día respecto del Excel del cliente (que cambia de valor el martes); el impacto
-  es marginal (MAE ~0,22 sea con lag 6 o 7) y queda dominado por el sesgo de base climatológica del
-  ENSO. Se mantiene `ENSO_LAG=7` por fidelidad al nombre `Tm7`.
+  exclude-d0 (coherente, asumiendo reentrenamiento).
+  ⚠️ **Corrección (2026-06-25):** la cifra "~99,98 %" se atribuía erróneamente a una comparación
+  contra `PRONOSEQ_dataset_PICO.csv`. La columna `PPT_mm` de PICO **no es lluvia diaria** sino la
+  **acumulación forward de 15 días** (media 33,8 mm, valores repetidos en días sucesivos), así que el
+  target del Excel se reproduce *same-row* (`PPT_GE30 = PPT_mm≥30` al 95,58 %; los bins LE15/GT15/GE60/GE80
+  al 100 %), **no** vía `forward_sum` sobre el `PPT_mm` de PICO. El target del builder sí es 100 %
+  consistente con su propia definición (`forward_sum(PPT_diaria,15)≥30`, n=2352). La cifra 99,98 %, si
+  proviene del `.xlsx` crudo del cliente (con PPT diaria), queda pendiente de adjuntar como evidencia.
+- **`TMAX_5d_GE35_T15`**: ⚠️ **Corrección (2026-06-25):** se redefine como **conteo de días con
+  `TMAX≥35` en la ventana futura `[d0+1..d0+15]` ≥ 5** (def. del cliente), no como una **racha de 5
+  días consecutivos**. La versión previa (`has_forward_run_ge`) exigía corrida consecutiva y casi nunca
+  se activaba → `TMAX_5d_GE35_T15` y la interacción `TMAX_5d_GE35_X_PPT_LE5_T15` salían ~todo 0. Ahora
+  `forward_count_ge(tmax,15,35)≥TMAX_RUN` (helper en `local.py`, exclude-d0 como el resto de los `_T15`).
+- **`ENSO1_2_ANOM_Tm7`**: ⚠️ **Corrección (2026-06-25):** el lag real del cliente es **6 días**, no 7
+  (`Tm7` es un misnomer suyo); se fija `ENSO_LAG=6`. Con lag 6 + la base climatológica del cliente la
+  columna reproduce PICO al 100 % (lag 7 → 87,7 %). La nota previa afirmaba "MAE ~0,22 sea con lag 6 o 7":
+  **es falsa** — la fidelidad numérica depende del lag. La discrepancia residual (12,1 % de filas iguales
+  con la fuente pública CPC) está dominada por la **base climatológica** del Niño 1+2 (CPC 1991-2020 vs la
+  base más antigua del cliente: deriva +0,29 en los 1980 → −0,34 en los 2020); confirmar la base con el
+  cliente (pendiente, ver abajo). La zona es Niño 1+2 (no 3.4), correcta.
+- **`SST_ANOM_Z*`**: ⚠️ **Corrección (2026-06-25):** la climatología mensual usa **toda la serie
+  disponible** (criterio del cliente en `SST AS daily.xlsx`), **no** la ventana `1991-2020`. Forzar
+  1991-2020 introducía un sesgo no documentado (MAE 0,34 °C en Z3). Config nuevo `SST_CLIM_REF=None` en
+  `config.py` (separado de `CLIM_REF`, que sigue en 1991-2020 para otros usos).
 
 Correcciones aplicadas tras la auditoría: `PPT_LE5_Tm20` queda **NaN** en el warm-up (primeros 19
 días) en vez de `0`; `schema.py` separa `REQUIRED_PENDING = {HR_AVE_Tm5}` (requerida, fase 2) de los

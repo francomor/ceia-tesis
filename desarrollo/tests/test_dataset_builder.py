@@ -72,12 +72,12 @@ def test_forward_sum_excludes_d0():
     assert np.isnan(out.iloc[3]) and np.isnan(out.iloc[4])  # window incomplete at tail
 
 
-def test_has_forward_run_ge():
-    # 5 hot days (>=35) at positions 3..7; d0=0 should see the run end in [d0+1..d0+15]
+def test_forward_count_ge():
+    # 5 hot days (>=35) at positions 3..7; d0=0 future window [1..15] -> count 5
     vals = [10, 10, 10, 40, 40, 40, 40, 40] + [10] * 32
     s = daily(vals)
-    out = local.has_forward_run_ge(s, 5, 35.0, 15)
-    assert out.iloc[0] == 1.0
+    out = local.forward_count_ge(s, 15, 35.0)
+    assert out.iloc[0] == 5.0
     # d0=20: future window [21..35] is all cold and fully observed -> 0
     assert out.iloc[20] == 0.0
 
@@ -149,11 +149,11 @@ def test_monthly_climatology_respects_ref_window():
 # --- blocking helpers ----------------------------------------------------------------
 
 def test_tibaldi_flag_sh():
-    # canonical SH criterion: GHGN>0 AND GHGS<-10 m/deg lat (project PDF / TM 1990)
-    # blocked: gNC=(5890-5880)/6.5=+1.54>0 ; gCS=(5880-5950)/6.5=-10.77<-10
-    assert local_flag(5890, 5880, 5950) == 1.0
-    # not blocked: gCS=(5880-5900)/6.5=-3.08 -> not < -10 (this is why -1 was wrong)
-    assert local_flag(5890, 5880, 5900) == 0.0
+    # client SH criterion (Excel): GHGN>0 AND GHGS<-1 m/deg lat
+    # blocked: gNC=(5890-5880)/6.5=+1.54>0 ; gCS=(5880-5900)/6.5=-3.08<-1
+    assert local_flag(5890, 5880, 5900) == 1.0
+    # not blocked: gCS=(5880-5885)/6.5=-0.77 -> not < -1
+    assert local_flag(5890, 5880, 5885) == 0.0
     # not blocked: gNC negative
     assert local_flag(5870, 5880, 5960) == 0.0
 

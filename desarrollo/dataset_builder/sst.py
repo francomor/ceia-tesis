@@ -27,14 +27,20 @@ from . import cache, config
 
 # --- pure climatology logic ---------------------------------------------------------
 
-def monthly_climatology(series: pd.Series, ref: tuple[int, int] = config.CLIM_REF) -> pd.Series:
+def monthly_climatology(series: pd.Series,
+                        ref: tuple[int, int] | None = config.SST_CLIM_REF) -> pd.Series:
     """12 monthly means over the reference-year window (index 1..12).
 
-    Falls back to the full series for months with no data inside the reference window.
+    ``ref=None`` uses the full series (the client's SST criterion); otherwise restricts
+    to ``[ref[0]..ref[1]]``. Falls back to the full series for months with no data
+    inside the reference window.
     """
     s = series.dropna()
-    in_ref = s[(s.index.year >= ref[0]) & (s.index.year <= ref[1])]
-    base = in_ref if not in_ref.empty else s
+    if ref is None:
+        base = s
+    else:
+        in_ref = s[(s.index.year >= ref[0]) & (s.index.year <= ref[1])]
+        base = in_ref if not in_ref.empty else s
     clim = base.groupby(base.index.month).mean()
     # ensure all 12 months present (fill gaps from the full series)
     full = s.groupby(s.index.month).mean()
