@@ -8,14 +8,23 @@ The index parsers mirror ``notebooks/04_lectura_datos_crudos.ipynb``.
 
 from __future__ import annotations
 
+import re
+import warnings
 from pathlib import Path
 
 import pandas as pd
+import rioxarray  # noqa: F401  (registers the rasterio engine)
 import xarray as xr
 
-import rioxarray
-import re
 from . import config
+
+
+class DataSkipWarning(UserWarning):
+    """A raw file was skipped because it could not be read (truncated / mid-download).
+
+    Its own category so callers can surface it even while silencing other warnings:
+    ``warnings.filterwarnings("always", category=DataSkipWarning)``.
+    """
 
 
 # --- Climate indices (data/indices) -------------------------------------------------
@@ -64,16 +73,26 @@ def _to_0360(lon: float) -> float:
 
 
 def read_tmax_pico() -> pd.Series:
-    """Daily TMAX (degC) at the General Pico grid point across all CPC year files."""
+    """Daily TMAX (degC) at the General Pico grid point across all CPC year files.
+
+    Sequential on purpose: there are only ~46 year-files and the netCDF point read holds
+    the GIL, so neither a process pool (spawn/import overhead) nor threads gave any
+    speed-up (measured slower / equal) — unlike the SST/GFS readers with thousands of
+    files. Files that fail to open (a download in progress leaves a truncated/corrupt
+    NetCDF -> "HDF error") are skipped with a ``DataSkipWarning`` instead of crashing.
+    """
     lon = _to_0360(config.PICO_POINT["lon"])
     lat = config.PICO_POINT["lat"]
     parts: list[pd.Series] = []
     for f in sorted(config.RAW["tmax"].glob("tmax.*.nc")):
-        with xr.open_dataset(f) as ds:
-            pt = ds["tmax"].sel(lat=lat, lon=lon, method="nearest")
-            s = pt.to_series()
+        try:
+            with xr.open_dataset(f) as ds:
+                s = ds["tmax"].sel(lat=lat, lon=lon, method="nearest").to_series()
             s.index = pd.to_datetime(s.index)
             parts.append(s)
+        except (OSError, ValueError, KeyError) as e:  # truncated/corrupt or mid-download
+            warnings.warn(f"tmax: salteando archivo ilegible {f.name}: {type(e).__name__}",
+                          DataSkipWarning, stacklevel=2)
     if not parts:
         return pd.Series(dtype="float64")
     return pd.concat(parts).sort_index().dropna()
@@ -82,19 +101,26 @@ def read_tmax_pico() -> pd.Series:
 # --- GPM IMERG precipitation (data/gpm/*.liquid.tif), Pico-box area mean -------------
 
 def read_gpm_pico() -> pd.Series:
-    """Daily PPT (mm) as the area mean over the Pico KMZ box, from the liquid rasters."""
+    """Daily PPT (mm) as the area mean over the Pico KMZ box, from the liquid rasters.
 
+    A raster still being downloaded can be truncated; such files are skipped with a
+    ``DataSkipWarning`` instead of crashing the read.
+    """
     box = config.PICO_BOX
     rows: dict[pd.Timestamp, float] = {}
     for f in sorted(config.RAW["gpm"].glob("*.liquid.tif")):
         date = _date_from_name(f)
         if date is None:
             continue
-        r = rioxarray.open_rasterio(f).squeeze()
-        r = r.where(r != config.GPM_FILL) / config.GPM_SCALE  # mask sentinel, scale to mm
-        sub = r.sel(x=slice(box["lon_min"], box["lon_max"]),
-                    y=slice(box["lat_max"], box["lat_min"]))  # y descending
-        rows[date] = float(sub.mean())
+        try:
+            r = rioxarray.open_rasterio(f).squeeze()
+            r = r.where(r != config.GPM_FILL) / config.GPM_SCALE  # mask sentinel, scale to mm
+            sub = r.sel(x=slice(box["lon_min"], box["lon_max"]),
+                        y=slice(box["lat_max"], box["lat_min"]))  # y descending
+            rows[date] = float(sub.mean())
+        except (OSError, ValueError, RuntimeError) as e:  # truncated/corrupt or mid-download
+            warnings.warn(f"gpm: salteando raster ilegible {f.name}: {type(e).__name__}",
+                          DataSkipWarning, stacklevel=2)
     return pd.Series(rows).sort_index()
 
 
