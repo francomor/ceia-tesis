@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import datetime
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from dataset_builder import blocking, indices, local, schema, sst
+from dataset_builder import blocking, build, indices, local, schema, sst
 
 
 def daily(values, start="2020-01-01"):
@@ -172,3 +174,23 @@ def test_count_pixels_over():
     field = np.array([[10.0, 60.0], [55.0, np.nan]])
     # finite pixels: 10,60,55 -> over 50: 60,55 = 2/3
     assert blocking.count_pixels_over(field, 50.0) == pytest.approx(200.0 / 3)
+
+
+# --- output row window (cutoff for the final CSV) ------------------------------------
+
+def test_build_min_date_explicit(monkeypatch):
+    monkeypatch.setattr(build.config, "BUILD_MIN_DATE", "2025-01-01")
+    assert build._build_min_date() == pd.Timestamp("2025-01-01")
+
+
+def test_build_min_date_lookback(monkeypatch):
+    monkeypatch.setattr(build.config, "BUILD_MIN_DATE", None)
+    monkeypatch.setattr(build.config, "BUILD_LOOKBACK_MONTHS", 6)
+    expected = pd.Timestamp(datetime.date.today()) - pd.DateOffset(months=6)
+    assert build._build_min_date() == expected
+
+
+def test_build_min_date_none_keeps_all(monkeypatch):
+    monkeypatch.setattr(build.config, "BUILD_MIN_DATE", None)
+    monkeypatch.setattr(build.config, "BUILD_LOOKBACK_MONTHS", None)
+    assert build._build_min_date() is None

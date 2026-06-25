@@ -8,6 +8,7 @@ produces exactly the same N rows as a full rebuild (idempotency).
 
 from __future__ import annotations
 
+import datetime
 import os
 
 import pandas as pd
@@ -22,6 +23,19 @@ from .sources import (
 from .sst import build_sst
 
 _DATE_FMT = "%d/%m/%Y"
+
+
+def _build_min_date() -> pd.Timestamp | None:
+    """Cutoff for the rows written to the CSV (None = keep everything).
+
+    Explicit ``config.BUILD_MIN_DATE`` wins; otherwise ``today - BUILD_LOOKBACK_MONTHS``.
+    """
+    if config.BUILD_MIN_DATE:
+        return pd.Timestamp(config.BUILD_MIN_DATE)
+    if config.BUILD_LOOKBACK_MONTHS:
+        today = pd.Timestamp(datetime.date.today())
+        return today - pd.DateOffset(months=config.BUILD_LOOKBACK_MONTHS)
+    return None
 
 
 def _assemble() -> pd.DataFrame:
@@ -51,7 +65,14 @@ def _assemble() -> pd.DataFrame:
     for col in schema.COLUMNS:
         if col not in df.columns:
             df[col] = float("nan")
-    return df.reindex(columns=schema.COLUMNS)
+    df = df.reindex(columns=schema.COLUMNS)
+
+    # Drop rows older than the cutoff AFTER computing features (rolling windows already
+    # warmed up over the full span). Keeps only the recent window in the final CSV.
+    cutoff = _build_min_date()
+    if cutoff is not None:
+        df = df[pd.to_datetime(df["date"], format=_DATE_FMT) >= cutoff]
+    return df
 
 
 # --- persistence / merge ------------------------------------------------------------
@@ -75,6 +96,9 @@ def _persist(df_new: pd.DataFrame, *, replace_all: bool) -> int:
         keep = old[~old.index.isin(df_new.index)]
         merged = pd.concat([keep, df_new]).sort_index()
     merged = merged.reindex(columns=schema.COLUMNS)
+    cutoff = _build_min_date()  # never let a merge resurrect rows older than the cutoff
+    if cutoff is not None:
+        merged = merged[pd.to_datetime(merged["date"], format=_DATE_FMT) >= cutoff]
     tmp = config.OUT_CSV.with_suffix(".part")
     merged.to_csv(tmp, index=False)
     os.replace(tmp, config.OUT_CSV)

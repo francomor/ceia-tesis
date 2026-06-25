@@ -89,9 +89,11 @@ BLOCK_PERSIST = 3       # consecutive days with the daily flag -> BLOQUEO_*
 CLIM_SMOOTH_DAYS = 5    # 5-day moving average of the daily climatology (PDF, avoid jumps)
 BLOCK_CLIM_REF = (1980, 2020)  # reference window for the Z500 daily climatology (PDF)
 Z_ANOM_MM = 50.0        # geopotential-height anomaly threshold (m) for area/max branch
-GRAVITY = 9.80665       # m/s^2 (ERA5 geopotential -> geopotential metres)
+GRAVITY = 9.80665       # m/s^2 (geopotential -> geopotential metres, if ever needed)
 
-# --- GPM raster ---
+# --- GPM raster (data/gpm/*.liquid.tif) ---
+# GPM IMERG GIS liquid GeoTIFF: liquid precipitation, raw uint16 in tenths of a mm.
+# Mask the sentinel, divide by the scale to get mm.
 GPM_FILL = 29999       # no-data sentinel in the raw uint16 raster (mm x 10)
 GPM_SCALE = 10.0       # raw / 10 = mm
 
@@ -101,3 +103,16 @@ CLIM_REF = (1991, 2020)
 # --- Coverage limits ---
 GFS_MIN_YEAR = 2021    # GFS-S3 historical limit; blocking/V850 start here in the MVP
 DATA_MIN_DATE = "1982-01-15"  # first day of the reference dataset
+
+# --- Output row window (which rows reach the final CSV) ---
+# Features are always computed over the full available span (rolling windows warm up),
+# but rows older than the cutoff are dropped before writing so the CSV keeps only the
+# recent window. While the older history is not loaded yet (the client provides it later),
+# this avoids a CSV padded with empty old rows.
+#   BUILD_MIN_DATE   explicit cutoff "YYYY-MM-DD"; takes precedence when set.
+#   BUILD_LOOKBACK_MONTHS  rolling cutoff = today - N months when BUILD_MIN_DATE is None.
+#   Set both to None to keep every row.
+# Cutoff fijo en 2021-01-01: es donde arranca GFS (z500/bloqueos), o sea la primera fecha
+# con el set de features completo. Antes de 2021 los bloqueos quedan NaN.
+BUILD_MIN_DATE: str | None = "2021-01-01"
+BUILD_LOOKBACK_MONTHS: int | None = None
