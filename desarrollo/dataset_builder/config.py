@@ -94,7 +94,13 @@ PPT_BINS_MM = {"LE15": 15.0, "GE30": 30.0, "GE60": 60.0, "GE80": 80.0}
 TIBALDI_DLAT = 6.5      # deg latitude between N/C/S band centres (phi0-phiS = phiN-phi0)
 TIBALDI_GNC_MIN = 0.0   # GHGN = (Z_N - Z_C)/dlat must be > this  (gradient reversal)
 TIBALDI_GCS_MAX = -1.0  # GHGS = (Z_C - Z_S)/dlat must be < this  (m/deg lat; client Excel)
-BLOCK_SMOOTH_DAYS = 3   # 3-day moving average of the Z series BEFORE detection (PDF)
+BLOCK_SMOOTH_DAYS = 1   # sin suavizado previo a la detección: el Excel del cliente
+                        # ("Bloqueo subtropical daily_calculo.xlsx") opera sobre Z500 diario
+                        # CRUDO (columnas pegadas, sin fórmula de MA). Una versión previa usaba
+                        # 3 (atribuido al PDF), pero el suavizado aplanaba la cola del gradiente y
+                        # apagaba justo los eventos marginales: WEST p1 de GHGS −2,24 (crudo) →
+                        # +0,01 (suavizado), días GHGS<−1 36→12, BLOQUEO_WEST 1→0. 1 = identidad
+                        # (rolling(1) no toca la serie) → replica el cálculo autoritativo del cliente.
 BLOCK_PERSIST = 3       # consecutive days with the daily flag -> BLOQUEO_*
 CLIM_SMOOTH_DAYS = 5    # 5-day moving average of the daily climatology (PDF, avoid jumps)
 BLOCK_CLIM_REF = (1980, 2020)  # reference window for the Z500 daily climatology (PDF)
