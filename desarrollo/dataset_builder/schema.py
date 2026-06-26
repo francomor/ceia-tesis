@@ -8,7 +8,8 @@ GPCC drought index, the SMN forecast benchmark block and the stray ``c`` column.
 Suffix convention:
 - ``_T0``  : value at the forecast day d0.
 - ``_TmN`` : aggregate over the past window ``[d0-(N-1) .. d0]`` (trailing, includes d0).
-- ``_T15`` : aggregate over the FUTURE window (target). Looks ahead -> never a predictor.
+- ``_T15`` : aggregate over the FUTURE window ``[d0+1 .. d0+15]`` (exclude-d0; the next
+  15 days, today not counted). Target column -> looks ahead -> never a predictor.
 """
 
 from __future__ import annotations

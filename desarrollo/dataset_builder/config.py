@@ -87,10 +87,12 @@ PPT_BINS_MM = {"LE15": 15.0, "GE30": 30.0, "GE60": 60.0, "GE80": 80.0}
 # EAST/EE = 16/11/35/24 vs 15/11/35/22). It is NOT a non-canonical "factor 10" error:
 # in the SH subtropics (20-40S, dlat 6.5) the geopotential height drops poleward, so
 # GHGS=(Z_C-Z_S)/6.5 is climatologically POSITIVE (mean ~+13, min -12/-16, p1 ~-1.5/-3
-# m/deg lat). The TM (1990) -10 is for the HN high-latitude GHGN gradient (span 20 deg,
-# bands 40/60/80N) and is unreachable here -> it degenerates every BLOQUEO_* to 0. The
-# project PDF gives Gth=0 (GHGS<0, ~2x the PICO rate); -1 is preferred for fidelity to
-# the historical dataset the 3 R models train on.
+# m/deg lat). The project PDF is self-contradictory: its condition-2 FORMULA reads
+# GHGS < -10 m/deg lat (the TM-1990 value, calibrated for HN high latitudes, bands
+# 40/60/80N span 20 deg), while its "Variables/derivadas" bullet gives Gth=0 (GHGS<0,
+# ~2x the PICO rate). The -10 is unreachable in the SH subtropics -> it degenerates every
+# BLOQUEO_* to 0. -1 (client Excel) is preferred for fidelity to the historical dataset
+# the 3 R models train on.
 TIBALDI_DLAT = 6.5      # deg latitude between N/C/S band centres (phi0-phiS = phiN-phi0)
 TIBALDI_GNC_MIN = 0.0   # GHGN = (Z_N - Z_C)/dlat must be > this  (gradient reversal)
 TIBALDI_GCS_MAX = -1.0  # GHGS = (Z_C - Z_S)/dlat must be < this  (m/deg lat; client Excel)

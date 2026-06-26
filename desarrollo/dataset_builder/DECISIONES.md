@@ -62,16 +62,17 @@ el resultado, solo se documentan para evitar reinterpretaciones:
   suavizado; días `GHGS<−1` 36→12; `BLOQUEO_WEST` 1→0). `BLOQUEO_*` son eventos raros (WEST
   ~0,36/año): los conteos del builder (5,5 años GFS, 2021+) NO son comparables con los totales
   del Excel/PICO (44 años); recortar el Excel a 2021-2023 da 2/3/7/4, mismo orden que el builder.
-  ⚠️ **Corrección (2026-06-25): manda el Excel del cliente (`GHGS<−1`), no `−10`.** Una
-  versión previa cambió el umbral a `−10 m/°lat` creyendo que el `−1` era "no canónico
-  (factor 10)" y que el PDF y el paper Tibaldi-Molteni coincidían en `−10`. **Ambas premisas
-  eran falsas:** (1) el PDF del proyecto fija `Gth = 0 m/°lat`, no `−10`; (2) el `−10` del
-  paper TM (1990) aplica al gradiente de **alta latitud del HN** (span 20°, bandas 40/60/80N),
-  no a un gradiente subtropical de span 6,5°. En el subtrópico del HS la altura cae hacia el
-  polo, así que `GHGS` es climatológicamente **positivo** (media ~+13, mín −12/−16, p1 ~−1,5/−3
-  m/°lat); exigir `<−10` **degenera las 4 columnas `BLOQUEO_*` a 0** en todo el dataset. El `−1`
-  del cliente es su calibración regional, no un error de unidades: reproduce `PRONOSEQ_dataset_PICO.csv`
-  (WEST/CENTRAL/EAST/EE = 16/11/35/24 vs 15/11/35/22). Se revierte a `−1`. (`Gth=0` daría ~2× la
+  ⚠️ **Corrección (2026-06-25): manda el Excel del cliente (`GHGS<−1`).** Hay **tres** umbrales
+  candidatos y el PDF se contradice a sí mismo: (a) Excel → `GHGS<−1`; (b) **fórmula de la
+  condición 2 del PDF** → `GHGS < −10 m/°lat` (el valor del paper Tibaldi-Molteni); (c) **bullet
+  "Variables/derivadas" del PDF** → `Gth = 0 m/°lat`. Una versión previa había puesto `−10`
+  creyendo que el `−1` era "no canónico (factor 10)". Es un error: el `−10` del paper TM (1990)
+  aplica al gradiente de **alta latitud del HN** (span 20°, bandas 40/60/80N), no a un gradiente
+  subtropical de span 6,5°. En el subtrópico del HS la altura cae hacia el polo, así que `GHGS`
+  es climatológicamente **positivo** (media ~+13, mín −12/−16, p1 ~−1,5/−3 m/°lat); exigir `<−10`
+  **degenera las 4 columnas `BLOQUEO_*` a 0** en todo el dataset. El `−1` del cliente es su
+  calibración regional, no un error de unidades: reproduce `PRONOSEQ_dataset_PICO.csv`
+  (WEST/CENTRAL/EAST/EE = 16/11/35/24 vs 15/11/35/22). Se aplica `−1`. (`Gth=0` daría ~2× la
   tasa de PICO; se prefiere `−1` por fidelidad al histórico contra el que entrenan los 3 modelos R.)
 - **Ventanas trailing** validadas exactas contra el original: `AAO_AVE_Tm15` (media de N días
   incluyendo d0). MJO (`fase`, `amplitud`) reproduce 100%.
@@ -147,26 +148,28 @@ cierran las divergencias intencionales detectadas:
 - **`AREA_PERC_ANOM_*`**: el % se calcula sobre los **píxeles finitos del día** con anomalía > 50 m,
   a granularidad **celda** (12 celdas). Difiere del Excel (que normaliza por el máximo histórico de
   píxeles), pero sigue el criterio del PDF y produce un % comparable en el tiempo.
-- **Target y bins `_T15`**: ⚠️ **Corrección (2026-06-25, auditoría de variables): se replican las DOS
-  ventanas del cliente, no se unifican.** El target `PPT_GE30_T15` usa exclude-d0 **`[d0+1..d0+15]`**
-  (`forward_sum`); los bins `PPT_LE15/GT15/GE60/GE80_T15` y `TMAX_5d_GE35_T15` usan include-d0
-  **`[d0..d0+14]`** (`forward_sum_incl`/`forward_count_ge_incl`), tal como el Excel (`PPT_mmT15` y
-  `=COUNTIF(B[d]:B[d+14],...)`). La versión previa unificaba todo a exclude-d0 "asumiendo
-  reentrenamiento", pero eso corría los 4 bins 1 día (374-614 filas/bin cambiaban de clase, 96-97 %
-  de coincidencia) sin ser inocuo. Con las dos ventanas: target 99,98 % y bins ~100 % vs el Excel.
-  ⚠️ **Corrección (2026-06-25):** la cifra "~99,98 %" se atribuía erróneamente a una comparación
-  contra `PRONOSEQ_dataset_PICO.csv`. La columna `PPT_mm` de PICO **no es lluvia diaria** sino la
-  **acumulación forward de 15 días** (media 33,8 mm, valores repetidos en días sucesivos), así que el
-  target del Excel se reproduce *same-row* (`PPT_GE30 = PPT_mm≥30` al 95,58 %; los bins LE15/GT15/GE60/GE80
-  al 100 %), **no** vía `forward_sum` sobre el `PPT_mm` de PICO. El target del builder sí es 100 %
-  consistente con su propia definición (`forward_sum(PPT_diaria,15)≥30`, n=2352). La cifra 99,98 %, si
-  proviene del `.xlsx` crudo del cliente (con PPT diaria), queda pendiente de adjuntar como evidencia.
+- **Target y bins `_T15`**: ⚠️ **Decisión (2026-06-26): una sola convención, fiel al nombre del campo.**
+  Todas las columnas `_T15` (target `PPT_GE30_T15`, bins `PPT_LE15/GT15/GE60/GE80_T15` y
+  `TMAX_5d_GE35_T15`) usan **exclude-d0 `[d0+1..d0+15]`** (`forward_sum` / `forward_count_ge`), porque
+  el sufijo `_T15` significa "los próximos 15 días": el día d0 no pertenece al futuro, así que no entra
+  en la ventana (y ninguna `_T15` puede ser predictor → sin leakage). **No se replica el include-d0**
+  que el Excel del cliente arrastra en `PPT_mmT15`/`TMAX_5d_GE35`: lo que manda es la semántica del
+  nombre, no que los bins coincidan 1:1 con el INTA. Esto **corre los bins 1 día** respecto de la
+  planilla (decisión asumida; el dataset se reentrena sobre estas definiciones limpias).
+  ⚠️ **Trazabilidad de la ventana original (revisión 2026-06-26):** la ventana del INTA está documentada
+  en **fórmula viva solo para TMAX**, en `TSMAX_ General Pico daily_1981_2025.xlsx`
+  (`N_TMAX_Pico_GE35_T15` = `=COUNTIF(B2:B16,">34")`, que es **include-d0** `[d0..d0+14]`). Para **PPT no
+  hay fórmula**: en `PRONOSEQ_dataset_PICO.xlsx` la columna `PPT_mmT15` y el target/bins son **valores
+  precalculados pegados** (los bins son `+IF(PPT_mmT15 op valor)` *same-row* sobre esa columna; el R solo
+  hace `read.csv` y no recalcula ventanas). El "corrimiento target vs bins" que se documentaba antes era
+  un **mejor-ajuste empírico del builder contra GPM**, no una convención explícita del cliente.
 - **`TMAX_5d_GE35_T15`**: ⚠️ **Corrección (2026-06-25):** se redefine como **conteo de días con
-  `TMAX≥35` en la ventana futura `[d0+1..d0+15]` ≥ 5** (def. del cliente), no como una **racha de 5
-  días consecutivos**. La versión previa (`has_forward_run_ge`) exigía corrida consecutiva y casi nunca
-  se activaba → `TMAX_5d_GE35_T15` y la interacción `TMAX_5d_GE35_X_PPT_LE5_T15` salían ~todo 0. Ahora
-  `forward_count_ge_incl(tmax,15,35)≥TMAX_RUN` (helper en `local.py`, **include-d0** `[d0..d0+14]` como
-  el Excel, `=COUNTIF(B[d]:B[d+14],">34")`; reproduce la columna del cliente al 100 %).
+  `TMAX≥35` en la ventana futura ≥ 5** (def. del cliente), no como una **racha de 5 días consecutivos**.
+  La versión previa (`has_forward_run_ge`) exigía corrida consecutiva y casi nunca se activaba →
+  `TMAX_5d_GE35_T15` y la interacción `TMAX_5d_GE35_X_PPT_LE5_T15` salían ~todo 0. Ahora
+  `forward_count_ge(tmax,15,35)≥TMAX_RUN` (helper en `local.py`, **exclude-d0** `[d0+1..d0+15]`, coherente
+  con el resto de las `_T15`; el INTA documenta include-d0 vía `=COUNTIF(B2:B16,">34")` en
+  `TSMAX_…daily.xlsx`, que aquí no se replica por la convención única de arriba).
 - **`ENSO1_2_ANOM_Tm7`**: ⚠️ **Corrección (2026-06-25):** el lag real del cliente es **6 días**, no 7
   (`Tm7` es un misnomer suyo); se fija `ENSO_LAG=6`. Con lag 6 + la base climatológica del cliente la
   columna reproduce PICO al 100 % (lag 7 → 87,7 %). La nota previa afirmaba "MAE ~0,22 sea con lag 6 o 7":
