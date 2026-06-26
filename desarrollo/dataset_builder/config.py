@@ -115,6 +115,21 @@ GRAVITY = 9.80665       # m/s^2 (geopotential -> geopotential metres, if ever ne
 GPM_FILL = 29999       # no-data sentinel in the raw uint16 raster (mm x 10)
 GPM_SCALE = 10.0       # raw / 10 = mm
 
+# --- GPM bias correction (Echevarria et al. 2025, docs/VOL50__Echevarria_et_al.pdf) ---
+# El cliente pide GPM corregido, no crudo. El paper ajusta una regresión MENSUAL
+# satélite-vs-estación GPM_m = a + b*obs_m (validación 2020-2025, Tabla I / Fig 3C,
+# provincial: pendiente 0.80, intercepto 13.26, R2=0.69). Se invierte para estimar el
+# observado: obs_m = (GPM_m - a)/b. Se elige el coeficiente provincial sobre el regional
+# Este (0.85/14, R2=0.74) porque el target del proyecto ("centro de Argentina") abarca
+# más que la subregión Este y el RMSE está empatado (27.5 vs 28.2).
+# Reconciliación mensual->diario: si GPM_d = alpha + b*obs_d, sumando N días del mes
+# a = N*alpha => intercepto diario alpha = a/N, pendiente igual. La corrección diaria es
+# entonces PPT_corr_d = max(0, (GPM_d - a/N)/b) con N = días/mes promedio; la suma de los
+# diarios reproduce el ajuste mensual y sirve para los acumulados de 15 d / 20 d.
+GPM_FIT_A = 13.26          # intercepto mensual (mm) — Echevarria provincial val
+GPM_FIT_B = 0.80           # pendiente — Echevarria provincial val
+GPM_DAYS_PER_MONTH = 30.44  # 365.25/12, para escalar el intercepto mensual a diario
+
 # --- Climatology reference period (explicit, not auto-shifting) ---
 CLIM_REF = (1991, 2020)
 # SST usa climatología mensual sobre TODA la serie disponible (criterio del cliente en

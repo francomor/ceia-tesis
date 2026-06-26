@@ -26,6 +26,9 @@ SOURCES: dict[str, dict] = {
     "sst":  {"dir": config.RAW["sst"],  "regex": r"\.(\d{8})\.",    "freq": "D"},
     "gpm":  {"dir": config.RAW["gpm"],  "regex": r"\.(\d{8})\.",    "freq": "D"},
     "gfs":  {"dir": config.RAW["gfs"],  "regex": r"gfs\.(\d{8})\.", "freq": "D"},
+    # HR: subconjunto de GFS, solo los análisis de RH@1000 (config sfc-rh; el regex matchea
+    # también el nombre viejo sfc-rh-tmax). Es la cobertura específica de HR_AVE_Tm5.
+    "hr":   {"dir": config.RAW["gfs"],  "regex": r"gfs\.(\d{8})\.t\d+z\.sfc-rh.*\.anl", "freq": "D"},
     "tmax": {"dir": config.RAW["tmax"], "regex": r"tmax\.(\d{4})\.", "freq": "Y"},
 }
 

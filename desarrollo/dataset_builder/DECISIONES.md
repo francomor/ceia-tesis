@@ -20,18 +20,20 @@ sección "Verificación contra los scripts R"). Las decisiones se tomaron el 202
 | 2 | **Excluir `GPCC_DI_T0` del MVP** | Se elimina 1 columna del dataset. | El producto público GPCC Drought Index (DWD) es mensual, 1,0° y **solo existe desde 2013**. El tramo 1982-2012 que tiene el dataset original no se puede reproducir con la fuente pública. Se difiere hasta confirmar con el cliente qué fuente usó. |
 | 3 | **Excluir el bloque `fcast_*` (SMN) y la columna `c`** | Se eliminan 8 columnas (`fcast_acc_SMN_T15`, `fcast_acc_TMAX_GE35_T15`, `fcast_SMN_{LE15,GT15,GE30,GE60,GE80}_T15`) + `c`. | No son predictores: son **benchmark de verificación** contra el pronóstico del SMN, solo cubren 2017-2023 y provienen de una planilla externa del SMN/INTA (no de los crudos). Además varias columnas están rotas en el Excel (celdas `#REF!`: `LE15` siempre 1, `GE30`/`GE80` siempre 0). `c` es un artefacto de anotación manual (32 filas). Se integran aparte si hace falta comparar contra el SMN. |
 | 4 | **Semántica limpia** (no replicar las rarezas del Excel) | Cambian las definiciones de `N_TMAX_GE35_Tm20`, del target `PPT_GE30_T15` y de la métrica espacial de PPT (ver abajo). | El dataset original arrastra decisiones discutibles de la planilla. Se opta por definiciones correctas y explícitas, asumiendo que el modelo deberá **reentrenarse** sobre el dataset nuevo. |
-| 5 | **Sacar del MVP `HR_AVE_Tm5`, `V850_T0` y `ADVEC_*`** (con matices según los R) | Se eliminan 4 columnas del MVP. | `ADVEC_*`: **ningún modelo R lo usa** → descarte permanente. `V850_T0`: **ningún modelo lo usa** tal cual (V5 usa `V850_AVE_Tm5`, variable distinta) → se descarta esa columna. `HR_AVE_Tm5`: **es predictor en los 3 modelos R** → NO se descarta conceptualmente; sale del MVP solo porque su fuente reproducible (humedad ERA5, o estación) está pendiente (fase 2). Ver "Verificación contra los scripts R". |
+| 5 | **Sacar del MVP `V850_T0` y `ADVEC_*`** (`HR_AVE_Tm5` se reincorporó el 2026-06-26) | Se eliminan 3 columnas del MVP. | `ADVEC_*`: **ningún modelo R lo usa** → descarte permanente. `V850_T0`: **ningún modelo lo usa** tal cual (V5 usa `V850_AVE_Tm5`, variable distinta) → se descarta esa columna. `HR_AVE_Tm5`: **es predictor en los 3 modelos R**; estuvo fuera del MVP mientras su fuente estaba pendiente, pero el cliente confirmó la fuente (GFS RH@1000 hPa) el **2026-06-26**, así que **vuelve al MVP** (ver la sección fechada de ese día). |
 
-## Cambios de columnas: 52 (original) → 39 (MVP)
+## Cambios de columnas: 52 (original) → 40 (MVP)
 
-**Se quitan 13 columnas:**
+**Se quitan 12 columnas:**
 - `GPCC_DI_T0` (decisión 2);
 - `fcast_acc_SMN_T15`, `fcast_acc_TMAX_GE35_T15`, `fcast_SMN_LE15_T15`, `fcast_SMN_GT15_T15`,
   `fcast_SMN_GE30_T15`, `fcast_SMN_GE60_T15`, `fcast_SMN_GE80_T15`, `c` (decisión 3);
-- `HR_AVE_Tm5`, `V850_T0`, `ADVEC_Tm5`, `ADVEC_Tm5xBLOQUEO_CENTRAL_T0` (decisión 5).
+- `V850_T0`, `ADVEC_Tm5`, `ADVEC_Tm5xBLOQUEO_CENTRAL_T0` (decisión 5).
 
-Quedan **39 columnas** (mismo orden que el original para las que se conservan). En `schema.py` las
-quitadas se marcan como `OPTIONAL` / fase 2, no se borran del contrato conceptual.
+`HR_AVE_Tm5` **se reincorporó** al MVP el 2026-06-26 (el cliente confirmó la fuente: GFS RH@1000
+hPa); ver la sección fechada más abajo. Quedan **40 columnas** (mismo orden que el original para las
+que se conservan). En `schema.py` las quitadas se marcan como `OPTIONAL`, no se borran del contrato
+conceptual.
 
 ## Cambios de semántica (decisión 4) — detalle y motivo
 
@@ -125,6 +127,49 @@ abajo). El histórico previo (para indicadores y valores medios) lo provee el cl
 de precipitación pre-IMERG con reanálisis queda como opción de fase 2, **no implementado** en el
 `dataset_builder`.
 
+## Decisiones del correo del cliente (2026-06-26)
+
+El cliente (Ing. Vázquez) respondió las dudas abiertas (hilo
+`docs/2026-06-26-Construcción del dataset-emails.txt`). Cuatro decisiones aplicadas:
+
+1. **GPM corregido (no crudo) — ajuste Echevarria et al.** `PPT_mm` deja de ser GPM crudo:
+   se aplica la corrección de sesgo del paper `docs/VOL50__Echevarria_et_al.pdf`. La regresión
+   es **mensual** satélite-vs-estación `GPM_m = a + b·obs_m`; se invierte a `obs_m = (GPM_m − a)/b`.
+   - **Coeficiente: provincial `a=13.26`, `b=0.80`** (Tabla I val / Fig 3C, R²=0.69). Se prefiere
+     sobre el regional Este (`14`/`0.85`, R²=0.74) porque el target del proyecto ("centro de
+     Argentina") abarca más que la subregión Este y el RMSE está empatado (27.5 vs 28.2). El
+     coeficiente regional queda como opción de fase 2.
+   - **Reconciliación mensual→diario:** si `GPM_d = α + b·obs_d`, sumando N días `a = N·α`
+     ⟹ intercepto diario `α = a/N`, pendiente igual. Corrección diaria
+     `PPT_corr_d = max(0, (GPM_d − a/30.44)/b)` (`config.GPM_FIT_A/B`, `GPM_DAYS_PER_MONTH`).
+     Es autoconsistente: la suma de los diarios reproduce el ajuste mensual y sirve para los
+     acumulados de 15 d / 20 d. El `clip(0)` evita lluvia negativa en días secos.
+   - Implementación: `local.correct_gpm_daily`, llamada en `build_local` tras el reindex y
+     **antes** del windowing, así `PPT_mm`, bins, target y `PPT_LE5_Tm20` salen de la serie
+     corregida. `read_gpm_pico` queda lector crudo puro.
+
+2. **ENSO Niño 1+2 desde `wksst9120.for`** (SST estándar, columna SSTA), no `rel_wksst9120.txt`
+   (anomalía relativa). El `.for` es de ancho fijo Fortran y **pega SST+SSTA cuando la anomalía
+   es negativa** (`20.6-0.1`), así que `read_enso_nino12` usa `read_fwf` con `colspecs`
+   verificados (header de 4 líneas) y extrae la SSTA de Niño 1+2. `enso_anom_lag` y `ENSO_LAG=6`
+   no cambian. Pendiente: confirmar la base climatológica exacta del `.for` vs la del cliente.
+
+3. **Bloqueos sin suavizado.** El cliente confirmó que los datos de entrada no son ruidosos y se
+   toman crudos: `BLOCK_SMOOTH_DAYS=1` (identidad), persistencia `k=3`, umbral `GHGS<-1`,
+   complementado con anomalías de geopotencial Z500 (`Z_ANOM_MAX_*`, `AREA_PERC_ANOM_*`). Todo
+   esto ya estaba implementado; solo se limpiaron comentarios obsoletos en `blocking.py`.
+
+4. **HR diaria `HR_AVE_Tm5` reincorporada al MVP.** Fuente confirmada: GFS `*.grib2`, variable
+   **RH a 1000 hPa** (superficie) — la baja el config GFS `sfc-rh` (`.anl`; antes
+   `sfc-rh-tmax`, se quitó el componente TMAX-forecast no usado). Nuevo lector
+   `sources.read_hr_pico` (área-media sobre `PICO_BOX`, patrón de `blocking`); feature
+   `HR_AVE_Tm5 = trailing_mean(hr, HR_WINDOW=5)` en `build_local`. Solo 2021+ (límite GFS); el
+   backfill de 40 años (ERA5) sigue siendo fase 2. Sale de `schema.REQUIRED_PENDING` (ahora vacío).
+   HR como área-media (coherente con decisión 4); validar vs los scripts R queda pendiente.
+
+5. **Data leakage (confirmado).** El cliente coincidió en que los acumulados a futuro no deben
+   tomar el día d0; ya estaba resuelto (convención exclude-d0 `[d0+1..d0+15]` en todas las `_T15`).
+
 ## Ventana de salida del CSV: `BUILD_LOOKBACK_MONTHS` (2026-06-25)
 
 Las features se calculan siempre sobre el span completo disponible (las ventanas móviles necesitan
@@ -183,8 +228,9 @@ cierran las divergencias intencionales detectadas:
   `config.py` (separado de `CLIM_REF`, que sigue en 1991-2020 para otros usos).
 
 Correcciones aplicadas tras la auditoría: `PPT_LE5_Tm20` queda **NaN** en el warm-up (primeros 19
-días) en vez de `0`; `schema.py` separa `REQUIRED_PENDING = {HR_AVE_Tm5}` (requerida, fase 2) de los
-descartes permanentes (V850/ADVEC/GPCC/fcast/c).
+días) en vez de `0`. `schema.REQUIRED_PENDING` está **vacío** desde el 2026-06-26 (HR_AVE_Tm5 se
+reincorporó con fuente GFS RH@1000); los descartes permanentes (V850/ADVEC/GPCC/fcast/c) siguen en
+`OPTIONAL`.
 
 ## Implicancia principal
 
@@ -197,6 +243,10 @@ nuevo; no se reutilizan los `.joblib` existentes. La salida se nombra `PRONOSEQ_
 
 1. Fuente GPCC usada para 1982-2012 y período de acumulación del "SPI-15d" (para reincorporar
    `GPCC_DI_T0` en fase 2).
-2. Base climatológica del ENSO Niño 1+2 (el archivo público base 1991-2020 da un sesgo de ±0,4
-   respecto del original).
-3. Aceptación explícita de la divergencia por "semántica limpia" (implica reentrenar).
+2. Base climatológica del ENSO Niño 1+2: al pasar a `wksst9120.for` (SSTA, base 1991-2020),
+   verificar si desaparece la divergencia ~12% vs `PRONOSEQ_dataset_PICO`.
+3. Aceptación explícita de la divergencia por "semántica limpia" (implica reentrenar; ahora también
+   por GPM corregido + HR nueva).
+4. ¿La `PRONOSEQ_dataset_PICO.csv` histórica trae PPT **cruda o ya corregida**? Define la estrategia
+   de merge para no mezclar series de distinta calibración con el GPM corregido del builder.
+5. HR: ¿área-media (asumido) o punto General Pico? Validar contra los scripts R.

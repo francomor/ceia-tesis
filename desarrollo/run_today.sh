@@ -19,8 +19,8 @@ cd "$(dirname "$0")"
 DIAS="${DIAS:-7}"
 echo "==> Descargando datos de los últimos $DIAS días"
 
-echo "==> GFS 0.25° (predictores)"
-uv run gfs-download --days "$DIAS" --config all
+echo "==> GFS 0.25° (predictores: z500 bloqueos, T/RH@500, RH@1000 para HR)"
+uv run gfs-download --days "$DIAS" --config all   # 'all' incluye sfc-rh (RH@1000 -> HR_AVE_Tm5)
 
 echo "==> GPM IMERG (precipitación diaria)"
 uv run gpm-download --days "$DIAS"

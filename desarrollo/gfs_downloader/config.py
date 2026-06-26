@@ -135,10 +135,11 @@ CONFIGS: dict[str, list[dict[str, str]]] = {
     "500-hgt": [
         {"var": "HGT", "level": "500 mb", "source": "anl"},
     ],
-    "sfc-rh-tmax": [
+    # RH@1000 hPa (surface humidity) -> feeds HR_AVE_Tm5 in the dataset builder. The GFS
+    # forecast TMAX is NOT downloaded: the observed TMAX comes from CPC (tmax-download),
+    # so the GFS forecast max was unused (removed 2026-06-26).
+    "sfc-rh": [
         {"var": "RH", "level": "1000 mb", "source": "anl"},
-        # TMAX does not exist in the analysis: max temp at 2 m above ground (forecast).
-        {"var": "TMAX", "level": "2 m above ground", "source": "forecast"},
     ],
 }
 
@@ -146,7 +147,7 @@ CONFIGS: dict[str, list[dict[str, str]]] = {
 CONFIG_DESC: dict[str, str] = {
     "500-tmp-rh": "Temperatura y humedad relativa a 500 hPa",
     "500-hgt": "Altura geopotencial a 500 hPa (bloqueos atmosféricos)",
-    "sfc-rh-tmax": "Humedad relativa (1000 mb) y temperatura máxima (2 m, forecast)",
+    "sfc-rh": "Humedad relativa a 1000 mb (análisis; fuente de HR_AVE_Tm5)",
 }
 
 # --- Defaults ---
@@ -154,6 +155,7 @@ S3_BASE = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 MIN_DATE = "20210101"  # S3 historical limit
 ATMOS_SINCE = "20210323"  # since this date files live under /atmos (GFS v16)
 DEFAULT_CYCLES = ("00",)
-DEFAULT_FHOURS = ("f006",)  # used for components with source="forecast" (TMAX)
+DEFAULT_FHOURS = ("f006",)  # for components with source="forecast"; none of the current
+                            # CONFIGS use it (the GFS forecast TMAX was removed 2026-06-26)
 DEFAULT_CONCURRENCY = 8
 DEFAULT_OUT = "data/gfs"

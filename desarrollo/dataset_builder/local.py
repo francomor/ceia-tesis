@@ -13,6 +13,19 @@ import pandas as pd
 from . import config
 
 
+def correct_gpm_daily(ppt: pd.Series) -> pd.Series:
+    """GPM IMERG bias correction (Echevarria et al.), daily.
+
+    The paper fits a monthly satellite-vs-gauge regression ``GPM_m = a + b*obs_m``;
+    inverting gives ``obs_m = (GPM_m - a)/b``. Because the intercept is monthly, the
+    daily equivalent scales it by the days-per-month: ``obs_d = (GPM_d - a/N)/b`` (see
+    ``config`` derivation). Clipped at 0 (no negative rainfall). The sum of corrected
+    daily values reproduces the monthly fit, so 15-/20-day accumulations inherit it.
+    """
+    alpha = config.GPM_FIT_A / config.GPM_DAYS_PER_MONTH
+    return ((ppt - alpha) / config.GPM_FIT_B).clip(lower=0)
+
+
 def trailing_mean(s: pd.Series, n: int) -> pd.Series:
     """Mean over the trailing window ``[d0-(n-1)..d0]`` (NaN until n values exist)."""
     return s.rolling(n, min_periods=n).mean()
@@ -48,20 +61,23 @@ def forward_count_ge(s: pd.Series, n: int, thr: float) -> pd.Series:
     return rev.rolling(n, min_periods=n).sum().iloc[::-1]
 
 
-def build_local(ppt: pd.Series, tmax: pd.Series) -> pd.DataFrame:
-    """Assemble the local-feature columns from daily PPT (mm) and TMAX (C).
+def build_local(ppt: pd.Series, tmax: pd.Series, hr: pd.Series) -> pd.DataFrame:
+    """Assemble the local-feature columns from daily PPT (mm), TMAX (C) and HR (%).
 
     Inputs are reindexed onto their common continuous daily span before windowing.
-    HR (and the ADVEC derivative) are out of the MVP — no reproducible source; see
-    DECISIONES.md, decision 5.
+    ``ppt`` is raw GPM and is bias-corrected (``correct_gpm_daily``) before any window,
+    so ``PPT_mm``, the bins, the target and ``PPT_LE5_Tm20`` all derive from the
+    corrected series. ``hr`` is GFS RH@1000 over the Pico box (2021+); the ADVEC
+    derivative is still out of the MVP (no V850 source; see DECISIONES.md, decision 5).
     """
     idx = pd.date_range(
-        min(ppt.index.min(), tmax.index.min()),
-        max(ppt.index.max(), tmax.index.max()),
+        min(ppt.index.min(), tmax.index.min(), hr.index.min()),
+        max(ppt.index.max(), tmax.index.max(), hr.index.max()),
         freq="D",
     )
-    ppt = ppt.reindex(idx)
+    ppt = correct_gpm_daily(ppt.reindex(idx))  # GPM crudo -> corregido (Echevarria)
     tmax = tmax.reindex(idx)
+    hr = hr.reindex(idx)
 
     # Una sola convención futura, fiel al nombre del campo `_T15` = próximos 15 días:
     # EXCLUDE-d0 [d0+1..d0+15] para TODAS las columnas _T15 (target, bins y TMAX_5d). El
@@ -90,6 +106,7 @@ def build_local(ppt: pd.Series, tmax: pd.Series) -> pd.DataFrame:
     out["TMAX_5d_GE35_X_PPT_LE5_T15"] = run5 * dry_now
     out["PPT_LE5_Tm20"] = dry_now
     out["N_TMAX_GE35_Tm20"] = trailing_count_ge(tmax, config.TMAX_WINDOW, config.TMAX_HOT_C)
+    out["HR_AVE_Tm5"] = trailing_mean(hr, config.HR_WINDOW)  # GFS RH@1000, trailing 5 d
     # where the future window is unobserved, the *_T15 columns must stay NaN, not 0/1
     for col in ("PPT_LE15_T15", "PPT_GT15_T15", "PPT_GE30_T15", "PPT_GE60_T15", "PPT_GE80_T15"):
         out.loc[acc15.isna(), col] = float("nan")

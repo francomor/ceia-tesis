@@ -17,13 +17,15 @@ SOURCES: dict[str, dict[str, str]] = {
         "out_name": "rmm.74toRealtime.txt",
         "desc": "MJO RMM (BoM Australia, diario 1974→hoy)",
     },
-    # ENSO: weekly relative SST anomalies for the 4 Niño regions (1+2, 3, 3.4, 4),
-    # climatology base 1991-2020 (NOAA CPC). Source switched from wksst8110.for,
-    # which stopped updating in Jan 2021.
+    # ENSO: weekly standard SST + SST anomaly (SSTA) for the 4 Niño regions (1+2, 3,
+    # 3.4, 4), climatology base 1991-2020 (NOAA CPC). The client (2026-06-26) uses the
+    # standard product (wksst9120.for, column SSTA), not the relative one
+    # (rel_wksst9120.txt). Fixed-width Fortran file (SST and SSTA glued when SSTA is
+    # negative); see dataset_builder/sources.read_enso_nino12.
     "enso": {
-        "url": "https://www.cpc.ncep.noaa.gov/data/indices/rel_wksst9120.txt",
-        "out_name": "rel_wksst9120.txt",
-        "desc": "ENSO anomalías SST semanal 4 regiones Niño",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for",
+        "out_name": "wksst9120.for",
+        "desc": "ENSO SST estándar + anomalía (SSTA) semanal, 4 regiones Niño",
     },
     # Antarctic Oscillation, daily standardized index since 1979 (NOAA CPC, CDAS
     # z700 CSV).

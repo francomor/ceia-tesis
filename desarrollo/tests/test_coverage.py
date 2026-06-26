@@ -32,8 +32,8 @@ def test_gfs_dedupes_multiple_files_per_date(monkeypatch, tmp_path):
     d = tmp_path / "gfs"
     _touch(d, [
         "gfs.20210101.t00z.500-hgt.anl.grib2",
-        "gfs.20210101.t00z.sfc-rh-tmax.anl.grib2",
-        "gfs.20210101.t00z.sfc-rh-tmax.f006.grib2",
+        "gfs.20210101.t00z.sfc-rh.anl.grib2",
+        "gfs.20210101.t00z.500-tmp-rh.anl.grib2",
         "gfs.20210102.t00z.500-hgt.anl.grib2",
     ])
     monkeypatch.setitem(coverage.SOURCES["gfs"], "dir", d)

@@ -18,7 +18,7 @@ from .blocking import build_blocking
 from .indices import build_indices
 from .local import build_local
 from .sources import (
-    read_aao, read_enso_nino12, read_gpm_pico, read_mjo, read_tmax_pico,
+    read_aao, read_enso_nino12, read_gpm_pico, read_hr_pico, read_mjo, read_tmax_pico,
 )
 from .sst import build_sst
 
@@ -39,8 +39,8 @@ def _build_min_date() -> pd.Timestamp | None:
 
 
 def _assemble() -> pd.DataFrame:
-    """Build all 39 MVP columns over the full available daily span (DatetimeIndex)."""
-    loc = build_local(read_gpm_pico(), read_tmax_pico())
+    """Build all 40 MVP columns over the full available daily span (DatetimeIndex)."""
+    loc = build_local(read_gpm_pico(), read_tmax_pico(), read_hr_pico())
     idf = build_indices(read_aao(), read_enso_nino12(), read_mjo())
     sdf = build_sst()
     bdf = build_blocking()

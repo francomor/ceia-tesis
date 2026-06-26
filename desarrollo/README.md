@@ -49,9 +49,9 @@ uv run gfs-download --days 5 -c 500-tmp-rh -c 500-hgt --cycle 00 --cycle 12
 |---|---|---|
 | `--start` / `--end` | Rango de fechas `YYYYMMDD` | — |
 | `--days N` | Últimos N días hasta hoy (alternativa a `--start/--end`) | — |
-| `--config`, `-c` | Configuración a bajar (repetible): `500-tmp-rh`, `500-hgt`, `sfc-rh-tmax`, `all` | `all` |
+| `--config`, `-c` | Configuración a bajar (repetible): `500-tmp-rh`, `500-hgt`, `sfc-rh`, `all` | `all` |
 | `--cycle` | Ciclo(s) `00/06/12/18` (repetible) | `00` |
-| `--fhour` | Hora(s) de pronóstico `fNNN` para componentes de forecast (TMAX) | `f006` |
+| `--fhour` | Hora(s) de pronóstico `fNNN` para componentes de forecast | `f006` |
 | `--concurrency` | Descargas concurrentes | `8` |
 | `--out` | Directorio de salida | `data` |
 | `--verbose`, `-v` | Log detallado por unidad | off |
@@ -62,12 +62,13 @@ uv run gfs-download --days 5 -c 500-tmp-rh -c 500-hgt --cycle 00 --cycle 12
 |---|---|
 | `500-tmp-rh` | Temperatura y humedad relativa a 500 hPa (análisis) |
 | `500-hgt` | Altura geopotencial a 500 hPa — bloqueos atmosféricos (análisis) |
-| `sfc-rh-tmax` | Humedad relativa a 1000 mb (análisis) + temperatura máxima a 2 m (forecast) |
+| `sfc-rh` | Humedad relativa a 1000 mb (análisis) — fuente de `HR_AVE_Tm5` |
 
-**Nota sobre TMAX:** la temperatura máxima no existe en el análisis (`.anl`); es un
-máximo acumulado por ventana, presente solo en los archivos de pronóstico
-(`gfs.tHHz.pgrb2.0p25.fNNN`, desde `f003`) y a nivel `2 m above ground`. Por eso el
-componente TMAX de `sfc-rh-tmax` se baja de los forecast indicados por `--fhour`.
+**Nota sobre TMAX:** el TMAX de pronóstico de GFS **no se descarga**: el modelo usa el
+TMAX **observado** de CPC (`tmax-download`). El viejo config `sfc-rh-tmax` incluía un
+componente TMAX de forecast (`2 m above ground`, `.fNNN`) que no se usaba; se quitó
+(2026-06-26) y quedó `sfc-rh` (solo RH@1000). El soporte de forecast (`--fhour`,
+`source="forecast"`) sigue disponible por si se agrega otro campo de pronóstico.
 
 ## Archivos de salida
 
@@ -320,9 +321,9 @@ curso se refresca con `--force`).
 data/tmax/tmax.2026.nc
 ```
 
-> **Relación con la config GFS `sfc-rh-tmax`:** este descargador trae el TMAX **observado**
-> de CPC (la fuente correcta del cliente). El TMAX de GFS (`sfc-rh-tmax`) es un máximo de
-> **pronóstico** y se mantiene como predictor; no se elimina.
+> **TMAX = observado de CPC:** este descargador trae el TMAX **observado** de CPC (la
+> fuente correcta del cliente). El TMAX de **pronóstico** de GFS no se usa y se quitó del
+> config GFS (2026-06-26): el viejo `sfc-rh-tmax` quedó como `sfc-rh` (solo RH@1000).
 
 ---
 

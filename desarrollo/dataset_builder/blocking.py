@@ -2,9 +2,12 @@
 
 Replicates the client's workbook (``Bloqueo subtropical daily_calculo.xlsx``):
 per-sub-block area-mean Z500, a Tibaldi-Molteni daily flag adapted to the Southern
-Hemisphere, a 3-day-persistence rule, and a separate anomaly branch (max anomaly and
-% of pixels over +50 m per cell). Thresholds are the authoritative Excel values
-(``config``): Δlat 6.5°, ``gNC>0 AND gCS<-1``, 3 consecutive days.
+Hemisphere, a k=3-day-**persistence** rule (the flag must hold 3 consecutive days), and
+a separate anomaly branch (max anomaly and % of pixels over +50 m per cell). Thresholds
+are the authoritative Excel values (``config``): Δlat 6.5°, ``gNC>0 AND gCS<-1``,
+persistence 3 days. The client confirmed (2026-06-26) the input Z500 is used **raw**, with
+no temporal smoothing before detection (``BLOCK_SMOOTH_DAYS=1`` = identity), distinct from
+the persistence rule above.
 
 Source: GFS z500 HGT (``gh``, already in metres), so **only 2021+** in the MVP; the
 1982-2020 backfill needs ERA5 (phase 2). Pure helpers (``tibaldi_flag``,
@@ -181,8 +184,11 @@ def build_blocking(*, use_cache: bool = True, max_workers: int | None = None) ->
         cols = [c for c in _blocking_columns()]
         return pd.DataFrame(columns=cols)
 
-    # 3-day moving average of the daily series before detection (PDF spec). Assumes a
-    # daily-continuous time axis (true in production); trailing window keeps it causal.
+    # Optional temporal smoothing of the daily series before detection. The client uses
+    # raw Z500 (no smoothing): BLOCK_SMOOTH_DAYS=1 makes rolling(1) an identity. Kept as a
+    # config knob (an earlier version used 3, attributed to the PDF, but it flattened the
+    # gradient tail and killed marginal events; see DECISIONES.md). Trailing window stays
+    # causal; assumes a daily-continuous time axis (true in production).
     cube = cube.rolling(time=config.BLOCK_SMOOTH_DAYS, min_periods=1).mean()
 
     clim = pixel_climatology(cube, use_cache=use_cache)

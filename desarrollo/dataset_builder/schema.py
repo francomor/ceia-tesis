@@ -49,16 +49,16 @@ OPTIONAL: frozenset[str] = frozenset({
     # V850 (GFS 850 hPa wind) only exists from 2021 and is not used as-is by any R model
     # (V5 uses V850_AVE_Tm5); ADVEC = V850 x HR is used by no R model. Permanent discards.
     "V850_T0", "ADVEC_Tm5", "ADVEC_Tm5xBLOQUEO_CENTRAL_T0",
-    # HR is a real predictor in all 3 R models -> NOT a discard, only deferred for lack
-    # of a reproducible source (see REQUIRED_PENDING below).
-    "HR_AVE_Tm5",
+    # HR_AVE_Tm5 was here while its source was pending; the client confirmed it comes from
+    # GFS RH@1000 hPa (2026-06-26), so it is now produced by the MVP (see DECISIONES.md).
 })
 
 # Out of the MVP but REQUIRED by the model: must be reincorporated in phase 2 (with a
-# reproducible source, e.g. ERA5 humidity). Distinct from the permanent discards above.
-REQUIRED_PENDING: frozenset[str] = frozenset({"HR_AVE_Tm5"})
+# reproducible source). Empty now that HR_AVE_Tm5 is sourced (GFS RH@1000, 2021+); only
+# its 40-year backfill (ERA5 humidity) remains a phase-2 item, not a missing column.
+REQUIRED_PENDING: frozenset[str] = frozenset()
 
-# Columns actually produced by the MVP (39 = 52 PICO - 13 OPTIONAL), preserving PICO order.
+# Columns actually produced by the MVP (40 = 52 PICO - 12 OPTIONAL), preserving PICO order.
 COLUMNS: tuple[str, ...] = tuple(c for c in PICO_COLUMNS if c not in OPTIONAL)
 
 # --- Column groupings used by validation and the merge step ---
@@ -85,7 +85,7 @@ SOURCE_OF: dict[str, str] = {
     **{c: "local" for c in (
         "PPT_mm", "PPT_LE15_T15", "PPT_GT15_T15", "PPT_GE30_T15", "PPT_GE60_T15",
         "PPT_GE80_T15", "TMAX_5d_GE35_X_PPT_LE5_T15", "TMAX_5d_GE35_T15",
-        "PPT_LE5_Tm20", "N_TMAX_GE35_Tm20",
+        "PPT_LE5_Tm20", "N_TMAX_GE35_Tm20", "HR_AVE_Tm5",
     )},
     **{c: "indices" for c in (
         "ENSO1_2_ANOM_Tm7", "MJO_Fase_T0", "MJO_amp_T0", "AAO_AVE_Tm15",

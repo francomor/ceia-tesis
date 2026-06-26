@@ -1,0 +1,97 @@
+Hola Pablo:
+Avancé con la reconstrucción del dataset desde las fuentes (índices, SST, precipitación, temperatura y bloqueos) y la comparación contra tu planilla PRONOSEQ_dataset_PICO. 
+La coincidencia es muy buena en casi todas las variables. 
+Tengo las siguientes dudas:
+1. ¿Qué fuente de precipitación usaste? GPM?
+2. ENSO Niño 1+2. ¿Usaste el SST estándar (wksst9120.for, columna SST_ANOM) o el relativo (rel_wksst9120.txt)?
+https://www.cpc.ncep.noaa.gov/data/indices/
+Esta es la que estamos bajando, relativa (rel_wksst9120.txt):
+image.png
+Y esta es estándar (wksst9120.for):
+image.png
+3. Suavizado en bloqueos. En el pdf dice: "Suavizado temporal de la serie diaria antes de detección: media móvil de 3 días", pero por lo que charlamos son 3 días de bloqueos "Persistencia mínima: 𝑘 == 3 días. Eso es lo que hace el Excel. ¿Necesitamos esa media móvil?
+image.png
+4. Umbral de bloqueo. Tu planilla usa GHGS < −1. El PDF dice GHGS < -10. ¿Cuál usamos?.
+image.png
+image.png
+6. Hay una humedad relativa (Pico_HR diaria _1981_2024). ¿Esa la necesitamos?
+
+Un detalle: En la planilla TSMAX_ General Pico daily_1981_2025, cuando tomas el 15d+ estás tomando el d0 (hoy), entiendo que eso es data leakage, lo puse desde d1 (sin el día de hoy), ¿está ok?
+ image.png
+
+El notebook es: https://github.com/francomor/ceia-tesis/blob/main/desarrollo/notebooks/05_armado_dataset.ipynb
+En la UI de github podés ver el notebook con sus output, o podés instalar VSCode (es el estándar de la industria para código).
+
+El notebook tiene las salidas con los datos históricos que descargué:
+image.png
+Como referencia, en mi máquina para procesar este volumen de datos el notebook tarda 10 min.
+
+Revísalo y avísame
+----------
+Franco Morero
+R&D Software Engineer
+
+Mobile: +5402302630505
+LinkedIn: https://www.linkedin.com/in/francomorero/
+
+
+Pablo Mauricio Vazquez
+10:21 (hace 40 minutos)
+para mí
+
+
+Originalmente utilice datos de precipitación medida en estación meteorológica. Pero tenemos un trabajo que valida la calidad de datos de los productos generados por NASA (GPM), y la agencia espacial japonesa (JAXA).
+Bajar los de la NASA es más sencillo y tienen baja latencia. Si bien el calibrado es para el producto mensual (generado a partir del diario) como trabajamos con acumulados de 15 y 20 días no deberia haber problema. Te adjunto el trabajo para que lo tengas de referencia, y veas que coeficientes de ajuste utilizamos, para que corrijas el dato de ingreso de GPM (no se toma crudo).
+
+Para ENSO usamos esto: https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for
+
+Para el bloqueo, hacelo igual a la planilla excel. Originalmente pensé en suavizar los datos de entrada originales, pero no son ruidosos, asi que los tomo tal cual (no suavices). Dejá el que esta en la planilla (GHGS<-1). Si bien la bibliografia original indica -10 como valor crítico (hemisferio Norte), acá no existirían bloqueos con un valor tan negativo. Baje el umbral a -1, y aparte complementé con las anomalias del geopotencial a Z500. Me viene al pelo que me lo recordaras. Ya me había olvidado...
+
+HR diaria: SI
+
+Tenés razón. Se me escapó la celda. Si bien esa variable no se usa, no deberia tomar el dia T0.
+
+Veo como hago para instalar VSCode. Calculo que con Positron podré leer los notebooks (no me quería llenar de programas, como Jupyter notebooks) pero veo como lo soluciono y te cuento.
+Excelente laburo!
+
+
+De: Franco Morero <francomorero96@gmail.com>
+Enviado: viernes, 26 de junio de 2026 09:38
+Para: Pablo Mauricio Vazquez <vazquez.pablo@inta.gob.ar>
+Asunto: Construcción del dataset
+ 
+ATENCION: Este correo proviene de un remitente externo al INTA.
+No ingrese a ningún enlace ni abra archivos adjuntos si no reconoce fehacientemente al remitente y/o al contenido como seguro.
+
+Franco Morero <francomorero96@gmail.com>
+10:39 (hace 21 minutos)
+para Pablo
+
+Buenísimo, entonces.
+1. Uso GPM; le agrego el ajuste. ¿Me pasas el trabajo? Creo que se te olvidó adjuntar
+2. Cambio ENSO a wksst9120.for, en un correo anterior mencionaste el txt, por eso la confusión:
+image.png
+3. Perfecto
+4. ¿Para HR diaria uso la planilla esa de pico como fuente? Tiene hasta el fin de 2024. ¿La tenés actualizada? ¿O de dónde bajamos ese dato?
+
+----------
+Franco Morero
+R&D Software Engineer
+
+Mobile: +5402302630505
+LinkedIn: https://www.linkedin.com/in/francomorero/
+
+Pablo Mauricio Vazquez
+Archivos adjuntos
+10:50 (hace 10 minutos)
+para mí
+
+
+Hr deberias estar bajandola desde los archivos *.grib2 (gfs). Si no es asi, fijate que deberias poder elegir una variable RH (relative humidity) a 1000 mBa (o hPa, es lo mismo). Eso es a nivel del suelo
+
+De: Franco Morero <francomorero96@gmail.com>
+Enviado: viernes, 26 de junio de 2026 10:39
+Para: Pablo Mauricio Vazquez <vazquez.pablo@inta.gob.ar>
+Asunto: Re: Construcción del dataset
+ Un archivo adjunto
+  •  Analizados por Gmail

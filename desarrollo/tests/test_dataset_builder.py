@@ -20,8 +20,11 @@ def daily(values, start="2020-01-01"):
 
 def test_schema_counts():
     assert len(schema.PICO_COLUMNS) == 52
-    assert len(schema.COLUMNS) == 39   # 52 - 9 fcast/gpcc/c - 4 HR/V850/ADVEC
-    assert {"HR_AVE_Tm5", "V850_T0", "ADVEC_Tm5"}.isdisjoint(schema.COLUMNS)
+    assert len(schema.COLUMNS) == 40   # 52 - 8 fcast/c - GPCC - 3 V850/ADVEC
+    # V850/ADVEC stay out; HR_AVE_Tm5 is now produced (GFS RH@1000) and IS in COLUMNS
+    assert {"V850_T0", "ADVEC_Tm5"}.isdisjoint(schema.COLUMNS)
+    assert "HR_AVE_Tm5" in schema.COLUMNS
+    assert not schema.REQUIRED_PENDING
     assert schema.OPTIONAL.isdisjoint(schema.COLUMNS)
     # MVP order is the PICO order with optional columns removed
     assert schema.COLUMNS == tuple(c for c in schema.PICO_COLUMNS if c not in schema.OPTIONAL)
@@ -84,20 +87,49 @@ def test_forward_count_ge():
 
 # --- build_local ---------------------------------------------------------------------
 
+def test_correct_gpm_daily():
+    a, b = local.config.GPM_FIT_A, local.config.GPM_FIT_B
+    n = local.config.GPM_DAYS_PER_MONTH
+    s = daily([0.0, 1.0, 10.0])
+    out = local.correct_gpm_daily(s)
+    # dry day -> (0 - a/n)/b is negative -> clipped to 0
+    assert out.iloc[0] == 0.0
+    assert out.iloc[2] == pytest.approx((10.0 - a / n) / b)
+    # the daily intercept reconciles linearly: over M observed days with total GPM_m,
+    # the corrected sum is (GPM_m - M*a/n)/b (exact monthly inversion when M == n)
+    M = 30
+    gpm_m = 90.0
+    month = daily([gpm_m / M] * M)
+    assert local.correct_gpm_daily(month).sum() == pytest.approx((gpm_m - M * a / n) / b)
+
+
 def test_build_local_target_and_dry():
     n = 40
     ppt = daily([0.0] * n)
-    ppt.iloc[20:25] = 10.0           # 50 mm spread over days 20..24
+    ppt.iloc[20:25] = 10.0           # raw GPM; correction keeps it well above the threshold
     tmax = daily([20.0] * n)
-    out = local.build_local(ppt, tmax)
-    # day 19: future [20..34] sums 50 mm -> GE30 = 1
+    hr = daily([60.0] * n)
+    out = local.build_local(ppt, tmax, hr)
+    # day 19: future [20..34] corrected sum stays >= 30 mm -> GE30 = 1
     assert out["PPT_GE30_T15"].iloc[19] == 1.0
-    # prior-drought: day 19 trailing 20d sum = 0 <= 5 -> 1
+    # prior-drought: day 19 trailing 20d corrected sum = 0 <= 5 -> 1
     assert out["PPT_LE5_Tm20"].iloc[19] == 1.0
     # warm-up: first 19 days have no 20-day window -> NaN, not a spurious 0
     assert out["PPT_LE5_Tm20"].iloc[:19].isna().all()
     # tail future window incomplete -> NaN target
     assert np.isnan(out["PPT_GE30_T15"].iloc[-1])
+
+
+def test_build_local_hr_trailing_mean():
+    n = 10
+    ppt = daily([0.0] * n)
+    tmax = daily([20.0] * n)
+    hr = daily([float(i) for i in range(n)])   # 0,1,2,...,9
+    out = local.build_local(ppt, tmax, hr)
+    assert "HR_AVE_Tm5" in out.columns
+    # trailing 5-day mean at day 4 = mean(0..4) = 2.0; warm-up before that is NaN
+    assert out["HR_AVE_Tm5"].iloc[4] == pytest.approx(2.0)
+    assert out["HR_AVE_Tm5"].iloc[:4].isna().all()
 
 
 # --- indices -------------------------------------------------------------------------

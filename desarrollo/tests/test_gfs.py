@@ -39,12 +39,11 @@ def test_layouts_cutoff():
     assert gfs._layouts("20210322") == (False, True)
 
 
-def test_build_units_splits_anl_and_forecast():
-    units = gfs.build_units(["20240101"], ("00",), ["sfc-rh-tmax"], ("f006",))
-    ftypes = sorted(u.ftype for u in units)
-    assert ftypes == ["anl", "f006"]
-    anl = next(u for u in units if u.ftype == "anl")
-    assert anl.wanted == (("RH", "1000 mb"),)
+def test_build_units_sfc_rh_anl_only():
+    # sfc-rh is RH@1000 from the analysis only (the GFS forecast TMAX was removed)
+    units = gfs.build_units(["20240101"], ("00",), ["sfc-rh"], ("f006",))
+    assert len(units) == 1 and units[0].ftype == "anl"
+    assert units[0].wanted == (("RH", "1000 mb"),)
 
 
 def test_build_units_anl_only_config():

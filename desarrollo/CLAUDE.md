@@ -13,7 +13,8 @@ descarga de datos:
 - `gpm-download` — precipitación diaria GPM IMERG GeoTIFF GIS desde NASA PPS; extrae el
   raster de lluvia **líquida** `.liquid.tif` (variable objetivo del IS15d).
 - `index-download` — series completas de índices climáticos teleconectivos en un solo
-  archivo de texto: MJO (BoM), ENSO anomalías SST semanal (CPC) y AAO diario (CPC).
+  archivo de texto: MJO (BoM), ENSO SST estándar + anomalía (SSTA) semanal —
+  `wksst9120.for`, CPC— y AAO diario (CPC).
 - `sst-download` — SST diaria NOAA OISST v2.1 (NetCDF) desde NCEI.
 - `tmax-download` — temperatura máxima diaria NOAA CPC Global (NetCDF) desde PSL; un
   archivo por año, año en curso refrescado a diario.
@@ -142,8 +143,9 @@ así que se refresca con `--force` igual que las series de índices; los años p
 fijos y se saltan si existen. `cli._resolve_years` resuelve `--year` (repetible) XOR
 `--start-year/--end-year`, default = año actual (`datetime.date.today().year`); no usa
 `shared.resolve_dates` (trabaja con años, no fechas). Solo descarga el `.nc` crudo.
-Salida: `data/tmax/`. Fuente confirmada por el cliente: este es el TMAX **observado**;
-el TMAX de GFS (`sfc-rh-tmax`) es de pronóstico y se mantiene como predictor.
+Salida: `data/tmax/`. Fuente confirmada por el cliente: este es el TMAX **observado**, la
+fuente correcta. El TMAX de pronóstico de GFS no se usa y **se quitó** del config GFS
+(2026-06-26): el viejo `sfc-rh-tmax` ahora es `sfc-rh` (solo RH@1000).
 
 ### `era5_downloader/` (CLI `era5-download`)
 
@@ -232,14 +234,16 @@ Decisiones no obvias (validadas empíricamente, ver `.claude/plans/`):
    de `gfs.{fecha}/{HH}/atmos/`; antes, directo de `gfs.{fecha}/{HH}/`. `_layouts`
    ordena los intentos por fecha y `download_unit` prueba ambos.
 
-4. **TMAX no está en el análisis.** Es máximo acumulado por ventana: solo existe en
-   forecast (`.fNNN`, desde f003) y a nivel `2 m above ground` (no presión). Por eso la
-   config `sfc-rh-tmax` baja RH del `anl` y TMAX de los forecast indicados por `--fhour`.
+4. **TMAX (forecast) ya no se baja.** El TMAX de GFS solo existe en forecast (`.fNNN`,
+   `2 m above ground`), pero el TMAX que usa el modelo es el **observado de CPC**
+   (`tmax-download`). Por eso se quitó (2026-06-26) y el config quedó como `sfc-rh` (solo
+   RH@1000 del `anl`). El mecanismo de forecast (`--fhour`, `source="forecast"`) sigue
+   disponible por si se agrega otro campo de pronóstico.
 
 5. **Unidad de descarga = (fecha, ciclo, config, ftype).** `build_units` expande cada
    config en una unidad por archivo fuente: una `anl` y/o una por cada `fNNN`. Un GRIB2
-   de salida por unidad → `sfc-rh-tmax` produce dos archivos (`.anl` con RH, `.fNNN` con
-   TMAX). Las descargas son reanudables (se saltan archivos ya existentes).
+   de salida por unidad → con los configs actuales (todos `anl`) cada uno produce un solo
+   archivo. Las descargas son reanudables (se saltan archivos ya existentes).
 
 Para agregar variables/niveles: extender `CONFIGS` (y `CONFIG_DESC`) usando los códigos
 de `VARIABLES`; respetar `source="forecast"` para campos de `FORECAST_ONLY`.
@@ -251,6 +255,11 @@ S3 = pronósticos operativos desde 2021. Para serie homogénea de ~40 años la f
 `era5-download` (backfill 1980-2020, ver `era5_downloader/`); las demás variables ERA5
 para el modelo V5 (T@850/T@500, RH@500, viento V850) siguen pendientes para una fase 2
 posterior.
+
+La **humedad relativa `HR_AVE_Tm5`** del MVP sale de GFS RH@1000 hPa (config
+`sfc-rh`, archivo `.anl`), consumida por `dataset_builder/sources.read_hr_pico`
+(área-media sobre la caja Pico). Cubre 2021+ como el resto de GFS; el backfill de 40 años
+con RH de ERA5 es fase 2.
 
 ## `notebooks/` (investigación de modelos IS15d)
 
