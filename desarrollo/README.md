@@ -433,6 +433,62 @@ data/era5land/era5land.199503.ppt.nc
 
 ---
 
+# dataset-build (armado del dataset PRONOSEQ)
+
+Arma la **tabla diaria de features del IS15d** a partir de los datos crudos en `data/`
+(los que bajan los descargadores de arriba). Junta índices, SST, bloqueos, precipitación
+y variables locales en una sola tabla y la escribe en
+`data/curado/PRONOSEQ_dataset.csv` (escritura atómica `.part` → rename). Toda la lógica de
+cálculo vive en el paquete `dataset_builder/`.
+
+## Uso (CLI)
+
+```bash
+cd desarrollo
+uv run dataset-build --mode full                 # reconstruye todo desde data/ crudo
+uv run dataset-build --mode append               # agrega el último día y cierra targets ya completos
+uv run dataset-build --mode reprocess --days 7   # recalcula y mergea los últimos 7 días
+```
+
+### Opciones
+
+| Opción | Descripción | Default |
+|---|---|---|
+| `--mode` | `full`, `append` o `reprocess` | `full` |
+| `--days N` | Días a reprocesar (solo con `--mode reprocess`) | — |
+
+## Uso sin `uv` (solo Python)
+
+Con el venv del proyecto (`desarrollo/.venv`), sin `uv`:
+
+```bash
+cd desarrollo
+.venv/bin/dataset-build --mode full              # entry point instalado
+.venv/bin/python -m dataset_builder.cli --mode full   # equivalente como módulo
+```
+
+O importando el paquete desde un script/REPL (lo que hacen los notebooks):
+
+```python
+from dataset_builder import build
+df, avisos = build.build_full()                  # tabla completa (DataFrame, lista de avisos)
+```
+
+Grupos por separado, sin escribir CSV:
+
+```python
+from dataset_builder import sources as S, indices, sst, blocking
+anom_sst = sst.build_sst(use_cache=False)
+bdf      = blocking.build_blocking(use_cache=False)
+idf      = indices.build_indices(S.read_aao(), S.read_enso_nino12(), S.read_mjo())
+```
+
+> Correr siempre desde `desarrollo/` (para que `dataset_builder` esté en el path y `data/`
+> resuelva). Requiere los datos crudos ya descargados y las deps del grupo `notebooks`
+> (`uv sync --group notebooks`; `cfgrib` necesita el binario `eccodes`).
+
+---
+
 # Descarga batch (todos los CLIs)
 
 `run_today.sh` corre los descargadores para los **últimos N días** (default 7):
