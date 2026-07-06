@@ -24,6 +24,7 @@ RAW = {
 }
 CACHE = DATA / "cache"
 OUT_CSV = DATA / "curado" / "PRONOSEQ_dataset.csv"   # new name, does not clobber PICO
+PICO_CSV = DATA / "curado" / "PRONOSEQ_dataset_PICO.csv"  # relleno histórico pre-2021
 
 # Vector zone files (WGS84), copied from docs/ into the package so the builder is
 # self-contained (see DECISIONES.md): SST zones (SACZ/BRASIL/ARGENTINA) and the

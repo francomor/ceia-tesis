@@ -85,9 +85,35 @@ def _read_existing() -> pd.DataFrame | None:
     return old
 
 
-def _persist(df_new: pd.DataFrame, *, replace_all: bool) -> int:
+def _read_pico_history() -> pd.DataFrame:
+    """Read the client's PICO dataset as pre-cutoff historical fill.
+
+    Returns the rows of ``config.PICO_CSV`` older than the build cutoff, reindexed to the
+    40-column contract (``schema.COLUMNS``, a subset of PICO's 52). Fills the pre-2021 gap
+    that GFS-based features (blocking, HR) cannot reconstruct. See DECISIONES.md for the
+    accepted inconsistencies (PPT calibration, ``_T15`` convention) at the cutoff seam.
+    """
+    if not config.PICO_CSV.exists():
+        raise FileNotFoundError(
+            f"No se encontró el dataset PICO para el relleno histórico: {config.PICO_CSV}. "
+            "Copiar PRONOSEQ_dataset_PICO.csv a data/curado/ o correr sin --history."
+        )
+    pico = pd.read_csv(config.PICO_CSV)
+    pico.index = pd.to_datetime(pico["date"], format=_DATE_FMT, errors="coerce")
+    pico = pico[pico.index.notna()]  # descarta las filas vacías del final del archivo
+    cutoff = _build_min_date()
+    if cutoff is not None:
+        pico = pico[pico.index < cutoff]
+    return pico.reindex(columns=schema.COLUMNS)
+
+
+def _persist(df_new: pd.DataFrame, *, replace_all: bool, apply_cutoff: bool = True) -> int:
     """Write ``df_new`` to the output CSV, merging with the existing file unless
     ``replace_all``. New rows override old rows on the same date. Returns rows written.
+
+    ``apply_cutoff`` recorta las filas anteriores al cutoff antes de escribir. Se pasa
+    ``False`` cuando el CSV incorpora el relleno histórico PICO (pre-2021), para que el
+    merge no borre esas filas viejas (ver DECISIONES.md / plan de relleno histórico).
     """
     config.OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     if replace_all or (old := _read_existing()) is None:
@@ -97,7 +123,7 @@ def _persist(df_new: pd.DataFrame, *, replace_all: bool) -> int:
         merged = pd.concat([keep, df_new]).sort_index()
     merged = merged.reindex(columns=schema.COLUMNS)
     cutoff = _build_min_date()  # never let a merge resurrect rows older than the cutoff
-    if cutoff is not None:
+    if apply_cutoff and cutoff is not None:
         merged = merged[pd.to_datetime(merged["date"], format=_DATE_FMT) >= cutoff]
     tmp = config.OUT_CSV.with_suffix(".part")
     merged.to_csv(tmp, index=False)
@@ -107,26 +133,39 @@ def _persist(df_new: pd.DataFrame, *, replace_all: bool) -> int:
 
 # --- public modes -------------------------------------------------------------------
 
-def build_full() -> tuple[pd.DataFrame, list[str]]:
-    """Rebuild the whole dataset from scratch."""
+def build_full(include_history: bool = False) -> tuple[pd.DataFrame, list[str]]:
+    """Rebuild the whole dataset from scratch.
+
+    ``include_history=True`` antepone las filas de ``PRONOSEQ_dataset_PICO.csv`` anteriores
+    al cutoff (pre-2021) como relleno histórico, y desactiva el recorte por cutoff al
+    escribir (para no borrar esas filas). Ver DECISIONES.md.
+    """
     df = _assemble()
+    if include_history:
+        df = pd.concat([_read_pico_history(), df]).sort_index()
     warnings = schema.validate(df, strict=False)
-    _persist(df, replace_all=True)
+    _persist(df, replace_all=True, apply_cutoff=not include_history)
     return df, warnings
 
 
 def reprocess(days: int) -> tuple[pd.DataFrame, list[str]]:
-    """Recompute and merge the most recent ``days`` rows (with full lookback context)."""
+    """Recompute and merge the most recent ``days`` rows (with full lookback context).
+
+    No aplica el recorte por cutoff: preserva el histórico PICO ya escrito (pre-2021).
+    """
     df = _assemble().tail(days)
-    _persist(df, replace_all=False)
+    _persist(df, replace_all=False, apply_cutoff=False)
     return df, []
 
 
 def append_last() -> tuple[pd.DataFrame, list[str]]:
-    """Append the latest day and re-close any target whose 15-day window just completed."""
+    """Append the latest day and re-close any target whose 15-day window just completed.
+
+    No aplica el recorte por cutoff: preserva el histórico PICO ya escrito (pre-2021).
+    """
     full = _assemble()
     if full.empty:
         return full, []
     tail = full.tail(config.LOOKAHEAD + 1)
-    _persist(tail, replace_all=False)
+    _persist(tail, replace_all=False, apply_cutoff=False)
     return tail, []

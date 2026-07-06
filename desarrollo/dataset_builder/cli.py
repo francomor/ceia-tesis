@@ -29,6 +29,10 @@ def main(
     days: Optional[int] = typer.Option(
         None, "--days", help="Días a reprocesar (solo con --mode reprocess)."
     ),
+    history: bool = typer.Option(
+        False, "--history/--no-history",
+        help="Rellenar el período pre-2021 con PRONOSEQ_dataset_PICO.csv (solo con --mode full).",
+    ),
 ):
     """Construye el dataset según el modo elegido y reporta un resumen."""
     if mode not in {"full", "append", "reprocess"}:
@@ -37,13 +41,16 @@ def main(
         raise typer.BadParameter("--mode reprocess requiere --days N")
     if mode != "reprocess" and days:
         raise typer.BadParameter("--days solo aplica a --mode reprocess")
+    if history and mode != "full":
+        raise typer.BadParameter("--history solo aplica a --mode full")
 
     console.print(f"[bold]PRONOSEQ dataset[/]  ·  modo [cyan]{mode}[/]"
-                  + (f"  ·  {days} día(s)" if days else ""))
+                  + (f"  ·  {days} día(s)" if days else "")
+                  + ("  ·  [magenta]con relleno histórico PICO[/]" if history else ""))
 
     with console.status("Calculando features…", spinner="dots"):
         if mode == "full":
-            df, warnings = build.build_full()
+            df, warnings = build.build_full(include_history=history)
         elif mode == "append":
             df, warnings = build.append_last()
         else:

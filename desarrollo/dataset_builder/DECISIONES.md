@@ -232,6 +232,35 @@ días) en vez de `0`. `schema.REQUIRED_PENDING` está **vacío** desde el 2026-0
 reincorporó con fuente GFS RH@1000); los descartes permanentes (V850/ADVEC/GPCC/fcast/c) siguen en
 `OPTIONAL`.
 
+## Relleno histórico con PICO (pre-2021) (2026-07-06)
+
+**Qué hace.** La capacidad `build.build_full(include_history=True)`, expuesta en el CLI
+como `dataset-build --mode full --history`, antepone a la reconstrucción propia (2021 en
+adelante) las filas de `data/curado/PRONOSEQ_dataset_PICO.csv` con fecha **anterior a
+2021-01-01** (`config.BUILD_MIN_DATE`). No hay solapamiento: PICO llena solo el hueco
+pre-GFS y el builder es dueño del tramo 2021→presente. Las 52 columnas de PICO se
+reindexan al contrato de 40 columnas `schema.COLUMNS` (se descartan las 12 `OPTIONAL`).
+
+**Inconsistencias conocidas y aceptadas:**
+
+- **Mezcla de calibración de PPT.** El tramo PICO usa la PPT original del cliente; el
+  tramo 2021+ usa GPM corregido por el ajuste Echevarria (decisión 2026-06-26). Por eso
+  `PPT_mm` y sus derivados (bins, target, `PPT_LE5_Tm20`) **no son homogéneos** en el
+  corte 2020/2021.
+- **Convención `_T15`.** PICO arrastra include-d0 y el builder usa exclude-d0, así que
+  hay un **salto de 1 día** en el borde entre ambos tramos.
+- **Semántica limpia (decisión 4).** `N_TMAX_GE35_Tm20`, el target y la métrica espacial
+  de PPT difieren entre tramos.
+
+**Por qué se acepta.** Es lo pedido: usar PICO donde no hay datos propios. El objetivo es
+disponer de ~40 años para entrenar, no de una serie perfectamente homogénea, y el dataset
+se reentrena de todos modos. El backfill reproducible pre-2021 (ERA5, GPM corregido
+histórico) es fase 2 y reemplazaría a PICO.
+
+**Preservar histórico.** `append` y `reprocess` corren con `apply_cutoff=False`, así las
+actualizaciones diarias nunca borran el histórico pre-2021 una vez rellenado; no hay que
+volver a correr `--history`.
+
 ## Implicancia principal
 
 El dataset resultante **diverge del `PRONOSEQ_dataset_PICO.csv` original** (menos columnas + target
@@ -247,6 +276,9 @@ nuevo; no se reutilizan los `.joblib` existentes. La salida se nombra `PRONOSEQ_
    verificar si desaparece la divergencia ~12% vs `PRONOSEQ_dataset_PICO`.
 3. Aceptación explícita de la divergencia por "semántica limpia" (implica reentrenar; ahora también
    por GPM corregido + HR nueva).
-4. ¿La `PRONOSEQ_dataset_PICO.csv` histórica trae PPT **cruda o ya corregida**? Define la estrategia
-   de merge para no mezclar series de distinta calibración con el GPM corregido del builder.
+4. Estrategia de merge: **definida** (ver "Relleno histórico con PICO", 2026-07-06). Se usa PICO
+   tal cual para el tramo pre-2021 y el builder para 2021+, asumiendo la mezcla de calibración. Queda
+   abierto: (a) el backfill homogéneo de fase 2 (ERA5 + GPM corregido histórico) que reemplazaría a
+   PICO; (b) si la PPT de `PRONOSEQ_dataset_PICO.csv` viene **cruda o ya corregida** — esto afecta
+   solo qué tan buena es la costura en el corte, no la estrategia.
 5. HR: ¿área-media (asumido) o punto General Pico? Validar contra los scripts R.
