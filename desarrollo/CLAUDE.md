@@ -282,6 +282,13 @@ columnas, 1982→2023). Target binario `PPT_GE30_T15` (≥30 mm acumulados en 15
   años, grid de hiperparámetros, umbral ponderado (0.45·HSS+0.35·Sens+0.20·Spec).
 - `03_pronoseq_v4_1_1.ipynb` — refactor: mismo RF bajo varios métodos de split temporal,
   métricas consolidadas por método/estación.
+- `06_entrenamiento_xgboost.ipynb` — XGBoost estacional sobre el dataset nuevo
+  (`PRONOSEQ_dataset.csv`); driver del paquete `model_pipeline` (ver su sección).
+- `07_xgboost_split_aleatorio.ipynb` — experimento de control: mismo XGBoost/datos/
+  hiperparámetros que `06` pero con el split aleatorio 70/30 del notebook `01`.
+  Cuantifica la fuga por autocorrelación temporal (AUC 0.81-0.91 aleatorio vs
+  0.49-0.73 temporal): el AUC≈0.95 del RF base era optimismo del split, no habilidad.
+  Los resultados operativos de referencia son los del `06`.
 
 Decisiones no obvias:
 - **Modelan sobre PICO.csv directo** (copiado a `data/curado/`, gitignored como todo
@@ -299,6 +306,45 @@ Deps en grupo `notebooks` de `pyproject.toml`: `uv sync --group notebooks`. `cfg
 headless: `.venv/bin/jupyter nbconvert --to notebook --execute --inplace <nb>` (necesita
 `dangerouslyDisableSandbox`: el kernel Jupyter abre un socket TCP local que el sandbox
 bloquea).
+
+## `model_pipeline/` (CLI `model-pipeline`)
+
+Etapa de modelado que corre **después** de `dataset-build`: consume
+`data/curado/PRONOSEQ_dataset.csv` y entrena los 3 XGBoost estacionales del IS15d.
+Dos subcomandos: `model-pipeline prepare` (corte estacional + imputación + splits) y
+`model-pipeline train` (Optuna + CV mensual + evaluación test). El notebook
+`06_entrenamiento_xgboost.ipynb` es el driver interactivo (solo llama al paquete y
+grafica desde los JSON). Módulos: `config.py` (paths, política de splits, espacio
+Optuna), `metrics.py` (copia documentada de las funciones puras de `pronoseq_ml.py`:
+HSS, umbrales, predictoras por exclusión), `folds.py` (lógica pura de splits),
+`prepare.py`, `train.py`, `artifacts.py` (escritura atómica + cache), `cli.py`.
+
+Decisiones no obvias:
+
+1. **Año de temporada, no calendario.** NDJF cruza el año: nov/dic se asignan al año
+   siguiente (`folds.season_year`) para que una temporada nunca quede partida entre
+   train y test. Test = últimos 3 años de temporada por estación (`TEST_YEARS_N`).
+2. **CV = leave-one-month-out con buffer anti-fuga.** Ninguna de las 10 estrategias de
+   `pronoseq_ml.make_folds` (todas por año) sirve: acá cada mes de la estación rota
+   como validación (todos los años juntos) y del train se purgan las filas cuya ventana
+   del target `[d+1, d+15]` pisa el mes de validación.
+3. **Imputación solo interior; la cola no se inventa.** Continuas → interpolación
+   temporal; binarias/MJO_Fase → persistencia (ffill), ambas con tope
+   `INTERP_LIMIT_DAYS=10` (los huecos reales de 2021 son corridas de ≤5 días). Filas
+   con target NaN (ventana T15 incompleta) se descartan. Postcondición dura: 0 NaN en
+   predictoras o error con detalle.
+4. **Umbral fuera del test.** Optuna maximiza AUC medio de los folds (desacopla
+   hiperparámetros de umbral); el umbral ponderado V5 (0.45·HSS+0.35·Sens+0.20·Spec)
+   se elige sobre las predicciones out-of-fold del pool de train; el test se evalúa
+   una sola vez con el umbral congelado.
+5. **Cache por hash + Optuna reanudable.** `prepare` cachea con sha256 del CSV fuente
+   (`splits/manifest.json`); `train` cachea `results_{estación}.json` contra ese hash.
+   El storage sqlite de Optuna lleva el hash en el nombre del estudio: mismos datos →
+   retoma trials; datos nuevos → estudio fresco. `--force` rehace; `--n-trials` amplía.
+
+Salidas: `data/curado/splits/` ({estación}_{train,test}.csv + manifest) y
+`data/modelos/` (xgb_*.joblib, results_*.json, optuna_*.db). Tests puros en
+`tests/test_model_pipeline.py`.
 
 ## gpm-downloader (precipitación diaria GPM IMERG)
 
