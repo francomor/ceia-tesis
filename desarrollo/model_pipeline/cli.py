@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -54,35 +52,46 @@ def prepare(
 
 @app.command()
 def train(
-    season: Optional[str] = typer.Option(None, "--season", help="Una estación (NDJF/MAMJ/JASO); sin esto, las tres."),
     force: bool = typer.Option(False, "--force", help="Re-entrenar aunque el cache esté vigente."),
-    n_trials: int = typer.Option(config.N_TRIALS, "--n-trials", help="Trials de Optuna por estación."),
+    n_trials: int = typer.Option(config.N_TRIALS, "--n-trials", help="Trials de Optuna."),
+    hindcast: bool = typer.Option(True, "--hindcast/--no-hindcast",
+                                  help="Incluir la tabla de hindcast rolling (métrica robusta)."),
 ):
-    """Entrena los XGBoost estacionales con búsqueda Optuna y CV mensual."""
+    """Entrena el XGBoost global (las 3 estaciones juntas) con búsqueda Optuna y CV mensual."""
     from . import train as trn
 
-    seasons = [season] if season else list(SEASONS)
-    if season and season not in SEASONS:
-        raise typer.BadParameter(f"estación desconocida: {season} (usar NDJF, MAMJ o JASO)")
+    console.print("[bold]Modelo global[/bold]: entrenando…")
+    res = trn.train_global(force=force, n_trials=n_trials, hindcast=hindcast)
 
-    table = Table(title="Modelos XGBoost PRONOSEQ")
-    for col in ("Estación", "Estado", "AUC CV", "AUC test", "HSS test", "Sens", "Spec", "Umbral"):
+    estado = "cache" if res.get("cached") else "entrenado"
+    console.print(
+        f"Estado: {estado} | trials: {res['n_trials']} | AUC CV (12 folds): {res['cv_auc']:.3f} "
+        f"| train: {res['n_train']} filas"
+    )
+
+    table = Table(title="XGBoost global PRONOSEQ — test por estación")
+    for col in ("Estación", "AUC test", "HSS test", "Sens", "Spec", "Umbral", "Hindcast AUC (media±σ)"):
         table.add_column(col, justify="right" if col != "Estación" else "left")
 
-    for s in seasons:
-        console.print(f"[bold]{s}[/bold]: entrenando…")
-        res = trn.train_season(s, force=force, n_trials=n_trials)
-        m = res["test_metrics"]
+    hind = res.get("hindcast") or []
+    for s in SEASONS:
+        m = res["test"]["per_season"][s]["metrics"]
+        aucs = [r["AUC"] for r in hind if r["season"] == s and r["AUC"] is not None]
+        hind_txt = f"{sum(aucs)/len(aucs):.3f}±{(sum((a-sum(aucs)/len(aucs))**2 for a in aucs)/len(aucs))**0.5:.3f}" if aucs else "—"
         table.add_row(
             s,
-            "cache" if res.get("cached") else "entrenado",
-            f"{res['cv_auc']:.3f}",
             f"{m['AUC']:.3f}" if m["AUC"] is not None else "—",
             f"{m['HSS']:.3f}",
             f"{m['sensitivity']:.3f}",
             f"{m['specificity']:.3f}",
-            f"{res['threshold']:.2f}",
+            f"{res['thresholds'][s]:.2f}",
+            hind_txt,
         )
+    ov = res["test"]["overall"]
+    table.add_row("[bold]global[/bold]",
+                  f"{ov['AUC']:.3f}" if ov["AUC"] is not None else "—",
+                  f"{ov['HSS']:.3f}", f"{ov['sensitivity']:.3f}",
+                  f"{ov['specificity']:.3f}", "por estación", "")
     console.print(table)
     console.print(f"Artefactos: [bold]{config.MODELS_DIR}[/bold]")
 

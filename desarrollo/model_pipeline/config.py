@@ -23,7 +23,17 @@ TARGET_WINDOW_DAYS = 15   # the target looks 15 days ahead -> purge buffer in CV
 INTERP_LIMIT_DAYS = 10    # max interior gap to impute (real gaps: 5-day runs in 2021)
 
 # Bump when the prepare/train logic changes in a way that invalidates cached artifacts.
-PIPELINE_VERSION = 1
+# v2: global model (one XGBoost over the 3 seasons, notebook 08 / experiment E4).
+# v3: hindcast fits only on the train pool (test years never train anything).
+PIPELINE_VERSION = 3
+
+# Derived features of the global model: cyclic month encoding + season one-hot
+# (fixed column order; built by train._derived_features).
+DERIVED_FEATURES = ("month_sin", "month_cos", "season_NDJF", "season_MAMJ", "season_JASO")
+
+# Hindcast rolling (reporting metric, notebook 08 / experiment E2): one test
+# season-year at a time, expanding train, starting at this year.
+HINDCAST_START_YEAR = 2018
 
 # --- Optuna search ---
 SEED = 42

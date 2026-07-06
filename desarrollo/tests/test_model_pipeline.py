@@ -108,6 +108,17 @@ def test_month_folds_ndjf_all_four_months():
     assert [f.valid_month for f in cv] == [11, 12, 1, 2]
 
 
+def test_month_folds_global_twelve_months():
+    partes = [season_frame(s, [2010, 2011]) for s in SEASONS]
+    df = (pd.concat(partes, ignore_index=True)
+          .sort_values("date").reset_index(drop=True))
+    cv = folds.month_folds_global(df)
+    assert [f.valid_month for f in cv] == list(range(1, 13))
+    for f in cv:
+        assert not (f.train & f.valid).any()
+        assert f.valid_month not in set(df.loc[f.train, "month"])
+
+
 # --------------------------------------------------------------------------- #
 # imputación
 # --------------------------------------------------------------------------- #

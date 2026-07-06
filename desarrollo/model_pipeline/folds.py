@@ -52,16 +52,16 @@ class MonthFold:
     valid: np.ndarray
 
 
-def month_folds(df_train: pd.DataFrame, season: str,
-                buffer_days: int = config.TARGET_WINDOW_DAYS) -> list[MonthFold]:
-    """Leave-one-month-out folds within a season, pooling all years.
+def _lomo(df_train: pd.DataFrame, months_iter, label: str,
+          buffer_days: int) -> list[MonthFold]:
+    """Leave-one-month-out folds pooling all years.
 
-    For each month ``m`` of the season: valid = rows of month ``m`` (every year),
-    train = rows of the other months. Train rows whose target window
-    ``[d+1, d+buffer_days]`` reaches into the valid month are purged (the target
-    looks 15 days ahead, so the last rows of a train month overlap the label
-    period of the adjacent valid month). The 15-day window spans at most two
-    calendar months, so checking both endpoints covers every overlap.
+    For each month ``m``: valid = rows of month ``m`` (every year), train = rows
+    of the other months. Train rows whose target window ``[d+1, d+buffer_days]``
+    reaches into the valid month are purged (the target looks 15 days ahead, so
+    the last rows of a train month overlap the label period of the adjacent
+    valid month). The 15-day window spans at most two calendar months, so
+    checking both endpoints covers every overlap.
     """
     months = df_train["month"].to_numpy()
     dates = pd.to_datetime(df_train["date"])
@@ -69,10 +69,22 @@ def month_folds(df_train: pd.DataFrame, season: str,
     m_end = (dates + pd.Timedelta(days=buffer_days)).dt.month.to_numpy()
 
     folds: list[MonthFold] = []
-    for m in SEASONS[season]:
+    for m in months_iter:
         valid = months == m
         train = ~valid & (m_start != m) & (m_end != m)
         if not valid.any() or not train.any():
             continue
-        folds.append(MonthFold(f"lomo_{season}_m{m:02d}", m, train, valid))
+        folds.append(MonthFold(f"lomo_{label}_m{m:02d}", m, train, valid))
     return folds
+
+
+def month_folds(df_train: pd.DataFrame, season: str,
+                buffer_days: int = config.TARGET_WINDOW_DAYS) -> list[MonthFold]:
+    """LOMO within one season (4 folds), pooling all years."""
+    return _lomo(df_train, SEASONS[season], season, buffer_days)
+
+
+def month_folds_global(df_train: pd.DataFrame,
+                       buffer_days: int = config.TARGET_WINDOW_DAYS) -> list[MonthFold]:
+    """LOMO over the whole year (12 folds) for the global model."""
+    return _lomo(df_train, range(1, 13), "global", buffer_days)

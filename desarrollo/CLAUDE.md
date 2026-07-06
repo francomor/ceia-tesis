@@ -282,13 +282,21 @@ columnas, 1982→2023). Target binario `PPT_GE30_T15` (≥30 mm acumulados en 15
   años, grid de hiperparámetros, umbral ponderado (0.45·HSS+0.35·Sens+0.20·Spec).
 - `03_pronoseq_v4_1_1.ipynb` — refactor: mismo RF bajo varios métodos de split temporal,
   métricas consolidadas por método/estación.
-- `06_entrenamiento_xgboost.ipynb` — XGBoost estacional sobre el dataset nuevo
+- `06_entrenamiento_xgboost.ipynb` — XGBoost **global** sobre el dataset nuevo
   (`PRONOSEQ_dataset.csv`); driver del paquete `model_pipeline` (ver su sección).
+  Reporta test fijo por estación + hindcast rolling.
 - `07_xgboost_split_aleatorio.ipynb` — experimento de control: mismo XGBoost/datos/
   hiperparámetros que `06` pero con el split aleatorio 70/30 del notebook `01`.
   Cuantifica la fuga por autocorrelación temporal (AUC 0.81-0.91 aleatorio vs
   0.49-0.73 temporal): el AUC≈0.95 del RF base era optimismo del split, no habilidad.
   Los resultados operativos de referencia son los del `06`.
+- `08_experimentos_mejora.ipynb` — 4 experimentos con los hiperparámetros del `06`
+  fijos (aísla el efecto de cada condición de datos): E1 costura 2021 (descartada como
+  causa: AUC no mejora en era PICO pura), E2 hindcast rolling 2018+ (test fijo de 3
+  años es muy ruidoso, σ≈0.12-0.25; adoptar hindcast como métrica), E3 condicionar a
+  sequía (no concluyente, n chico; NDJF sin días de sequía en test), E4 **modelo
+  global** (1 XGBoost, 15 k filas, mes sin/cos + estación one-hot: MAMJ 0.90/JASO 0.81
+  vs 0.73/0.49 estacional — el hallazgo; próximo paso migrar model_pipeline a global).
 
 Decisiones no obvias:
 - **Modelan sobre PICO.csv directo** (copiado a `data/curado/`, gitignored como todo
@@ -310,41 +318,57 @@ bloquea).
 ## `model_pipeline/` (CLI `model-pipeline`)
 
 Etapa de modelado que corre **después** de `dataset-build`: consume
-`data/curado/PRONOSEQ_dataset.csv` y entrena los 3 XGBoost estacionales del IS15d.
-Dos subcomandos: `model-pipeline prepare` (corte estacional + imputación + splits) y
-`model-pipeline train` (Optuna + CV mensual + evaluación test). El notebook
-`06_entrenamiento_xgboost.ipynb` es el driver interactivo (solo llama al paquete y
-grafica desde los JSON). Módulos: `config.py` (paths, política de splits, espacio
-Optuna), `metrics.py` (copia documentada de las funciones puras de `pronoseq_ml.py`:
-HSS, umbrales, predictoras por exclusión), `folds.py` (lógica pura de splits),
-`prepare.py`, `train.py`, `artifacts.py` (escritura atómica + cache), `cli.py`.
+`data/curado/PRONOSEQ_dataset.csv` y entrena el **XGBoost global** del IS15d (las 3
+estaciones juntas). Dos subcomandos: `model-pipeline prepare` (corte estacional +
+imputación + splits) y `model-pipeline train` (Optuna + CV mensual + test + hindcast).
+El notebook `06_entrenamiento_xgboost.ipynb` es el driver interactivo (solo llama al
+paquete y grafica desde el JSON). Módulos: `config.py` (paths, política de splits,
+espacio Optuna), `metrics.py` (copia documentada de las funciones puras de
+`pronoseq_ml.py`: HSS, umbrales, predictoras por exclusión), `folds.py` (lógica pura
+de splits), `prepare.py`, `train.py`, `artifacts.py` (escritura atómica + cache),
+`cli.py`.
 
 Decisiones no obvias:
 
-1. **Año de temporada, no calendario.** NDJF cruza el año: nov/dic se asignan al año
+1. **Modelo global, no 3 estacionales (v2).** El diseño original (un XGBoost por
+   estación, espejo del RF del cliente) se reemplazó tras el notebook `08`/E4: con los
+   mismos tests, el global (15 k filas + `month_sin/cos` + estación one-hot, 38
+   features) dio MAMJ 0.90/JASO 0.81 vs 0.73/0.49 — más datos por modelo domina a la
+   especialización. `train.train_global()` es la única API de entrenamiento.
+2. **Año de temporada, no calendario.** NDJF cruza el año: nov/dic se asignan al año
    siguiente (`folds.season_year`) para que una temporada nunca quede partida entre
    train y test. Test = últimos 3 años de temporada por estación (`TEST_YEARS_N`).
-2. **CV = leave-one-month-out con buffer anti-fuga.** Ninguna de las 10 estrategias de
-   `pronoseq_ml.make_folds` (todas por año) sirve: acá cada mes de la estación rota
-   como validación (todos los años juntos) y del train se purgan las filas cuya ventana
-   del target `[d+1, d+15]` pisa el mes de validación.
-3. **Imputación solo interior; la cola no se inventa.** Continuas → interpolación
+3. **CV = leave-one-month-out (12 folds) con buffer anti-fuga.** Ninguna de las 10
+   estrategias de `pronoseq_ml.make_folds` (todas por año) sirve: cada mes del año
+   rota como validación (todos los años juntos) y del train se purgan las filas cuya
+   ventana del target `[d+1, d+15]` pisa el mes de validación.
+4. **Imputación solo interior; la cola no se inventa.** Continuas → interpolación
    temporal; binarias/MJO_Fase → persistencia (ffill), ambas con tope
    `INTERP_LIMIT_DAYS=10` (los huecos reales de 2021 son corridas de ≤5 días). Filas
    con target NaN (ventana T15 incompleta) se descartan. Postcondición dura: 0 NaN en
    predictoras o error con detalle.
-4. **Umbral fuera del test.** Optuna maximiza AUC medio de los folds (desacopla
-   hiperparámetros de umbral); el umbral ponderado V5 (0.45·HSS+0.35·Sens+0.20·Spec)
-   se elige sobre las predicciones out-of-fold del pool de train; el test se evalúa
-   una sola vez con el umbral congelado.
-5. **Cache por hash + Optuna reanudable.** `prepare` cachea con sha256 del CSV fuente
-   (`splits/manifest.json`); `train` cachea `results_{estación}.json` contra ese hash.
-   El storage sqlite de Optuna lleva el hash en el nombre del estudio: mismos datos →
-   retoma trials; datos nuevos → estudio fresco. `--force` rehace; `--n-trials` amplía.
+5. **Umbral fuera del test, por estación.** Optuna maximiza AUC medio de los folds
+   (desacopla hiperparámetros de umbral); el umbral ponderado V5
+   (0.45·HSS+0.35·Sens+0.20·Spec) se elige **por estación** sobre su subset de
+   predicciones out-of-fold (las tasas base difieren: NDJF 0.64 vs MAMJ/JASO 0.30,
+   espejo de los umbrales por estación del cliente); el test se evalúa una sola vez
+   con los umbrales congelados.
+6. **Hindcast rolling como métrica de reporte.** Además del test fijo, `train`
+   incluye la tabla hindcast (test año de temporada por año desde
+   `HINDCAST_START_YEAR=2018`, train expansivo): el `08`/E2 mostró que el test fijo
+   de 3 años (~360 filas) tiene varianza enorme (σ≈0.12-0.25). `--no-hindcast` lo
+   salta.
+7. **Cache por hash + Optuna reanudable.** `prepare` cachea con sha256 del CSV fuente
+   (`splits/manifest.json`); `train` cachea `results_global.json` contra ese hash y
+   `PIPELINE_VERSION`. El storage sqlite de Optuna lleva el hash en el nombre del
+   estudio: mismos datos → retoma trials; datos nuevos → estudio fresco. `--force`
+   rehace; `--n-trials` amplía.
 
 Salidas: `data/curado/splits/` ({estación}_{train,test}.csv + manifest) y
-`data/modelos/` (xgb_*.joblib, results_*.json, optuna_*.db). Tests puros en
-`tests/test_model_pipeline.py`.
+`data/modelos/` (`xgb_global.joblib`, `results_global.json`, `optuna_global.db`).
+Los `results_{estación}.json` / `xgb_{estación}.joblib` viejos (v1, modelos
+estacionales) quedan en disco como referencia histórica: los notebooks `07`/`08` los
+leen. Tests puros en `tests/test_model_pipeline.py`.
 
 ## gpm-downloader (precipitación diaria GPM IMERG)
 
