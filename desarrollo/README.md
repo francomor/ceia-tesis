@@ -511,10 +511,9 @@ estar publicados aún por latencia: el CLI los marca *no disponible* (SST cae a
 `data/modelos/serving/`).
 
 ```bash
-uv sync --group flows                                    # instala metaflow y deps
-uv run --group flows python flows/daily_flow.py run      # corrida diaria (reusa best_params)
-uv run --group flows python flows/daily_flow.py run --dias 14 --reuse-params false  # Optuna completo
-uv run --group flows python flows/daily_flow.py resume   # retoma tras una falla
+uv run flow run                                  # corrida diaria (reusa best_params)
+uv run flow run --dias 14 --reuse-params false   # Optuna completo
+uv run flow resume                               # retoma tras una falla
 ```
 
 Parámetros: `--dias` (ventana de descarga, default 7), `--reuse-params` (default `true`:
@@ -534,8 +533,9 @@ atómica), `xgb_global.json` (booster portable, sin pickle) y `model_card.json`
 `serving/app.py` carga el modelo publicado y expone la predicción IS15d:
 
 ```bash
-uv sync --group serving
-uv run --group serving uvicorn serving.app:app --host 0.0.0.0 --port 8000
+uv run api                      # sirve en 0.0.0.0:8000 (PORT=8080 uv run api para otro puerto)
+# equivalente explícito, con autoreload para desarrollo:
+uv run uvicorn serving.app:app --reload --port 8000
 ```
 
 Endpoints: `GET /` (info del modelo y región), `GET /health`, `POST /predict`

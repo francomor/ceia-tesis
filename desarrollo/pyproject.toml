@@ -23,6 +23,8 @@ era5-download = "era5_downloader.cli:app"
 era5land-download = "era5land_downloader.cli:app"
 dataset-build = "dataset_builder.cli:app"
 model-pipeline = "model_pipeline.cli:app"
+api = "serving.app:main"
+flow = "flows.daily_flow:main"
 
 [dependency-groups]
 dev = [
@@ -88,6 +90,9 @@ notebooks = [
     "geopandas>=1.1.3",
     "pyarrow>=24.0.0",
 ]
+
+[tool.uv]
+default-groups = ["dev", "serving", "flows", "notebooks"]
 
 [build-system]
 requires = ["hatchling"]

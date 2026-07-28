@@ -6,7 +6,7 @@ refreshes both after a new flow run without restarting the process.
 
 Run (from ``desarrollo/``):
 
-    uv run --group serving uvicorn serving.app:app --host 0.0.0.0 --port 8000
+    uv run api            # (o: uv run uvicorn serving.app:app --reload --port 8000)
 """
 
 from __future__ import annotations
@@ -190,9 +190,13 @@ def reload() -> HealthResponse:
     return health()
 
 
-if __name__ == "__main__":
-    # uvicorn solo acá: es dependencia del grupo serving y este bloque no corre
-    # cuando el módulo lo importan los tests (grupo dev).
+def main() -> None:
+    """Entry point del script ``api`` (``uv run api``). Puerto por env ``PORT``."""
+    # uvicorn solo acá: no hace falta para importar el módulo desde los tests.
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
+    uvicorn.run("serving.app:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
+
+
+if __name__ == "__main__":
+    main()

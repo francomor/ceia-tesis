@@ -7,9 +7,9 @@ to serve under ``data/modelos/serving/``.
 
 Run (from ``desarrollo/``):
 
-    uv run --group flows python flows/daily_flow.py run
-    uv run --group flows python flows/daily_flow.py run --dias 14 --reuse-params false
-    uv run --group flows python flows/daily_flow.py resume   # retoma tras una falla
+    uv run flow run
+    uv run flow run --dias 14 --reuse-params false
+    uv run flow resume        # retoma tras una falla
 
 Notes:
 - The download CLIs always exit 0; here each branch calls the package functions
@@ -297,6 +297,17 @@ class PronoseqDailyFlow(FlowSpec):
         print(f"Modelo: AUC CV {self.cv_auc:.3f} · AUC test {self.test_overall.get('AUC'):.3f} "
               f"· umbrales {self.thresholds}")
         print(f"Publicado en: {self.model_dir}")
+
+
+def main() -> None:
+    """Entry point del script ``flow`` (``uv run flow run``, ``uv run flow resume``).
+
+    Metaflow necesita ejecutar el archivo del flow como ``__main__``; runpy
+    reproduce exactamente el ``python flows/daily_flow.py ...`` documentado.
+    """
+    import runpy
+
+    runpy.run_path(__file__, run_name="__main__")
 
 
 if __name__ == "__main__":

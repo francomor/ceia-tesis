@@ -411,9 +411,9 @@ start → (download_gfs ∥ download_gpm ∥ download_sst ∥ download_tmax ∥ 
 ```
 
 ```bash
-uv run --group flows python flows/daily_flow.py run                # diario (reusa best_params)
-uv run --group flows python flows/daily_flow.py run --reuse-params false   # Optuna completo
-uv run --group flows python flows/daily_flow.py resume             # retoma tras una falla
+uv run flow run                                  # diario (reusa best_params)
+uv run flow run --reuse-params false             # Optuna completo
+uv run flow resume                               # retoma tras una falla
 ```
 
 Decisiones no obvias:
@@ -454,7 +454,7 @@ artefactos y el feature frame en el `lifespan`; si faltan, arranca igual en
 `not_ready`. Env: `PRONOSEQ_MODEL_DIR`, `PORT`.
 
 ```bash
-uv run --group serving uvicorn serving.app:app --host 0.0.0.0 --port 8000
+uv run api    # entry point de [project.scripts]; PORT=8080 uv run api para otro puerto
 ```
 
 `serving/Dockerfile`: python-slim + uvicorn; el modelo y `data/` se montan como volumen.
