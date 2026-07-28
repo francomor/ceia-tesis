@@ -1,261 +1,461 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRONOSEQ IS15d</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-<style>
-  [x-cloak] { display: none !important; }
-</style>
-</head>
-<body class="h-screen flex flex-col bg-slate-100 font-sans text-slate-800"
-      x-data="pronoseq()" x-init="init()">
-
-<header class="bg-slate-900 text-white px-5 py-3 flex items-center gap-4 shadow-md z-10">
-  <div>
-    <h1 class="text-lg font-semibold tracking-tight leading-none">PRONOSEQ</h1>
-    <p class="text-[11px] text-slate-400 leading-tight mt-0.5">
-      IS15d · P(lluvia ≥ 30 mm en 15 días) · región Pico
-    </p>
-  </div>
-  <div class="ml-auto flex items-center gap-2 text-xs" x-show="info" x-cloak>
-    <span class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1">
-      d0 <span class="font-mono" x-text="info?.d0"></span>
-    </span>
-    <span class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1 hidden sm:inline">
-      modelo <span class="font-mono" x-text="info?.model_version?.slice(0, 8)"></span>
-    </span>
-  </div>
-</header>
-
-<main class="flex-1 flex min-h-0">
-
-  <!-- mapa -->
-  <div id="map" class="flex-1" x-show="mapsReady"></div>
-
-  <!-- setup: falta la clave -->
-  <div class="flex-1 grid place-items-center p-8" x-show="!mapsReady" x-cloak>
-    <div class="max-w-lg bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-      <h2 class="text-lg font-semibold mb-2">Falta la clave de Google Maps</h2>
-      <p class="text-sm text-slate-600 leading-relaxed">
-        Crear <code class="bg-slate-100 rounded px-1.5 py-0.5 text-[13px]">serving/.env</code>
-        con
-        <code class="bg-slate-100 rounded px-1.5 py-0.5 text-[13px]">GOOGLE_MAPS_API_KEY=TU_CLAVE</code>
-        (o exportar esa variable de entorno) y recargar la página.
-      </p>
-      <p class="text-sm text-slate-600 mt-3">
-        Alternativa rápida: pasarla por URL con
-        <code class="bg-slate-100 rounded px-1.5 py-0.5 text-[13px]">?key=TU_CLAVE</code>.
-      </p>
-    </div>
-  </div>
-
-  <!-- panel -->
-  <aside class="w-[380px] shrink-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-4 space-y-4">
-
-    <p class="text-[13px] text-slate-500 leading-relaxed">
-      Hacé click dentro del rectángulo (región Pico) para pedirle la predicción al
-      modelo. Fuera del rectángulo la API responde 422: el modelo solo vale en esa región.
-    </p>
-
-    <!-- cargando -->
-    <div class="bg-white rounded-xl border border-slate-200 p-4 text-sm text-slate-500
-                flex items-center gap-3" x-show="loading" x-cloak>
-      <span class="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></span>
-      Consultando el modelo…
-    </div>
-
-    <!-- resultado -->
-    <template x-if="pred">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 pt-4 flex items-center gap-2">
-          <span class="text-[11px] font-medium uppercase tracking-wide rounded-full px-2.5 py-0.5
-                       bg-blue-50 text-blue-700 border border-blue-100" x-text="pred.season"></span>
-          <span class="text-[11px] font-medium rounded-full px-2.5 py-0.5
-                       bg-slate-100 text-slate-600 border border-slate-200"
-                x-text="'umbral ' + pred.threshold.toFixed(2)"></span>
-        </div>
-        <div class="px-4 pb-1">
-          <div class="text-5xl font-bold tabular-nums mt-2"
-               :class="pred.label ? 'text-blue-700' : 'text-slate-500'"
-               x-text="(pred.proba * 100).toFixed(1) + ' %'"></div>
-          <div class="text-sm font-medium mt-1"
-               :class="pred.label ? 'text-blue-700' : 'text-slate-500'"
-               x-text="pred.label ? 'Evento probable: lluvia ≥ 30 mm'
-                                  : 'Evento no probable (proba < umbral)'"></div>
-        </div>
-        <dl class="mt-3 border-t border-slate-100 text-[13px]">
-          <div class="flex justify-between px-4 py-1.5">
-            <dt class="text-slate-500">Coordenada</dt>
-            <dd class="font-mono" x-text="coord"></dd>
-          </div>
-          <div class="flex justify-between px-4 py-1.5 bg-slate-50">
-            <dt class="text-slate-500">d0 (features)</dt>
-            <dd class="font-mono" x-text="pred.d0"></dd>
-          </div>
-          <div class="flex justify-between px-4 py-1.5">
-            <dt class="text-slate-500">Ventana</dt>
-            <dd class="font-mono" x-text="pred.window_start + ' → ' + pred.window_end"></dd>
-          </div>
-          <div class="flex justify-between px-4 py-1.5 bg-slate-50 rounded-b-xl">
-            <dt class="text-slate-500">Modelo</dt>
-            <dd class="font-mono text-[12px]" x-text="pred.model_version"></dd>
-          </div>
-        </dl>
-      </div>
-    </template>
-
-    <!-- error -->
-    <div class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3.5 text-[13px]
-                leading-relaxed whitespace-pre-wrap" x-show="error" x-text="error" x-cloak></div>
-
-    <!-- serie -->
-    <template x-if="series.length">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-        <h3 class="text-sm font-semibold">Últimos 90 días</h3>
-        <p class="text-[12px] text-slate-500 mt-0.5 mb-2 leading-relaxed">
-          Probabilidad diaria del IS15d hasta d0 = <span x-text="info?.d0"></span>
-          (regional, no depende del punto). Punteado: umbral estacional.
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PRONOSEQ IS15d</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+    ></script>
+    <style>
+      [x-cloak] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body
+    class="h-screen flex flex-col bg-slate-100 font-sans text-slate-800"
+    x-data="pronoseq()"
+    x-init="init()"
+  >
+    <header
+      class="bg-slate-900 text-white px-5 py-3 flex items-center gap-4 shadow-md z-10"
+    >
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight leading-none">
+          PRONOSEQ
+        </h1>
+        <p class="text-[11px] text-slate-400 leading-tight mt-0.5">
+          IS15d · P(lluvia ≥ 30 mm en 15 días) · región Pico
         </p>
-        <svg viewBox="0 0 320 130" class="w-full">
-          <line x1="28" y1="10" x2="28" y2="110" stroke="#e2e8f0"/>
-          <line x1="28" y1="110" x2="315" y2="110" stroke="#e2e8f0"/>
-          <text x="24" y="14" font-size="9" text-anchor="end" fill="#94a3b8">1</text>
-          <text x="24" y="113" font-size="9" text-anchor="end" fill="#94a3b8">0</text>
-          <polyline :points="path('threshold')" fill="none" stroke="#94a3b8"
-                    stroke-width="1.5" stroke-dasharray="4 3"/>
-          <polyline :points="path('proba')" fill="none" stroke="#2563eb" stroke-width="2"/>
-          <circle :cx="lastX()" :cy="lastY()" r="3.5" fill="#2563eb"/>
-          <text x="30" y="126" font-size="9" fill="#94a3b8" x-text="series[0]?.date"></text>
-          <text x="315" y="126" font-size="9" text-anchor="end" fill="#94a3b8"
-                x-text="'d0: ' + (info?.d0 || '')"></text>
-        </svg>
       </div>
-    </template>
-
-    <!-- servicio -->
-    <template x-if="info">
-      <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <h3 class="text-sm font-semibold mb-2">Servicio</h3>
-        <dl class="text-[13px] space-y-1.5">
-          <div class="flex justify-between">
-            <dt class="text-slate-500">Estado</dt>
-            <dd>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full"
-                      :class="info.d0 ? 'bg-emerald-500' : 'bg-red-500'"></span>
-                <span x-text="info.d0 ? 'listo' : 'sin modelo'"></span>
-              </span>
-            </dd>
-          </div>
-          <div class="flex justify-between">
-            <dt class="text-slate-500">Features</dt>
-            <dd class="font-mono" x-text="info.features"></dd>
-          </div>
-          <div class="flex justify-between">
-            <dt class="text-slate-500">Umbrales</dt>
-            <dd class="font-mono text-[12px]"
-                x-text="Object.entries(info.thresholds || {})
-                          .map(([s, t]) => s + ' ' + t.toFixed(2)).join(' · ')"></dd>
-          </div>
-        </dl>
+      <div
+        class="ml-auto flex items-center gap-2 text-xs"
+        x-show="info"
+        x-cloak
+      >
+        <span
+          class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1"
+          title="Última fecha con todas las fuentes de datos completas (d0). El pronóstico cubre los 15 días siguientes."
+        >
+          Datos actualizados al
+          <span class="font-medium" x-text="fmtDate(info?.d0)"></span>
+        </span>
       </div>
-    </template>
+    </header>
 
-  </aside>
-</main>
+    <main class="flex-1 flex min-h-0">
+      <!-- mapa -->
+      <div id="map" class="flex-1" x-show="mapsReady"></div>
 
-<script>
-function pronoseq() {
-  return {
-    info: null, pred: null, error: null, loading: false,
-    coord: "", mapsReady: false, map: null, marker: null, series: [],
+      <!-- setup: falta la clave -->
+      <div
+        class="flex-1 grid place-items-center p-8"
+        x-show="!mapsReady"
+        x-cloak
+      >
+        <div
+          class="max-w-lg bg-white rounded-2xl shadow-sm border border-slate-200 p-8"
+        >
+          <h2 class="text-lg font-semibold mb-2">
+            Falta la clave de Google Maps
+          </h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Creá
+            <code class="bg-slate-100 rounded px-1.5 py-0.5 text-[13px]"
+              >serving/.env</code
+            >
+            con
+            <code class="bg-slate-100 rounded px-1.5 py-0.5 text-[13px]"
+              >GOOGLE_MAPS_API_KEY=TU_CLAVE</code
+            >
+            (o exportá esa variable de entorno) y recargá la página.
+          </p>
+          <p class="text-sm text-slate-600 mt-3">
+            Alternativa rápida: pasarla por URL con
+            <code class="bg-slate-100 rounded px-1.5 py-0.5 text-[13px]"
+              >?key=TU_CLAVE</code
+            >.
+          </p>
+        </div>
+      </div>
 
-    async init() {
-      // Info del servicio (incluye la región Pico para dibujar el rectángulo).
-      try {
-        this.info = await (await fetch("/info")).json();
-      } catch {
-        this.error = "No se pudo hablar con la API. ¿Está corriendo uvicorn?";
-        return;
+      <!-- panel -->
+      <aside
+        class="w-[380px] shrink-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-4 space-y-4"
+      >
+        <div
+          class="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-[13px] text-blue-900 leading-relaxed"
+        >
+          <span class="font-semibold">¿Cómo se usa?</span>
+          Hacé click en un punto dentro del área celeste del mapa para ver la
+          probabilidad de que llueva al menos 30 mm en los próximos 15 días. El
+          modelo solo vale dentro de esa área (región Pico) y trabaja con tres
+          épocas del año, cada una con su propio umbral de "probable": NDJF
+          (noviembre a febrero), MAMJ (marzo a junio) y JASO (julio a octubre).
+        </div>
+
+        <!-- cargando -->
+        <div
+          class="bg-white rounded-xl border border-slate-200 p-4 text-sm text-slate-500 flex items-center gap-3"
+          x-show="loading"
+          x-cloak
+        >
+          <span
+            class="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"
+          ></span>
+          Consultando el modelo…
+        </div>
+
+        <!-- resultado -->
+        <template x-if="pred">
+          <div
+            class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+          >
+            <div class="px-4 pt-4">
+              <p
+                class="text-[12px] uppercase tracking-wide font-medium text-slate-400"
+              >
+                Probabilidad de lluvia ≥ 30 mm en 15 días
+              </p>
+              <div
+                class="text-5xl font-bold tabular-nums mt-1"
+                :class="pred.label ? 'text-blue-700' : 'text-slate-500'"
+                x-text="(pred.proba * 100).toFixed(0) + ' %'"
+              ></div>
+              <div
+                class="text-sm font-medium mt-1.5 mb-1 flex items-center gap-1.5"
+                :class="pred.label ? 'text-blue-700' : 'text-slate-500'"
+              >
+                <span
+                  x-text="pred.label
+                    ? 'Es probable que llueva al menos 30 mm en este período.'
+                    : 'Es poco probable que llueva 30 mm en este período.'"
+                ></span>
+              </div>
+              <p
+                class="text-[12px] text-slate-400 leading-snug pb-1"
+                x-text="'Para esta época del año (' + pred.season + '), el modelo considera «probable» a partir del '
+                     + (pred.threshold * 100).toFixed(0) + ' %.'"
+              ></p>
+            </div>
+            <dl class="mt-2 border-t border-slate-100 text-[13px]">
+              <div class="flex justify-between px-4 py-1.5">
+                <dt class="text-slate-500">Punto elegido</dt>
+                <dd class="font-mono" x-text="coord"></dd>
+              </div>
+              <div
+                class="flex justify-between px-4 py-1.5 bg-slate-50 rounded-b-xl"
+              >
+                <dt class="text-slate-500">Período pronosticado</dt>
+                <dd
+                  x-text="fmtDate(pred.window_start) + ' al ' + fmtDate(pred.window_end)"
+                ></dd>
+              </div>
+            </dl>
+          </div>
+        </template>
+
+        <!-- error -->
+        <div
+          class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3.5 text-[13px] leading-relaxed whitespace-pre-wrap"
+          x-show="error"
+          x-text="error"
+          x-cloak
+        ></div>
+
+        <!-- serie -->
+        <template x-if="series.length">
+          <div
+            class="bg-white rounded-xl border border-slate-200 shadow-sm p-4"
+          >
+            <h3 class="text-sm font-semibold">¿Cómo venía la probabilidad?</h3>
+            <p class="text-[12px] text-slate-500 mt-0.5 mb-2 leading-relaxed">
+              Evolución de los últimos 90 días para toda la región (no depende
+              del punto elegido). La línea punteada marca desde dónde el modelo
+              lo considera probable.
+            </p>
+            <svg viewBox="0 0 320 130" class="w-full">
+              <line x1="28" y1="10" x2="28" y2="110" stroke="#e2e8f0" />
+              <line x1="28" y1="110" x2="315" y2="110" stroke="#e2e8f0" />
+              <text
+                x="24"
+                y="14"
+                font-size="9"
+                text-anchor="end"
+                fill="#94a3b8"
+              >
+                1
+              </text>
+              <text
+                x="24"
+                y="113"
+                font-size="9"
+                text-anchor="end"
+                fill="#94a3b8"
+              >
+                0
+              </text>
+              <polyline
+                :points="path('threshold')"
+                fill="none"
+                stroke="#94a3b8"
+                stroke-width="1.5"
+                stroke-dasharray="4 3"
+              />
+              <polyline
+                :points="path('proba')"
+                fill="none"
+                stroke="#2563eb"
+                stroke-width="2"
+              />
+              <circle :cx="lastX()" :cy="lastY()" r="3.5" fill="#2563eb" />
+              <text
+                x="30"
+                y="126"
+                font-size="9"
+                fill="#94a3b8"
+                x-text="fmtDate(series[0]?.date)"
+              ></text>
+              <text
+                x="315"
+                y="126"
+                font-size="9"
+                text-anchor="end"
+                fill="#94a3b8"
+                x-text="'último dato: ' + fmtDate(info?.d0)"
+              ></text>
+            </svg>
+          </div>
+        </template>
+
+        <!-- servicio -->
+        <template x-if="info">
+          <details class="bg-white rounded-xl border border-slate-200 p-4">
+            <summary
+              class="text-sm font-semibold cursor-pointer select-none text-slate-600"
+            >
+              Detalles técnicos
+            </summary>
+            <dl class="text-[13px] space-y-1.5 mt-3">
+              <div class="flex justify-between">
+                <dt class="text-slate-500">Estado</dt>
+                <dd>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span
+                      class="w-2 h-2 rounded-full"
+                      :class="info.d0 ? 'bg-emerald-500' : 'bg-red-500'"
+                    ></span>
+                    <span x-text="info.d0 ? 'listo' : 'sin modelo'"></span>
+                  </span>
+                </dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-500">d0</dt>
+                <dd class="font-mono" x-text="info.d0"></dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-500">Features</dt>
+                <dd class="font-mono" x-text="info.features"></dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-500">Umbrales</dt>
+                <dd
+                  class="font-mono text-[12px]"
+                  x-text="Object.entries(info.thresholds || {})
+                          .map(([s, t]) => s + ' ' + t.toFixed(2)).join(' · ')"
+                ></dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-500">Modelo</dt>
+                <dd
+                  class="font-mono text-[12px]"
+                  x-text="info.model_version"
+                ></dd>
+              </div>
+            </dl>
+          </details>
+        </template>
+      </aside>
+    </main>
+
+    <script>
+      function pronoseq() {
+        // map/marker viven fuera del estado de Alpine: el Proxy reactivo rompe
+        // los objetos de Google Maps (marker.setMap(null) falla en silencio y
+        // los pins viejos quedan en el mapa).
+        let map = null;
+        let marker = null;
+        return {
+          info: null,
+          pred: null,
+          error: null,
+          loading: false,
+          coord: "",
+          mapsReady: false,
+          series: [],
+
+          // "2026-07-25" → "25 jul 2026" (es-AR); fechas ISO crudas confunden al usuario final.
+          fmtDate(iso) {
+            if (!iso) return "";
+            const d = new Date(iso + "T00:00:00");
+            return d.toLocaleDateString("es-AR", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            });
+          },
+
+          async init() {
+            // Info del servicio (incluye la región Pico para dibujar el rectángulo).
+            try {
+              this.info = await (await fetch("/info")).json();
+            } catch {
+              this.error =
+                "No se pudo conectar con el servidor. Probá recargar la página en un rato.";
+              return;
+            }
+            this.loadSeries();
+            // Clave inyectada por el server desde serving/.env (GOOGLE_MAPS_API_KEY);
+            // ?key=... en la URL la pisa (comodidad de desarrollo).
+            const injected = "__GOOGLE_MAPS_API_KEY__";
+            const key =
+              new URLSearchParams(location.search).get("key") ||
+              (injected.startsWith("__") ? "" : injected);
+            if (!key) return; // muestra las instrucciones de setup
+            const s = document.createElement("script");
+            s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}`;
+            s.onload = () => {
+              this.mapsReady = true;
+              this.$nextTick(() => this.drawMap());
+            };
+            s.onerror = () => {
+              this.error = "No cargó Google Maps (¿clave inválida?).";
+            };
+            document.head.appendChild(s);
+          },
+
+          drawMap() {
+            const r = this.info.region; // PICO_BOX: lon_min/lon_max/lat_min/lat_max
+            const bounds = {
+              north: r.lat_max,
+              south: r.lat_min,
+              east: r.lon_max,
+              west: r.lon_min,
+            };
+            const center = {
+              lat: (r.lat_min + r.lat_max) / 2,
+              lng: (r.lon_min + r.lon_max) / 2,
+            };
+
+            map = new google.maps.Map(document.getElementById("map"), {
+              center,
+              zoom: 8,
+              mapTypeId: "roadmap",
+              // Solo modo mapa, sin controles que distraigan; el cursor de cruz
+              // comunica "acá se hace click para pedir la predicción".
+              mapTypeControl: false,
+              streetViewControl: false,
+              fullscreenControl: false,
+              draggableCursor: "crosshair",
+              draggingCursor: "grabbing",
+            });
+            new google.maps.Rectangle({
+              map,
+              bounds,
+              fillColor: "#2563eb",
+              fillOpacity: 0.08,
+              strokeColor: "#2563eb",
+              strokeWeight: 2,
+              clickable: false,
+            });
+            map.fitBounds(bounds);
+            map.addListener("click", (e) =>
+              this.predict(e.latLng.lng(), e.latLng.lat()),
+            );
+          },
+
+          async loadSeries() {
+            try {
+              const res = await fetch("/series?days=90");
+              if (res.ok) this.series = (await res.json()).points;
+            } catch {
+              /* la serie es contexto: sin ella el resto sigue andando */
+            }
+          },
+
+          // Coordenadas SVG (viewBox 320x130; área de datos x:28-315, y:10-110).
+          sx(i) {
+            return (
+              28 +
+              (315 - 28) *
+                (this.series.length > 1 ? i / (this.series.length - 1) : 1)
+            );
+          },
+          sy(v) {
+            return 110 - v * 100;
+          },
+          path(field) {
+            return this.series
+              .map(
+                (p, i) =>
+                  `${this.sx(i).toFixed(1)},${this.sy(p[field]).toFixed(1)}`,
+              )
+              .join(" ");
+          },
+          lastX() {
+            return this.sx(this.series.length - 1);
+          },
+          lastY() {
+            return this.series.length
+              ? this.sy(this.series[this.series.length - 1].proba)
+              : 0;
+          },
+
+          async predict(lon, lat) {
+            this.pred = null;
+            this.error = null;
+            this.loading = true;
+            this.coord = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+            // Un solo pin: el del último punto consultado.
+            if (marker) marker.setMap(null);
+            marker = new google.maps.Marker({
+              map,
+              position: { lat, lng: lon },
+            });
+            try {
+              const res = await fetch("/predict", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ lon, lat }),
+              });
+              const body = await res.json();
+              if (!res.ok) {
+                this.error =
+                  res.status === 422
+                    ? "Ese punto queda fuera del área de pronóstico. Hacé click dentro del rectángulo celeste."
+                    : body.detail || `Error ${res.status}`;
+                marker.setIcon(
+                  "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
+                );
+              } else {
+                this.pred = body;
+                marker.setIcon(
+                  body.label
+                    ? "https://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+                    : "https://maps.google.com/mapfiles/ms/icons/ltblue-dot.png",
+                );
+              }
+            } catch (e) {
+              this.error = String(e);
+            } finally {
+              this.loading = false;
+            }
+          },
+        };
       }
-      this.loadSeries();
-      // Clave inyectada por el server desde serving/.env (GOOGLE_MAPS_API_KEY);
-      // ?key=... en la URL la pisa (comodidad de desarrollo).
-      const injected = "__GOOGLE_MAPS_API_KEY__";
-      const key = new URLSearchParams(location.search).get("key")
-                  || (injected.startsWith("__") ? "" : injected);
-      if (!key) return;                 // muestra las instrucciones de setup
-      const s = document.createElement("script");
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}`;
-      s.onload = () => { this.mapsReady = true; this.$nextTick(() => this.drawMap()); };
-      s.onerror = () => { this.error = "No cargó Google Maps (¿clave inválida?)."; };
-      document.head.appendChild(s);
-    },
-
-    drawMap() {
-      const r = this.info.region;      // PICO_BOX: lon_min/lon_max/lat_min/lat_max
-      const bounds = { north: r.lat_max, south: r.lat_min, east: r.lon_max, west: r.lon_min };
-      const center = { lat: (r.lat_min + r.lat_max) / 2, lng: (r.lon_min + r.lon_max) / 2 };
-
-      this.map = new google.maps.Map(document.getElementById("map"), {
-        center, zoom: 8, mapTypeId: "terrain", streetViewControl: false,
-      });
-      new google.maps.Rectangle({
-        map: this.map, bounds, fillColor: "#2563eb", fillOpacity: 0.08,
-        strokeColor: "#2563eb", strokeWeight: 2, clickable: false,
-      });
-      this.map.fitBounds(bounds);
-      this.map.addListener("click", (e) => this.predict(e.latLng.lng(), e.latLng.lat()));
-    },
-
-    async loadSeries() {
-      try {
-        const res = await fetch("/series?days=90");
-        if (res.ok) this.series = (await res.json()).points;
-      } catch { /* la serie es contexto: sin ella el resto sigue andando */ }
-    },
-
-    // Coordenadas SVG (viewBox 320x130; área de datos x:28-315, y:10-110).
-    sx(i) { return 28 + (315 - 28) * (this.series.length > 1 ? i / (this.series.length - 1) : 1); },
-    sy(v) { return 110 - v * 100; },
-    path(field) {
-      return this.series.map((p, i) => `${this.sx(i).toFixed(1)},${this.sy(p[field]).toFixed(1)}`).join(" ");
-    },
-    lastX() { return this.sx(this.series.length - 1); },
-    lastY() { return this.series.length ? this.sy(this.series[this.series.length - 1].proba) : 0; },
-
-    async predict(lon, lat) {
-      this.pred = null; this.error = null; this.loading = true;
-      this.coord = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-      if (this.marker) this.marker.setMap(null);
-      this.marker = new google.maps.Marker({ map: this.map, position: { lat, lng: lon } });
-      try {
-        const res = await fetch("/predict", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ lon, lat }),
-        });
-        const body = await res.json();
-        if (!res.ok) {
-          this.error = body.detail || `Error ${res.status}`;
-          this.marker.setIcon("https://maps.google.com/mapfiles/ms/icons/red-dot.png");
-        } else {
-          this.pred = body;
-          this.marker.setIcon(body.label
-            ? "https://maps.google.com/mapfiles/ms/icons/blue-dot.png"
-            : "https://maps.google.com/mapfiles/ms/icons/ltblue-dot.png");
-        }
-      } catch (e) {
-        this.error = String(e);
-      } finally {
-        this.loading = false;
-      }
-    },
-  };
-}
-</script>
-</body>
+    </script>
+  </body>
 </html>
