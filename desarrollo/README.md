@@ -544,6 +544,21 @@ región Pico o responde 422), `POST /reload` (recarga artefactos tras una corrid
 flow). Env: `PRONOSEQ_MODEL_DIR` (default `data/modelos/serving`). Docker:
 `serving/Dockerfile` (el modelo y `data/` se montan como volumen).
 
+Frontend web en `GET /app/` (`serving/frontend/index.html`, Alpine.js + Google Maps):
+muestra el rectángulo de la región Pico sobre el mapa; un click adentro consulta
+`POST /predict` y muestra probabilidad, umbral estacional y ventana de pronóstico.
+La clave de la API de Google Maps JavaScript se lee de `serving/.env` (copiar
+`serving/.env.example`, no se versiona) o de la variable de entorno
+`GOOGLE_MAPS_API_KEY`, y el server la inyecta en el HTML al servirlo:
+
+```bash
+cp serving/.env.example serving/.env   # completar GOOGLE_MAPS_API_KEY=...
+uv run --group serving uvicorn serving.app:app --port 8000
+# abrir http://localhost:8000/app/
+```
+
+Para una prueba rápida sin `.env`, `?key=TU_CLAVE` en la URL la pisa.
+
 La lógica de inferencia (carga de artefactos, armado del vector de features sobre la
 cola del dataset, validación de región, umbral estacional) vive en
 `shared/inference.py` y la comparten la API y los notebooks `09` (predicción con el

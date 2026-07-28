@@ -41,6 +41,22 @@ class PredictResponse(BaseModel):
     model_version: str = Field(..., description="Hash corto del dataset + fecha de entrenamiento.")
 
 
+class SeriesPoint(BaseModel):
+    date: datetime.date
+    proba: float
+    threshold: float
+    season: str
+    label: bool
+
+
+class SeriesResponse(BaseModel):
+    """Serie diaria de predicciones hasta d0 (contexto; es regional, no depende
+    de la coordenada consultada)."""
+
+    d0: datetime.date
+    points: list[SeriesPoint]
+
+
 class HealthResponse(BaseModel):
     status: str = Field(..., description='"ok" o "not_ready".')
     model_loaded: bool

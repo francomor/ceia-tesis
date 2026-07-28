@@ -109,6 +109,40 @@ def test_predict_not_ready_503(client_not_ready):
     assert "modelo no disponible" in r.json()["detail"]
 
 
+def test_series_returns_daily_points(client):
+    r = client.get("/series?days=5")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["d0"] == "2026-07-10"
+    assert len(body["points"]) == 6            # d0-5 .. d0 inclusive
+    p = body["points"][-1]
+    assert p["date"] == "2026-07-10"
+    assert p["proba"] == pytest.approx(0.7)
+    assert p["season"] == "JASO" and p["label"] is True
+
+
+def test_series_not_ready_503(client_not_ready):
+    assert client_not_ready.get("/series").status_code == 503
+
+
+def test_frontend_served_injects_maps_key(client, monkeypatch):
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "clave-de-prueba")
+    r = client.get("/app/")
+    assert r.status_code == 200
+    assert "PRONOSEQ" in r.text and "x-data" in r.text   # Alpine montado
+    assert '"clave-de-prueba"' in r.text                 # clave inyectada
+    assert "__GOOGLE_MAPS_API_KEY__" not in r.text       # placeholder reemplazado
+
+
+def test_frontend_without_key_keeps_setup_path(client, monkeypatch):
+    monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
+    r = client.get("/app/")
+    assert r.status_code == 200
+    # Sin env ni serving/.env, el placeholder queda vacío y el frontend muestra
+    # las instrucciones (o toma ?key= de la URL).
+    assert 'const injected = ""' in r.text or "serving/.env" in r.text
+
+
 def test_health_not_ready(client_not_ready):
     r = client_not_ready.get("/health")
     assert r.json()["status"] == "not_ready"

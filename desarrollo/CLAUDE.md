@@ -460,6 +460,20 @@ uv run --group serving uvicorn serving.app:app --host 0.0.0.0 --port 8000
 `serving/Dockerfile`: python-slim + uvicorn; el modelo y `data/` se montan como volumen.
 Tests con `TestClient` y estado inyectado (sin modelo real) en `tests/test_serving.py`.
 
+Frontend en `GET /app/` (`serving/frontend/index.html`, archivo único: Alpine.js +
+Tailwind por CDN + Google Maps JS): dibuja `PICO_BOX` (la lee de `GET /`), click en el
+mapa → marker + `POST /predict` → probabilidad/umbral/ventana en el panel, más gráfico
+SVG de la serie de 90 días (`GET /series`). La clave de Maps se lee en
+cada request de la env `GOOGLE_MAPS_API_KEY` o de `serving/.env` (plantilla en
+`serving/.env.example`; el `.env` real no se versiona) y el handler la inyecta en el
+HTML reemplazando el placeholder `__GOOGLE_MAPS_API_KEY__`; `?key=...` en la URL la pisa
+(comodidad de desarrollo). Mismo origen que la API, así que no hay CORS en el uso
+normal; hay `CORSMiddleware` permisivo solo como comodidad de desarrollo.
+
+Nota sandbox: el sandbox de Claude Code bloquea la lectura de `/**/.env*`, así que
+`serving/.env` no puede leerse ni escribirse desde acá; el server corriendo fuera del
+sandbox lo lee sin problema.
+
 ## gpm-downloader (precipitación diaria GPM IMERG)
 
 Tres módulos en `gpm_downloader/`, espejo de `gfs_downloader/` (misma convención de

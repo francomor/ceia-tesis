@@ -12,18 +12,49 @@ Run (from ``desarrollo/``):
 from __future__ import annotations
 
 import datetime
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+import pandas as pd
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from fastapi import FastAPI, HTTPException
 
-from serving.schemas import HealthResponse, InfoResponse, PredictRequest, PredictResponse
+from dataset_builder import config as db_config
+
+from serving.schemas import (
+    HealthResponse,
+    InfoResponse,
+    PredictRequest,
+    PredictResponse,
+    SeriesPoint,
+    SeriesResponse,
+)
 from shared import inference
+
+GOOGLE_MAPS_KEY_ENV = "GOOGLE_MAPS_API_KEY"
+_FRONTEND_HTML = Path(__file__).parent / "frontend" / "index.html"
+_ENV_FILE = Path(__file__).parent / ".env"
 
 API_NAME = "PRONOSEQ IS15d"
 API_DESCRIPTION = (
     "Probabilidad de que la precipitación acumulada de los próximos 15 días sea >= 30 mm "
     "en la región Pico (centro de Argentina)."
 )
+
+
+def _google_maps_key() -> str:
+    """Google Maps key: env var, else ``serving/.env`` (KEY=VALUE, no se versiona)."""
+    key = os.environ.get(GOOGLE_MAPS_KEY_ENV)
+    if key:
+        return key
+    if _ENV_FILE.exists():
+        for line in _ENV_FILE.read_text().splitlines():
+            line = line.strip()
+            if line.startswith(f"{GOOGLE_MAPS_KEY_ENV}="):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    return ""
 
 
 def _load_state(app: FastAPI) -> None:
@@ -55,6 +86,21 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=API_NAME, description=API_DESCRIPTION, version="1.0", lifespan=lifespan)
 
+# Frontend (serving/frontend/index.html) en /app: mapa Google + Alpine que
+# consulta /predict. Mismo origen, así que no hay CORS en el uso normal; el
+# middleware permisivo cubre el caso de servir el HTML desde otro lado en dev.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
+                   allow_headers=["*"])
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/", include_in_schema=False)
+def frontend() -> HTMLResponse:
+    """Sirve el frontend con la clave de Maps inyectada al momento del request
+    (cambiar serving/.env no requiere reiniciar)."""
+    html = _FRONTEND_HTML.read_text()
+    return HTMLResponse(html.replace("__GOOGLE_MAPS_API_KEY__", _google_maps_key()))
+
 
 def _require_ready(app: FastAPI):
     if app.state.arts is None or app.state.df is None:
@@ -67,8 +113,6 @@ def _require_ready(app: FastAPI):
 
 @app.get("/", response_model=InfoResponse)
 def info() -> InfoResponse:
-    from dataset_builder import config as db_config
-
     arts = app.state.arts
     return InfoResponse(
         name=API_NAME,
@@ -122,6 +166,23 @@ def predict(req: PredictRequest) -> PredictResponse:
     )
 
 
+@app.get("/series", response_model=SeriesResponse)
+def series(days: int = 90) -> SeriesResponse:
+    """Serie diaria de probabilidades de los últimos ``days`` días hasta d0."""
+    _require_ready(app)
+    d0 = app.state.d0
+    out = inference.predict_range(app.state.arts, app.state.df,
+                                  d0 - pd.Timedelta(days=days), d0)
+    return SeriesResponse(
+        d0=d0.date(),
+        points=[
+            SeriesPoint(date=d.date(), proba=float(r.proba), threshold=float(r.threshold),
+                        season=r.season, label=bool(r.label))
+            for d, r in out.iterrows()
+        ],
+    )
+
+
 @app.post("/reload", response_model=HealthResponse)
 def reload() -> HealthResponse:
     """Recarga artefactos y dataset (usar tras una corrida del flow)."""
@@ -130,7 +191,8 @@ def reload() -> HealthResponse:
 
 
 if __name__ == "__main__":
-    import os
+    # uvicorn solo acá: es dependencia del grupo serving y este bloque no corre
+    # cuando el módulo lo importan los tests (grupo dev).
     import uvicorn
 
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
