@@ -12,7 +12,7 @@ def resolve_dates(start: str | None, end: str | None, days: int | None) -> list[
     if days is not None:
         if start or end:
             raise typer.BadParameter("usá --days o --start/--end, no ambos")
-        return _dates.recent_dates(days)
+        return list(_dates.recent_dates(days))
     if start:
         return list(_dates.date_range(start, end or start))
     raise typer.BadParameter("indicá --days N o --start YYYYMMDD [--end YYYYMMDD]")

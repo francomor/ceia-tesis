@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -47,12 +49,12 @@ def season_frame(season: str, years: list[int]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 
 
-def test_season_year_ndjf_straddles_calendar_year():
+def test_season_year_ndjf_straddles_calendar_year() -> None:
     dates = pd.Series(pd.to_datetime(["2014-11-15", "2014-12-31", "2015-01-01", "2015-02-15"]))
     assert folds.season_year(dates, "NDJF").tolist() == [2015, 2015, 2015, 2015]
 
 
-def test_season_year_mamj_jaso_calendar_year():
+def test_season_year_mamj_jaso_calendar_year() -> None:
     dates = pd.Series(pd.to_datetime(["2015-03-01", "2015-06-30"]))
     assert folds.season_year(dates, "MAMJ").tolist() == [2015, 2015]
     dates = pd.Series(pd.to_datetime(["2015-07-01", "2015-10-31"]))
@@ -64,7 +66,7 @@ def test_season_year_mamj_jaso_calendar_year():
 # --------------------------------------------------------------------------- #
 
 
-def test_split_train_test_last_years_to_test():
+def test_split_train_test_last_years_to_test() -> None:
     df = season_frame("MAMJ", list(range(2000, 2010)))
     train, test, test_years = folds.split_train_test(df, test_years_n=3)
     assert test_years == [2007, 2008, 2009]
@@ -73,7 +75,7 @@ def test_split_train_test_last_years_to_test():
     assert len(train) + len(test) == len(df)
 
 
-def test_split_train_test_too_few_years():
+def test_split_train_test_too_few_years() -> None:
     df = season_frame("JASO", [2020, 2021])
     with pytest.raises(ValueError):
         folds.split_train_test(df, test_years_n=3)
@@ -84,7 +86,7 @@ def test_split_train_test_too_few_years():
 # --------------------------------------------------------------------------- #
 
 
-def test_month_folds_one_per_month_disjoint():
+def test_month_folds_one_per_month_disjoint() -> None:
     df = season_frame("MAMJ", [2000, 2001, 2002])
     cv = folds.month_folds(df, "MAMJ")
     assert [f.valid_month for f in cv] == list(SEASONS["MAMJ"])
@@ -94,7 +96,7 @@ def test_month_folds_one_per_month_disjoint():
         assert f.valid_month not in set(df.loc[f.train, "month"])
 
 
-def test_month_folds_buffer_purges_window_overlap():
+def test_month_folds_buffer_purges_window_overlap() -> None:
     df = season_frame("MAMJ", [2000])
     cv = {f.valid_month: f for f in folds.month_folds(df, "MAMJ")}
     fold = cv[4]  # validación = abril
@@ -108,13 +110,13 @@ def test_month_folds_buffer_purges_window_overlap():
     assert march_train.max() <= pd.Timestamp("2000-03-31") - pd.Timedelta(days=15)
 
 
-def test_month_folds_ndjf_all_four_months():
+def test_month_folds_ndjf_all_four_months() -> None:
     df = season_frame("NDJF", [2010, 2011])
     cv = folds.month_folds(df, "NDJF")
     assert [f.valid_month for f in cv] == [11, 12, 1, 2]
 
 
-def test_month_folds_global_twelve_months():
+def test_month_folds_global_twelve_months() -> None:
     partes = [season_frame(s, [2010, 2011]) for s in SEASONS]
     df = pd.concat(partes, ignore_index=True).sort_values("date").reset_index(drop=True)
     cv = folds.month_folds_global(df)
@@ -129,7 +131,7 @@ def test_month_folds_global_twelve_months():
 # --------------------------------------------------------------------------- #
 
 
-def _pred_frame(values: dict[str, list]) -> pd.DataFrame:
+def _pred_frame(values: dict[str, list[Any]]) -> pd.DataFrame:
     n = len(next(iter(values.values())))
     df = make_frame("2021-01-01", n)
     for col, vals in values.items():
@@ -137,28 +139,28 @@ def _pred_frame(values: dict[str, list]) -> pd.DataFrame:
     return df
 
 
-def test_impute_interior_interpolates_continuous():
+def test_impute_interior_interpolates_continuous() -> None:
     df = _pred_frame({"HR_AVE_Tm5": [10.0, np.nan, np.nan, 40.0, 50.0]})
     out, report = impute_interior(df, ["HR_AVE_Tm5"], keep_tail=False)
     assert out["HR_AVE_Tm5"].tolist() == pytest.approx([10.0, 20.0, 30.0, 40.0, 50.0])
     assert report == {"HR_AVE_Tm5": 2}
 
 
-def test_impute_interior_pads_binary_and_keeps_01():
+def test_impute_interior_pads_binary_and_keeps_01() -> None:
     df = _pred_frame({"BLOQUEO_WEST": [0.0, 1.0, np.nan, np.nan, 0.0]})
     out, _ = impute_interior(df, ["BLOQUEO_WEST"], keep_tail=False)
     assert out["BLOQUEO_WEST"].tolist() == [0.0, 1.0, 1.0, 1.0, 0.0]
     assert set(out["BLOQUEO_WEST"].unique()) <= {0.0, 1.0}
 
 
-def test_impute_interior_never_invents_tail():
+def test_impute_interior_never_invents_tail() -> None:
     df = _pred_frame({"HR_AVE_Tm5": [10.0, 20.0, 30.0, np.nan, np.nan]})
     out, report = impute_interior(df, ["HR_AVE_Tm5"], keep_tail=False)
     assert out["HR_AVE_Tm5"].isna().sum() == 2  # la cola no se inventa
     assert report == {}
 
 
-def test_impute_interior_persists_enso_tail_only_in_inference():
+def test_impute_interior_persists_enso_tail_only_in_inference() -> None:
     # ENSO es semanal: en inferencia (keep_tail=True) su cola se ffillea hasta
     # el tope; en entrenamiento (keep_tail=False) la cola queda NaN.
     df = _pred_frame({"ENSO1_2_ANOM_Tm7": [0.5, 0.7, np.nan, np.nan, np.nan]})
@@ -168,7 +170,7 @@ def test_impute_interior_persists_enso_tail_only_in_inference():
     assert out_train["ENSO1_2_ANOM_Tm7"].isna().sum() == 3
 
 
-def test_impute_interior_respects_limit():
+def test_impute_interior_respects_limit() -> None:
     vals = [1.0] + [np.nan] * (config.INTERP_LIMIT_DAYS + 5) + [1.0]
     df = _pred_frame({"HR_AVE_Tm5": vals})
     out, _ = impute_interior(df, ["HR_AVE_Tm5"], keep_tail=False)
@@ -180,20 +182,20 @@ def test_impute_interior_respects_limit():
 # --------------------------------------------------------------------------- #
 
 
-def test_check_no_nan_drops_trailing_block():
+def test_check_no_nan_drops_trailing_block() -> None:
     df = _pred_frame({"HR_AVE_Tm5": [1.0, 2.0, 3.0, np.nan, np.nan]})
     out = prepare._check_no_nan(df, ["HR_AVE_Tm5"])
     assert len(out) == 3
     assert not out["HR_AVE_Tm5"].isna().any()
 
 
-def test_check_no_nan_raises_on_interior():
+def test_check_no_nan_raises_on_interior() -> None:
     df = _pred_frame({"HR_AVE_Tm5": [1.0, np.nan, 3.0, 4.0, 5.0]})
     with pytest.raises(ValueError, match="NaN interiores"):
         prepare._check_no_nan(df, ["HR_AVE_Tm5"])
 
 
-def test_check_no_nan_clean_passthrough():
+def test_check_no_nan_clean_passthrough() -> None:
     df = _pred_frame({"HR_AVE_Tm5": [1.0, 2.0, 3.0]})
     out = prepare._check_no_nan(df, ["HR_AVE_Tm5"])
     assert len(out) == 3
@@ -204,7 +206,7 @@ def test_check_no_nan_clean_passthrough():
 # --------------------------------------------------------------------------- #
 
 
-def test_predictor_columns_excludes_leakage_and_metadata():
+def test_predictor_columns_excludes_leakage_and_metadata() -> None:
     df = pd.DataFrame(
         columns=[
             "date",
@@ -225,7 +227,7 @@ def test_predictor_columns_excludes_leakage_and_metadata():
     assert predictor_columns(df) == ["HR_AVE_Tm5", "BLOQUEO_WEST", "SEQ_CALOR"]
 
 
-def test_add_metadata_seasons_and_interactions():
+def test_add_metadata_seasons_and_interactions() -> None:
     df = make_frame("2015-11-01", 120)  # nov 2015 → feb 2016
     for col in ("PPT_LE5_Tm20", "N_TMAX_GE35_Tm20", "HR_AVE_Tm5"):
         df[col] = 1.0

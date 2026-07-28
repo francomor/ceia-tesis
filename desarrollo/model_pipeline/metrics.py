@@ -10,6 +10,7 @@ stable copy. Keep both in sync if the formulas ever change.
 from __future__ import annotations
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 TARGET = "PPT_GE30_T15"
@@ -74,7 +75,7 @@ def hss(tp: int, tn: int, fp: int, fn: int) -> float:
     return 2.0 * (tp * tn - fp * fn) / denom
 
 
-def binary_metrics(y_true, y_pred) -> dict[str, float]:
+def binary_metrics(y_true: npt.ArrayLike, y_pred: npt.ArrayLike) -> dict[str, float]:
     """Confusion-matrix metrics for the positive class (event = 1)."""
     y_true = np.asarray(y_true).astype(int)
     y_pred = np.asarray(y_pred).astype(int)
@@ -100,7 +101,10 @@ def binary_metrics(y_true, y_pred) -> dict[str, float]:
 
 
 def opt_threshold(
-    y_true, proba, metric: str = "hss", grid=np.arange(0.05, 0.51, 0.01)
+    y_true: npt.ArrayLike,
+    proba: npt.ArrayLike,
+    metric: str = "hss",
+    grid: npt.NDArray[np.float64] = np.arange(0.05, 0.51, 0.01),
 ) -> tuple[float, float]:
     """Scan thresholds, return ``(best_threshold, best_score)`` for ``metric``."""
     best_t, best_s = 0.5, -np.inf
@@ -117,7 +121,11 @@ def opt_threshold(
 
 
 def opt_threshold_weighted(
-    y_true, proba, w=(0.45, 0.35, 0.20), min_sens: float = 0.20, grid=np.arange(0.30, 0.76, 0.01)
+    y_true: npt.ArrayLike,
+    proba: npt.ArrayLike,
+    w: tuple[float, float, float] = (0.45, 0.35, 0.20),
+    min_sens: float = 0.20,
+    grid: npt.NDArray[np.float64] = np.arange(0.30, 0.76, 0.01),
 ) -> tuple[float, float]:
     """V5 weighted threshold: ``w0*HSS + w1*Sens + w2*Spec`` with a sensitivity floor."""
     best_t, best_s = 0.5, -np.inf

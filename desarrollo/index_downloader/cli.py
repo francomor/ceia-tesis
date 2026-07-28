@@ -59,7 +59,7 @@ def main(
     ),
     out: Path = typer.Option(Path(config.DEFAULT_OUT), "--out", help="Directorio de salida."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Log detallado por fuente."),
-):
+) -> None:
     """Descarga las series de índices climáticos indicadas (o todas)."""
     names = _resolve_sources(source)
 

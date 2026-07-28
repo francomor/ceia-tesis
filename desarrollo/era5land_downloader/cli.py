@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from typing import Any
 
 import typer
 from rich.console import Console
@@ -50,7 +51,12 @@ def _resolve_months(years: list[int], months: list[int]) -> list[era5land.Unit]:
 
 
 async def _run(
-    client, units: list[era5land.Unit], out_dir: Path, concurrency: int, force: bool, verbose: bool
+    client: Any,
+    units: list[era5land.Unit],
+    out_dir: Path,
+    concurrency: int,
+    force: bool,
+    verbose: bool,
 ) -> list[shared.Result]:
     sem = asyncio.Semaphore(concurrency)
     tasks = [era5land.download_unit(client, sem, u, out_dir, force) for u in units]
@@ -79,7 +85,7 @@ def main(
         False, "--force", "-f", help="Re-descargar aunque el archivo ya exista."
     ),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Log detallado por unidad."),
-):
+) -> None:
     """Descarga el NetCDF mensual de precipitación de ERA5-Land para los años/meses indicados."""
     msg = era5land.check_credentials()
     if msg:

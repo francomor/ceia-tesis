@@ -10,14 +10,16 @@ tocar la red. El filesystem se usa real contra ``tmp_path``.
 from __future__ import annotations
 
 import asyncio
+from typing import Any, cast
 
 import pytest
+from curl_cffi import AsyncSession, Response
 
 
 class FakeResponse:
     """Respuesta mínima: solo los atributos que el código consume."""
 
-    def __init__(self, status_code: int, content: bytes = b"", text: str = ""):
+    def __init__(self, status_code: int, content: bytes = b"", text: str = "") -> None:
         self.status_code = status_code
         self.content = content
         self.text = text
@@ -37,12 +39,12 @@ class FakeSession:
     headers Range y proxies.
     """
 
-    def __init__(self, routes: dict | None = None, default_404: bool = True):
+    def __init__(self, routes: dict[str, Any] | None = None, default_404: bool = True) -> None:
         self.routes = routes or {}
         self.default_404 = default_404
-        self.calls: list[tuple[str, dict]] = []
+        self.calls: list[tuple[str, dict[str, Any]]] = []
 
-    async def get(self, url: str, **kwargs):
+    async def get(self, url: str, **kwargs: Any) -> FakeResponse:
         self.calls.append((url, kwargs))
         if url not in self.routes:
             if self.default_404:
@@ -57,7 +59,17 @@ class FakeSession:
             item = entry[0]
         if isinstance(item, Exception):
             raise item
+        assert isinstance(item, FakeResponse)
         return item
+
+
+def as_session(fake: FakeSession) -> AsyncSession[Response]:
+    """``FakeSession`` con el tipo del ``AsyncSession`` real.
+
+    Los descargadores solo consumen ``session.get``, así que el fake alcanza en
+    runtime; el cast documenta ese duck typing para el type checker.
+    """
+    return cast("AsyncSession[Response]", fake)
 
 
 class FakeCdsClient:
@@ -71,12 +83,12 @@ class FakeCdsClient:
     ``content`` en ``target`` (caso ok) o lanza una excepción (caso error).
     """
 
-    def __init__(self, content: bytes = b"GRIB-DATA", error: Exception | None = None):
+    def __init__(self, content: bytes = b"GRIB-DATA", error: Exception | None = None) -> None:
         self.content = content
         self.error = error
-        self.calls: list[dict] = []
+        self.calls: list[dict[str, Any]] = []
 
-    def retrieve(self, dataset, request, target):
+    def retrieve(self, dataset: str, request: dict[str, Any], target: str) -> None:
         self.calls.append({"dataset": dataset, "request": request, "target": target})
         if self.error is not None:
             raise self.error
@@ -85,17 +97,17 @@ class FakeCdsClient:
 
 
 @pytest.fixture(autouse=True)
-def _no_backoff(monkeypatch):
+def _no_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
     """Anula el sleep de backoff de ``shared.net.fetch`` para no esperar en los tests."""
 
-    async def _instant(_seconds):
+    async def _instant(_seconds: float) -> None:
         return None
 
     monkeypatch.setattr("shared.net.asyncio.sleep", _instant)
 
 
 @pytest.fixture
-def sem():
+def sem() -> asyncio.Semaphore:
     return asyncio.Semaphore(2)
 
 

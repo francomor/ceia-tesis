@@ -10,9 +10,12 @@ Code is in English (repo convention); user-facing labels live in the notebooks.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 # --------------------------------------------------------------------------- #
@@ -107,7 +110,7 @@ def hss(tp: int, tn: int, fp: int, fn: int) -> float:
     return 2.0 * (tp * tn - fp * fn) / denom
 
 
-def binary_metrics(y_true, y_pred) -> dict[str, float]:
+def binary_metrics(y_true: npt.ArrayLike, y_pred: npt.ArrayLike) -> dict[str, float]:
     """Confusion-matrix metrics for the positive class (event = 1)."""
     y_true = np.asarray(y_true).astype(int)
     y_pred = np.asarray(y_pred).astype(int)
@@ -138,7 +141,10 @@ def binary_metrics(y_true, y_pred) -> dict[str, float]:
 
 
 def opt_threshold(
-    y_true, proba, metric: str = "hss", grid=np.arange(0.05, 0.51, 0.01)
+    y_true: npt.ArrayLike,
+    proba: npt.ArrayLike,
+    metric: str = "hss",
+    grid: npt.NDArray[np.float64] = np.arange(0.05, 0.51, 0.01),
 ) -> tuple[float, float]:
     """Scan thresholds, return ``(best_threshold, best_score)`` for ``metric``.
 
@@ -158,7 +164,11 @@ def opt_threshold(
 
 
 def opt_threshold_weighted(
-    y_true, proba, w=(0.45, 0.35, 0.20), min_sens: float = 0.20, grid=np.arange(0.30, 0.76, 0.01)
+    y_true: npt.ArrayLike,
+    proba: npt.ArrayLike,
+    w: tuple[float, float, float] = (0.45, 0.35, 0.20),
+    min_sens: float = 0.20,
+    grid: npt.NDArray[np.float64] = np.arange(0.30, 0.76, 0.01),
 ) -> tuple[float, float]:
     """V5 weighted threshold: ``w0*HSS + w1*Sens + w2*Spec`` with a sensitivity floor."""
     best_t, best_s = 0.5, -np.inf
@@ -187,10 +197,15 @@ class Fold:
     train: np.ndarray
     valid: np.ndarray
     test: np.ndarray
-    meta: dict = field(default_factory=dict)
+    meta: dict[str, Any] = field(default_factory=dict)
 
 
-def _masks_from_years(years: pd.Series, train_y, valid_y, test_y):
+def _masks_from_years(
+    years: pd.Series,
+    train_y: Sequence[int],
+    valid_y: Sequence[int],
+    test_y: Sequence[int],
+) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_], npt.NDArray[np.bool_]]:
     return (
         years.isin(train_y).to_numpy(),
         years.isin(valid_y).to_numpy(),

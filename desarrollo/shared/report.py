@@ -9,7 +9,9 @@ differ per source (e.g. GPM needs HTTP Basic auth).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Coroutine
 from pathlib import Path
+from typing import Any
 
 from rich.console import Console
 from rich.progress import (
@@ -26,7 +28,7 @@ from .status import STATUS_COLORS, STATUS_LABELS, SUMMARY_LABELS, Result
 
 
 async def run_batch(
-    tasks: list,
+    tasks: list[Coroutine[Any, Any, Result]],
     console: Console,
     verbose: bool = False,
     description: str = "Descargando",

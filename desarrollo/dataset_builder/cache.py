@@ -12,6 +12,7 @@ A ``MANIFEST.json`` records coverage so callers can tell "extend" from "reproces
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pandas as pd
 
@@ -45,12 +46,13 @@ def has_table(name: str) -> bool:
 # --- manifest -----------------------------------------------------------------------
 
 
-def read_manifest() -> dict:
+def read_manifest() -> dict[str, Any]:
     if _MANIFEST.exists():
-        return json.loads(_MANIFEST.read_text())
+        data: dict[str, Any] = json.loads(_MANIFEST.read_text())
+        return data
     return {}
 
 
-def write_manifest(data: dict) -> None:
+def write_manifest(data: dict[str, Any]) -> None:
     _ensure()
     _MANIFEST.write_text(json.dumps(data, indent=2, default=str))

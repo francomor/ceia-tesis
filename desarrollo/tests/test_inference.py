@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any, cast
+
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import pytest
 
@@ -31,20 +35,20 @@ class FirstFeatureModel:
     ``arts.features`` (el modelo real consume numpy posicional, sin nombres).
     """
 
-    def predict_proba(self, X):
+    def predict_proba(self, X: Any) -> npt.NDArray[np.float64]:
         p = np.asarray(X)[:, 0].astype(float)
         return np.column_stack([1 - p, p])
 
 
 class FakeBooster:
-    def save_model(self, path):
+    def save_model(self, path: Any) -> None:
         import pathlib
 
         pathlib.Path(path).write_text("{}")
 
 
 class PublishableModel(FirstFeatureModel):
-    def get_booster(self):
+    def get_booster(self) -> FakeBooster:
         return FakeBooster()
 
 
@@ -54,7 +58,7 @@ def make_arts(features: list[str], thresholds: dict[str, float] | None = None) -
         features=features,
         thresholds=thresholds or {"NDJF": 0.66, "MAMJ": 0.59, "JASO": 0.56},
         meta={},
-        model_dir=None,
+        model_dir=Path("."),  # no se usa en estos tests
     )
 
 
@@ -69,7 +73,7 @@ def make_frame(start: str, periods: int, features: list[str]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 
 
-def test_validate_coords_inside_and_border():
+def test_validate_coords_inside_and_border() -> None:
     validate_coords(-63.7568, -35.6566)  # General Pico
     validate_coords(-65.9, -36.8)  # esquina exacta (borde inclusive)
     validate_coords(-61.9, -34.1)  # esquina opuesta
@@ -84,7 +88,7 @@ def test_validate_coords_inside_and_border():
         (-63.7, -40.0),  # al sur
     ],
 )
-def test_validate_coords_outside_raises(lon, lat):
+def test_validate_coords_outside_raises(lon: Any, lat: Any) -> None:
     with pytest.raises(ValueError, match="fuera de la región Pico"):
         validate_coords(lon, lat)
 
@@ -94,14 +98,14 @@ def test_validate_coords_outside_raises(lon, lat):
 # --------------------------------------------------------------------------- #
 
 
-def test_latest_valid_date_skips_nan_tail():
+def test_latest_valid_date_skips_nan_tail() -> None:
     features = ["f1", "f2"]
     df = make_frame("2026-01-01", 10, features)
-    df.iloc[-3:, df.columns.get_loc("f1")] = np.nan  # cola incompleta de 3 días
+    df.iloc[-3:, cast("int", df.columns.get_loc("f1"))] = np.nan  # cola incompleta de 3 días
     assert latest_valid_date(df, features) == pd.Timestamp("2026-01-07")
 
 
-def test_latest_valid_date_all_nan_raises():
+def test_latest_valid_date_all_nan_raises() -> None:
     features = ["f1"]
     df = make_frame("2026-01-01", 5, features)
     df["f1"] = np.nan
@@ -114,7 +118,7 @@ def test_latest_valid_date_all_nan_raises():
 # --------------------------------------------------------------------------- #
 
 
-def test_predict_uses_feature_order():
+def test_predict_uses_feature_order() -> None:
     # El modelo devuelve la primera feature según arts.features, no según el df.
     df = make_frame("2026-01-01", 5, ["a", "b"])
     df["a"] = 0.2
@@ -124,7 +128,7 @@ def test_predict_uses_feature_order():
     assert pred.proba == pytest.approx(0.9)  # tomó "b" primero
 
 
-def test_predict_window_season_and_label():
+def test_predict_window_season_and_label() -> None:
     df = make_frame("2026-01-01", 20, ["f1"])
     df["f1"] = 0.70
     arts = make_arts(["f1"])
@@ -136,7 +140,7 @@ def test_predict_window_season_and_label():
     assert pred.window_end == pd.Timestamp("2026-01-25").date()
 
 
-def test_predict_default_d0_is_latest_valid():
+def test_predict_default_d0_is_latest_valid() -> None:
     features = ["f1"]
     df = make_frame("2026-03-01", 10, features)
     df.iloc[-2:, 0] = np.nan
@@ -146,7 +150,7 @@ def test_predict_default_d0_is_latest_valid():
     assert pred.season == "MAMJ"
 
 
-def test_predict_incomplete_date_raises_with_latest():
+def test_predict_incomplete_date_raises_with_latest() -> None:
     features = ["f1"]
     df = make_frame("2026-01-01", 10, features)
     df.iloc[-1, 0] = np.nan
@@ -155,7 +159,7 @@ def test_predict_incomplete_date_raises_with_latest():
         predict_for_date(arts, df, "2026-01-10")
 
 
-def test_predict_unknown_date_raises():
+def test_predict_unknown_date_raises() -> None:
     arts = make_arts(["f1"])
     df = make_frame("2026-01-01", 5, ["f1"])
     with pytest.raises(KeyError):
@@ -167,7 +171,7 @@ def test_predict_unknown_date_raises():
 # --------------------------------------------------------------------------- #
 
 
-def test_publish_then_load_roundtrip(tmp_path):
+def test_publish_then_load_roundtrip(tmp_path: Path) -> None:
     import joblib
 
     model_path = tmp_path / "xgb_global.joblib"
@@ -209,7 +213,7 @@ def test_publish_then_load_roundtrip(tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-def test_predict_range_batch_and_thresholds():
+def test_predict_range_batch_and_thresholds() -> None:
     features = ["f1"]
     df = make_frame("2026-06-25", 12, features)  # cruza junio (MAMJ) → julio (JASO)
     df["f1"] = 0.58

@@ -12,7 +12,7 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 
-from curl_cffi import AsyncSession
+from curl_cffi import AsyncSession, Response
 
 import shared
 
@@ -138,7 +138,7 @@ def build_units(
 
 
 async def download_unit(
-    session: AsyncSession, sem: asyncio.Semaphore, unit: Unit, out_dir: Path
+    session: AsyncSession[Response], sem: asyncio.Semaphore, unit: Unit, out_dir: Path
 ) -> shared.Result:
     dest = out_dir / unit.out_name
     if shared.exists_nonempty(dest):

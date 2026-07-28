@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from curl_cffi import AsyncSession
+from curl_cffi import AsyncSession, Response
 
 import shared
 
@@ -127,7 +127,11 @@ class ListingCache:
         self._lock = asyncio.Lock()
 
     async def get(
-        self, session: AsyncSession, source: str, d: str, proxy_chain: tuple[str | None, ...]
+        self,
+        session: AsyncSession[Response],
+        source: str,
+        d: str,
+        proxy_chain: tuple[str | None, ...],
     ) -> list[str]:
         url = listing_url(source, d)
         async with self._lock:
@@ -142,7 +146,7 @@ class ListingCache:
 
 
 async def download_unit(
-    session: AsyncSession,
+    session: AsyncSession[Response],
     sem: asyncio.Semaphore,
     unit: Unit,
     out_dir: Path,

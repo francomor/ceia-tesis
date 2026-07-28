@@ -8,6 +8,7 @@ Entry point ``dataset-build``. Three mutually exclusive modes:
 
 from __future__ import annotations
 
+import pandas as pd
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -32,7 +33,7 @@ def main(
         "--history/--no-history",
         help="Rellenar el período pre-2021 con PRONOSEQ_dataset_PICO.csv (solo con --mode full).",
     ),
-):
+) -> None:
     """Construye el dataset según el modo elegido y reporta un resumen."""
     if mode not in {"full", "append", "reprocess"}:
         raise typer.BadParameter("modo inválido: usar full | append | reprocess")
@@ -55,12 +56,13 @@ def main(
         elif mode == "append":
             df, warnings = build.append_last()
         else:
+            assert days is not None  # ya validado arriba
             df, warnings = build.reprocess(days)
 
     _summary(df, warnings)
 
 
-def _summary(df, warnings: list[str]) -> None:
+def _summary(df: pd.DataFrame, warnings: list[str]) -> None:
     t = Table(title="Resumen", show_header=True, header_style="bold")
     t.add_column("métrica")
     t.add_column("valor", justify="right")

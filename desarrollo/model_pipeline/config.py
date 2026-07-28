@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 # --- Paths ---
 _PKG = Path(__file__).resolve().parent
@@ -49,7 +50,7 @@ XGB_FIXED = {
 }
 
 
-def suggest_params(trial) -> dict:
+def suggest_params(trial: Any) -> dict[str, Any]:
     """Optuna search space. ``scale_pos_weight`` replaces the client's V5
     ``classwt_pos`` grid {1.5, 2, 3}, tuned continuously instead."""
     return {

@@ -22,8 +22,11 @@ import datetime
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, cast
 
 import joblib
+import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import xgboost as xgb
 
@@ -46,10 +49,10 @@ RESULTS_JSON = "results_global.json"
 class Artifacts:
     """Loaded model + the serving contract that travels with it."""
 
-    model: object  # XGBClassifier (joblib) or xgboost.Booster (json)
+    model: Any  # XGBClassifier (joblib) or xgboost.Booster (json)
     features: list[str]  # exact training order (38)
     thresholds: dict[str, float]  # per-season decision threshold
-    meta: dict  # model card / full results JSON
+    meta: dict[str, Any]  # model card / full results JSON
     model_dir: Path
 
 
@@ -119,7 +122,10 @@ _CARD_EXCLUDE = ("cv_folds", "hindcast")
 
 
 def publish_artifacts(
-    results: dict, model_path: Path, serving_dir: Path | None = None, flow_run_id: str | None = None
+    results: dict[str, Any],
+    model_path: Path,
+    serving_dir: Path | None = None,
+    flow_run_id: str | None = None,
 ) -> Path:
     """Publish the trained model for serving (the write side of ``load_artifacts``).
 
@@ -173,7 +179,7 @@ def latest_valid_date(df: pd.DataFrame, features: list[str]) -> pd.Timestamp:
     complete = df[features].notna().all(axis=1)
     if not complete.any():
         raise ValueError("ninguna fila tiene las features completas")
-    return df.index[complete][-1]
+    return cast("pd.Timestamp", df.index[complete][-1])
 
 
 def validate_coords(lon: float, lat: float) -> None:
@@ -191,13 +197,13 @@ def validate_coords(lon: float, lat: float) -> None:
         )
 
 
-def _predict_proba(model, X) -> pd.Series:
+def _predict_proba(model: Any, X: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     """Positive-class probability for either model flavour (sklearn or Booster)."""
     if hasattr(model, "predict_proba"):
-        return model.predict_proba(X)[:, 1]
+        return np.asarray(model.predict_proba(X)[:, 1], dtype=np.float64)
 
     # Raw Booster with binary:logistic: predict() already returns probability.
-    return model.predict(xgb.DMatrix(X))
+    return np.asarray(model.predict(xgb.DMatrix(X)), dtype=np.float64)
 
 
 def _season_of(month: int) -> str:
@@ -216,7 +222,7 @@ def predict_for_date(
         if d0 not in df.index:
             raise KeyError(f"fecha {d0.date()} fuera del dataset")
 
-    row = df.loc[[d0], arts.features]
+    row = df.loc[[d0]].loc[:, arts.features]
     if row.isna().any(axis=None):
         missing = [c for c in arts.features if pd.isna(row.iloc[0][c])]
         raise ValueError(
@@ -253,7 +259,8 @@ def predict_range(
     proba = _predict_proba(arts.model, sub[arts.features].to_numpy())
     out = pd.DataFrame(index=sub.index)
     out["proba"] = proba
-    out["season"] = [_season_of(m) for m in out.index.month]
+    months = cast("pd.DatetimeIndex", out.index).month
+    out["season"] = [_season_of(m) for m in months]
     out["threshold"] = out["season"].map(arts.thresholds)
     out["label"] = out["proba"] >= out["threshold"]
     return out

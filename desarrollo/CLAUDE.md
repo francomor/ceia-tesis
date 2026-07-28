@@ -112,6 +112,42 @@ Decisiones de configuración:
   (`TMAX_RUN`, `ENSO_LAG`, `BLOCK_SMOOTH_DAYS`, `DEFAULT_FHOURS`) se reescribieron como
   bloque de comentario previo a la asignación.
 
+### Tipado estático (mypy)
+
+`mypy` está en el grupo `dev` y se configura en `[tool.mypy]` de `pyproject.toml`, en
+modo **`strict = true`** más `warn_unreachable`. Cubre los 12 paquetes, `tests/` y
+`notebooks/pronoseq_ml.py` (los `.ipynb` no se chequean). El estado actual es **0
+errores**: toda función y todo parámetro está anotado.
+
+```bash
+uv run mypy                    # chequeo completo (los paths salen de pyproject)
+uv run mypy shared/            # un paquete
+.venv/bin/mypy                 # equivalente dentro del sandbox (uv necesita su cache)
+```
+
+Decisiones de configuración:
+- **Stubs de terceros**: `pandas-stubs` y `types-requests` en el grupo `dev`. Las libs
+  sin stubs ni `py.typed` (`curl_cffi` sí lo trae, `geopandas`/`rioxarray`/`cfgrib`/
+  `optuna`/`joblib`/`xgboost`/`sklearn` no) van en un `[[tool.mypy.overrides]]` con
+  `ignore_missing_imports`.
+- **`metaflow` con `implicit_reexport`**: trae `py.typed` pero su `__init__` no
+  re-exporta explícitamente `FlowSpec`/`step`/`Parameter`, que en modo estricto se lee
+  como atributo inexistente.
+- **Los `Parameter` de Metaflow se declaran con `cast`**
+  (`dias: int = cast("int", Parameter(...))`): Metaflow reemplaza el descriptor por el
+  valor parseado al correr el step, pero no lo expone al type checker. El cast documenta
+  ese tipo de runtime y evita un `type: ignore` por cada uso.
+- **`shared.net.fetch` recibe `AsyncSession[Response]`**: `curl_cffi.AsyncSession` es
+  genérico en el tipo de respuesta.
+- **`tests/conftest.as_session()`**: los descargadores solo consumen `session.get`, así
+  que `FakeSession` alcanza en runtime; el helper castea el fake al `AsyncSession[Response]`
+  real en un solo lugar en vez de repetir el cast en cada test.
+- **`Any` acotado a lo genuinamente polimórfico**: helpers element-wise que corren sobre
+  escalar/array/Series (`blocking.tibaldi_flag`), modelos consumidos por duck typing
+  (`Artifacts.model`, que es `XGBClassifier` o `Booster`) y los objetos de librerías sin
+  stubs (`cdsapi.Client`, `optuna.Trial`). En el resto se usan tipos concretos, con
+  `npt.ArrayLike` / `npt.NDArray[...]` para numpy.
+
 Aparte, la verificación de fidelidad del subset GFS es de **regresión por igualdad byte
 a byte** contra el gribfilter de NOMADS:
 

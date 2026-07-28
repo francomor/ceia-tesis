@@ -13,13 +13,18 @@ manifest hash.
 from __future__ import annotations
 
 import datetime
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from shared.features import add_derived_features
 
 from . import artifacts, config, folds
+
+import optuna
+from optuna.samplers import TPESampler
 from .metrics import (
     DATE_COL,
     SEASONS,
@@ -35,7 +40,8 @@ MODEL_PATH = config.MODELS_DIR / "xgb_global.joblib"
 
 def _load_pool() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Union of the per-season splits: (train pool, test)."""
-    trains, tests = [], []
+    trains: list[pd.DataFrame] = []
+    tests: list[pd.DataFrame] = []
     for season in SEASONS:
         for part, dest in (("train", trains), ("test", tests)):
             path = config.SPLITS_DIR / f"{season}_{part}.csv"
@@ -56,13 +62,13 @@ def _feature_list(df: pd.DataFrame) -> list[str]:
     return base + list(config.DERIVED_FEATURES)
 
 
-def _make_model(params: dict):
+def _make_model(params: dict[str, Any]) -> Any:
     from xgboost import XGBClassifier
 
     return XGBClassifier(**config.XGB_FIXED, **params)
 
 
-def _auc(y_true, proba) -> float | None:
+def _auc(y_true: npt.ArrayLike, proba: npt.ArrayLike) -> float | None:
     from sklearn.metrics import roc_auc_score
 
     if len(np.unique(y_true)) < 2:
@@ -71,12 +77,14 @@ def _auc(y_true, proba) -> float | None:
 
 
 def _run_study(
-    dataset_hash: str, X: np.ndarray, y: np.ndarray, cv_folds: list[folds.MonthFold], n_trials: int
-):
+    dataset_hash: str,
+    X: npt.NDArray[np.float64],
+    y: npt.NDArray[np.int_],
+    cv_folds: list[folds.MonthFold],
+    n_trials: int,
+) -> optuna.Study:
     """TPE study with sqlite storage: trials resume across runs for the *same*
     data (study name carries the dataset hash; new data starts a fresh study)."""
-    import optuna
-    from optuna.samplers import TPESampler
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -88,7 +96,7 @@ def _run_study(
         load_if_exists=True,
     )
 
-    def objective(trial):
+    def objective(trial: Any) -> float:
         params = config.suggest_params(trial)
         aucs = []
         for f in cv_folds:
@@ -109,15 +117,15 @@ def _oof_predictions(
     train_df: pd.DataFrame,
     features: list[str],
     cv_folds: list[folds.MonthFold],
-    params: dict,
-) -> tuple[np.ndarray, np.ndarray, list[dict]]:
+    params: dict[str, Any],
+) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.float64], list[dict[str, Any]]]:
     """Refit best params per fold; return the pooled OOF (mask, proba) plus
     per-fold AUC rows. Each row of the pool lands in exactly one valid fold."""
     X = train_df[features].to_numpy()
     y = train_df[TARGET].to_numpy().astype(int)
     oof_mask = np.zeros(len(train_df), dtype=bool)
     oof_proba = np.full(len(train_df), np.nan)
-    per_fold = []
+    per_fold: list[dict[str, Any]] = []
     for fold in cv_folds:
         model = _make_model(params)
         model.fit(X[fold.train], y[fold.train])
@@ -137,14 +145,16 @@ def _oof_predictions(
 
 
 def _season_thresholds(
-    train_df: pd.DataFrame, oof_mask: np.ndarray, oof_proba: np.ndarray
+    train_df: pd.DataFrame,
+    oof_mask: npt.NDArray[np.bool_],
+    oof_proba: npt.NDArray[np.float64],
 ) -> dict[str, float]:
     """V5 weighted threshold per season over its OOF subset (base rates differ a
     lot between seasons, so one global cutoff would misfire; mirrors the client's
     per-season thresholds)."""
     y = train_df[TARGET].to_numpy().astype(int)
     seasons = train_df["season"].to_numpy()
-    out = {}
+    out: dict[str, float] = {}
     for season in SEASONS:
         m = oof_mask & (seasons == season)
         thr, _ = opt_threshold_weighted(y[m], oof_proba[m])
@@ -153,8 +163,8 @@ def _season_thresholds(
 
 
 def _test_evaluation(
-    model, test_df: pd.DataFrame, features: list[str], thresholds: dict[str, float]
-) -> dict:
+    model: Any, test_df: pd.DataFrame, features: list[str], thresholds: dict[str, float]
+) -> dict[str, Any]:
     """Single test pass: metrics per season (frozen per-season threshold) + overall."""
     from sklearn.metrics import brier_score_loss, roc_curve
 
@@ -162,13 +172,13 @@ def _test_evaluation(
     y = test_df[TARGET].to_numpy().astype(int)
     seasons = test_df["season"].to_numpy()
 
-    per_season = {}
+    per_season: dict[str, dict[str, Any]] = {}
     y_pred = np.zeros(len(y), dtype=int)
     for season in SEASONS:
         m = seasons == season
         thr = thresholds[season]
         y_pred[m] = (proba[m] >= thr).astype(int)
-        met = binary_metrics(y[m], proba[m] >= thr)
+        met: dict[str, float | None] = dict(binary_metrics(y[m], proba[m] >= thr))
         met["AUC"] = _auc(y[m], proba[m])
         met["Brier"] = float(brier_score_loss(y[m], proba[m]))
         fpr, tpr, _ = roc_curve(y[m], proba[m])
@@ -181,15 +191,15 @@ def _test_evaluation(
             },
         }
 
-    overall = binary_metrics(y, y_pred)
+    overall: dict[str, float | None] = dict(binary_metrics(y, y_pred))
     overall["AUC"] = _auc(y, proba)
     overall["Brier"] = float(brier_score_loss(y, proba))
     return {"per_season": per_season, "overall": overall}
 
 
 def _hindcast_rolling(
-    train_df: pd.DataFrame, test_df: pd.DataFrame, features: list[str], params: dict
-) -> list[dict]:
+    train_df: pd.DataFrame, test_df: pd.DataFrame, features: list[str], params: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Reporting metric (notebook 08, E2): for each season-year >= HINDCAST_START_YEAR,
     train on everything before it and test on that year, per season. Robust to the
     variance of a fixed 3-year test.
@@ -199,7 +209,7 @@ def _hindcast_rolling(
     """
     full = pd.concat([train_df, test_df], ignore_index=True)
     years = sorted(full["season_year"].unique())
-    rows = []
+    rows: list[dict[str, Any]] = []
     for ty in [y for y in years if y >= config.HINDCAST_START_YEAR]:
         tr = train_df[train_df["season_year"] < ty]
         te = full[full["season_year"] == ty]
@@ -228,7 +238,7 @@ def train_global(
     n_trials: int = config.N_TRIALS,
     hindcast: bool = True,
     reuse_params: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Train the global model end to end (or return the cached results).
 
     ``reuse_params=True`` skips the Optuna study and retrains directly with the
@@ -272,6 +282,7 @@ def train_global(
         and cached.get("best_params")
     )
     if reused:
+        assert cached is not None  # `reused` ya lo garantiza
         best_params = cached["best_params"]
         n_trials_done = int(cached.get("n_trials", 0))
     else:
@@ -294,7 +305,7 @@ def train_global(
         feat: float(gain.get(f"f{i}", gain.get(feat, 0.0))) for i, feat in enumerate(features)
     }
 
-    results = {
+    results: dict[str, Any] = {
         "model": "global",
         "dataset_hash": dataset_hash,
         "pipeline_version": config.PIPELINE_VERSION,

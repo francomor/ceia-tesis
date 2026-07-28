@@ -18,7 +18,7 @@ console = Console()
 @app.command()
 def prepare(
     force: bool = typer.Option(False, "--force", help="Rehacer aunque el cache esté vigente."),
-):
+) -> None:
     """Corta el dataset en 3 estaciones, imputa faltantes y separa train/test."""
     from . import prepare as prep
 
@@ -69,7 +69,7 @@ def train(
         help="Reusar los best_params del resultado anterior "
         "(salta Optuna; reentrenamiento rápido).",
     ),
-):
+) -> None:
     """Entrena el XGBoost global (las 3 estaciones juntas) con búsqueda Optuna y CV mensual."""
     from . import train as trn
 

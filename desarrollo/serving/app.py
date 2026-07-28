@@ -12,8 +12,10 @@ Run (from ``desarrollo/``):
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 from dotenv import dotenv_values
@@ -74,12 +76,12 @@ def _load_state(app: FastAPI) -> None:
         app.state.load_error = str(exc)
 
 
-def _model_version(arts) -> str:
+def _model_version(arts: inference.Artifacts) -> str:
     return f"{arts.meta.get('dataset_hash', '')[:8]}@{arts.meta.get('created', '?')}"
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     _load_state(app)
     if app.state.load_error:
         # Arranca igual: /health reporta not_ready y /predict devuelve 503.
@@ -105,7 +107,7 @@ def frontend() -> HTMLResponse:
     return HTMLResponse(html.replace("__GOOGLE_MAPS_API_KEY__", _google_maps_key()))
 
 
-def _require_ready(app: FastAPI):
+def _require_ready(app: FastAPI) -> None:
     if app.state.arts is None or app.state.df is None:
         raise HTTPException(
             status_code=503,
@@ -178,7 +180,7 @@ def series(days: int = 90) -> SeriesResponse:
         d0=d0.date(),
         points=[
             SeriesPoint(
-                date=d.date(),
+                date=cast("pd.Timestamp", d).date(),
                 proba=float(r.proba),
                 threshold=float(r.threshold),
                 season=r.season,

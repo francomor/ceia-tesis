@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
 import pandas as pd
 
@@ -22,7 +23,7 @@ from . import config
 # El grupo 1 captura la fecha/año. (SST baja la versión preliminar como fallback de los días
 # recientes pero la guarda bajo el nombre final ``...{date}.nc``, así que en disco la fecha
 # siempre queda seguida de ``.``.)
-SOURCES: dict[str, dict] = {
+SOURCES: dict[str, dict[str, Any]] = {
     "sst": {"dir": config.RAW["sst"], "regex": r"\.(\d{8})\.", "freq": "D"},
     "gpm": {"dir": config.RAW["gpm"], "regex": r"\.(\d{8})\.", "freq": "D"},
     "gfs": {"dir": config.RAW["gfs"], "regex": r"gfs\.(\d{8})\.", "freq": "D"},

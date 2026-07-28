@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
+
 import pandas as pd
+import pytest
 
 from dataset_builder import coverage
 
 
-def _touch(d, names):
+def _touch(d: Any, names: Any) -> None:
     d.mkdir(parents=True, exist_ok=True)
     for n in names:
         (d / n).write_bytes(b"")
 
 
-def test_daily_detects_gap(monkeypatch, tmp_path):
+def test_daily_detects_gap(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     d = tmp_path / "gpm"
     # falta el 2024-01-02 entre el 01 y el 03
     _touch(
@@ -31,7 +35,9 @@ def test_daily_detects_gap(monkeypatch, tmp_path):
     assert coverage.missing_dates("gpm") == ["2024-01-02"]
 
 
-def test_gfs_dedupes_multiple_files_per_date(monkeypatch, tmp_path):
+def test_gfs_dedupes_multiple_files_per_date(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     d = tmp_path / "gfs"
     _touch(
         d,
@@ -48,7 +54,7 @@ def test_gfs_dedupes_multiple_files_per_date(monkeypatch, tmp_path):
     assert cov.missing == []
 
 
-def test_yearly_tmax_gap(monkeypatch, tmp_path):
+def test_yearly_tmax_gap(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     d = tmp_path / "tmax"
     _touch(d, ["tmax.2020.nc", "tmax.2022.nc"])  # falta 2021
     monkeypatch.setitem(coverage.SOURCES["tmax"], "dir", d)
@@ -57,7 +63,7 @@ def test_yearly_tmax_gap(monkeypatch, tmp_path):
     assert coverage.missing_dates("tmax") == ["2021"]
 
 
-def test_sst_final_names(monkeypatch, tmp_path):
+def test_sst_final_names(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # el descargador SST siempre guarda con el nombre final ...{date}.nc (la prelim solo
     # es URL de fallback), así que en disco la fecha queda seguida de un punto.
     d = tmp_path / "sst"
@@ -74,7 +80,7 @@ def test_sst_final_names(monkeypatch, tmp_path):
     assert cov.missing == []
 
 
-def test_empty_dir(monkeypatch, tmp_path):
+def test_empty_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     d = tmp_path / "gpm"
     d.mkdir()
     monkeypatch.setitem(coverage.SOURCES["gpm"], "dir", d)
@@ -83,7 +89,7 @@ def test_empty_dir(monkeypatch, tmp_path):
     assert cov.inicio is None and cov.fin is None
 
 
-def test_missing_ranges_groups_consecutive(monkeypatch, tmp_path):
+def test_missing_ranges_groups_consecutive(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     d = tmp_path / "gpm"
     # presentes: 01, 05, 06, 10  -> faltan 02-03-04 (tramo) y 07-08-09 (tramo)
     _touch(d, [f"imerg.nrt-late.202401{dd:02d}.liquid.tif" for dd in (1, 5, 6, 10)])
@@ -94,7 +100,7 @@ def test_missing_ranges_groups_consecutive(monkeypatch, tmp_path):
     ]
 
 
-def test_missing_ranges_single_day(monkeypatch, tmp_path):
+def test_missing_ranges_single_day(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     d = tmp_path / "gfs"
     _touch(
         d, ["gfs.20210101.t00z.500-hgt.anl.grib2", "gfs.20210103.t00z.500-hgt.anl.grib2"]
@@ -103,7 +109,7 @@ def test_missing_ranges_single_day(monkeypatch, tmp_path):
     assert coverage.missing_ranges("gfs") == [("2021-01-02", "2021-01-02", 1)]
 
 
-def test_coverage_table_shape(monkeypatch, tmp_path):
+def test_coverage_table_shape(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     d = tmp_path / "gpm"
     _touch(d, ["imerg.nrt-late.20240101.liquid.tif"])
     monkeypatch.setitem(coverage.SOURCES["gpm"], "dir", d)

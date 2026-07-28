@@ -81,7 +81,7 @@ def main(
     ),
     out: Path = typer.Option(Path(config.DEFAULT_OUT), "--out", help="Directorio de salida."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Log detallado por unidad."),
-):
+) -> None:
     """Descarga el GeoTIFF de acumulación diaria para el rango de fechas indicado."""
     sources = _resolve_sources(source)
     dates = shared.resolve_dates(start, end, days)

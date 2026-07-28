@@ -19,8 +19,10 @@ from __future__ import annotations
 import os
 import re
 from concurrent.futures import ProcessPoolExecutor
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import xarray as xr
 
@@ -30,13 +32,13 @@ from . import config
 
 
 def tibaldi_flag(
-    z_n,
-    z_c,
-    z_s,
+    z_n: Any,
+    z_c: Any,
+    z_s: Any,
     dlat: float = config.TIBALDI_DLAT,
     gnc_min: float = config.TIBALDI_GNC_MIN,
     gcs_max: float = config.TIBALDI_GCS_MAX,
-):
+) -> Any:
     """Daily blocking flag (Tibaldi-Molteni, SH) from the N/C/S band-mean heights.
 
     ``gNC=(Z_N-Z_C)/dlat``, ``gCS=(Z_C-Z_S)/dlat``; flag = ``gNC>gnc_min AND gCS<gcs_max``.
@@ -53,7 +55,7 @@ def consecutive_block(flag: pd.Series, k: int = config.BLOCK_PERSIST) -> pd.Seri
     return flag.rolling(k, min_periods=k).min()
 
 
-def count_pixels_over(field2d, thr: float = config.Z_ANOM_MM) -> float:
+def count_pixels_over(field2d: npt.ArrayLike, thr: float = config.Z_ANOM_MM) -> float:
     """Percent of finite pixels in ``field2d`` with value > ``thr``."""
     arr = np.asarray(field2d, dtype="float64")
     finite = np.isfinite(arr)
@@ -81,7 +83,7 @@ def _open_z500_cube(max_workers: int | None = None) -> xr.DataArray:
 
     n_cpu = os.cpu_count() or 1
     workers = max(1, min(max_workers or n_cpu, len(files)))
-    results = None
+    results: list[tuple[pd.Timestamp, xr.DataArray] | None] | None = None
     if workers > 1 and len(files) > 1:
         try:
             with ProcessPoolExecutor(max_workers=workers) as ex:
@@ -93,10 +95,10 @@ def _open_z500_cube(max_workers: int | None = None) -> xr.DataArray:
     if results is None:
         results = [_read_one_z500(f) for f in files]
 
-    results = sorted((r for r in results if r is not None), key=lambda x: x[0])
-    if not results:
+    pairs = sorted((r for r in results if r is not None), key=lambda x: x[0])
+    if not pairs:
         return xr.DataArray()
-    das = [da.expand_dims(time=[d]) for d, da in results]
+    das = [da.expand_dims(time=[d]) for d, da in pairs]
     return xr.concat(das, dim="time").sortby("time")
 
 
@@ -108,7 +110,7 @@ def _domain_slices() -> tuple[slice, slice]:
     return slice(min(lons), max(lons)), slice(max(lats), min(lats))
 
 
-def _read_one_z500(path: str):
+def _read_one_z500(path: str) -> tuple[pd.Timestamp, xr.DataArray] | None:
     """Worker: read one GFS 500-hgt GRIB, crop to the blocking domain, load to memory.
 
     Returns ``(date, DataArray)`` or ``None`` on failure. Module-level so it pickles for

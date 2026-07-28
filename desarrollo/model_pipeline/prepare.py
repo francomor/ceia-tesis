@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -67,7 +68,7 @@ def _check_no_nan(df: pd.DataFrame, predictors: list[str]) -> pd.DataFrame:
     )
 
 
-def prepare_all(force: bool = False) -> dict:
+def prepare_all(force: bool = False) -> dict[str, Any]:
     """Run the full preparation; skip when the cached manifest is current."""
     source_hash = artifacts.sha256_file(config.DATASET_CSV)
     manifest = artifacts.load_json(config.SPLITS_MANIFEST)
@@ -91,7 +92,7 @@ def prepare_all(force: bool = False) -> dict:
     predictor_tail_dropped = n_before - len(df)
     df = add_temporal_metadata(df)
 
-    seasons_info: dict[str, dict] = {}
+    seasons_info: dict[str, dict[str, Any]] = {}
     for season in SEASONS:
         sub = df[df["season"] == season]
         train, test, test_years = folds.split_train_test(sub)

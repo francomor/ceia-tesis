@@ -13,6 +13,7 @@ import re
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -143,7 +144,7 @@ def read_tmax_pico() -> pd.Series:
             )
     if not parts:
         return pd.Series(dtype="float64")
-    return pd.concat(parts).sort_index().dropna()
+    return cast("pd.Series[Any]", pd.concat(parts).sort_index().dropna())
 
 
 # --- GPM IMERG precipitation (data/gpm/*.liquid.tif), Pico-box area mean -------------
@@ -162,7 +163,7 @@ def read_gpm_pico() -> pd.Series:
         if date is None:
             continue
         try:
-            r = rioxarray.open_rasterio(f).squeeze()
+            r = cast("xr.DataArray", rioxarray.open_rasterio(f)).squeeze()
             r = r.where(r != config.GPM_FILL) / config.GPM_SCALE  # mask sentinel, scale to mm
             sub = r.sel(
                 x=slice(box["lon_min"], box["lon_max"]), y=slice(box["lat_max"], box["lat_min"])

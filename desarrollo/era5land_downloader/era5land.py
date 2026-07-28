@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import shared
 
@@ -26,7 +27,7 @@ class Unit:
     def dataset(self) -> str:
         return config.DATASET
 
-    def request(self) -> dict:
+    def request(self) -> dict[str, Any]:
         """Build the CDS request for this month (all 31 days; CDS ignores invalid ones)."""
         return {
             "product_type": ["reanalysis"],
@@ -58,7 +59,7 @@ def check_credentials() -> str | None:
 
 
 async def download_unit(
-    client,
+    client: Any,
     sem: asyncio.Semaphore,
     unit: Unit,
     out_dir: Path,

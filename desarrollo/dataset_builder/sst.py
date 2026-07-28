@@ -15,6 +15,7 @@ import os
 import re
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
+from typing import Any, cast
 
 import geopandas as gpd
 import numpy as np
@@ -40,17 +41,19 @@ def monthly_climatology(
     if ref is None:
         base = s
     else:
-        in_ref = s[(s.index.year >= ref[0]) & (s.index.year <= ref[1])]
+        years = cast("pd.DatetimeIndex", s.index).year
+        in_ref = s[(years >= ref[0]) & (years <= ref[1])]
         base = in_ref if not in_ref.empty else s
-    clim = base.groupby(base.index.month).mean()
+    clim = base.groupby(cast("pd.DatetimeIndex", base.index).month).mean()
     # ensure all 12 months present (fill gaps from the full series)
-    full = s.groupby(s.index.month).mean()
+    full = s.groupby(cast("pd.DatetimeIndex", s.index).month).mean()
     return clim.reindex(range(1, 13)).fillna(full).rename_axis("month")
 
 
 def monthly_anomaly(series: pd.Series, clim: pd.Series) -> pd.Series:
     """Daily anomaly = value - climatology of its calendar month."""
-    return series - series.index.month.map(clim.to_dict())
+    months = cast("pd.DatetimeIndex", series.index).month
+    return series - months.map(clim.to_dict())
 
 
 # --- grid I/O -----------------------------------------------------------------------
@@ -74,10 +77,10 @@ def _prep(ds: xr.Dataset) -> xr.DataArray:
     da = ds["sst"].squeeze(drop=True)
     da = da.assign_coords(lon=(((da.lon + 180) % 360) - 180)).sortby("lon")
     da = da.rio.write_crs(4326).rio.set_spatial_dims(x_dim="lon", y_dim="lat")
-    return da
+    return cast("xr.DataArray", da)
 
 
-def _area_mean(da: xr.DataArray, geom) -> float:
+def _area_mean(da: xr.DataArray, geom: Any) -> float:
     """cos(lat)-weighted mean of the field inside ``geom``."""
     # re-register x/y dims: a prior .sel() drops rio's spatial-dim binding (the CRS
     # lives in the spatial_ref coord and survives, but the x/y dim names do not).
@@ -87,7 +90,7 @@ def _area_mean(da: xr.DataArray, geom) -> float:
     return float(clipped.weighted(w).mean(skipna=True))
 
 
-def _read_one_sst(path: str, geoms: dict):
+def _read_one_sst(path: str, geoms: dict[str, Any]) -> tuple[pd.Timestamp, dict[str, float]] | None:
     """Worker: area-mean SST per zone for one OISST file.
 
     Crops to the zones' bounding box (+1° margin) before clipping each polygon, and

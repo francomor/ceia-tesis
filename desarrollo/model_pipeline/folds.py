@@ -7,7 +7,9 @@ implements — hence this module.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -23,8 +25,8 @@ def season_year(dates: pd.Series, season: str) -> pd.Series:
     calendar year."""
     years = dates.dt.year
     if season == "NDJF":
-        return years + dates.dt.month.isin((11, 12)).astype(int)
-    return years
+        return cast("pd.Series[int]", years + dates.dt.month.isin((11, 12)).astype(int))
+    return cast("pd.Series[int]", years)
 
 
 def split_train_test(
@@ -53,7 +55,9 @@ class MonthFold:
     valid: np.ndarray
 
 
-def _lomo(df_train: pd.DataFrame, months_iter, label: str, buffer_days: int) -> list[MonthFold]:
+def _lomo(
+    df_train: pd.DataFrame, months_iter: Iterable[int], label: str, buffer_days: int
+) -> list[MonthFold]:
     """Leave-one-month-out folds pooling all years.
 
     For each month ``m``: valid = rows of month ``m`` (every year), train = rows

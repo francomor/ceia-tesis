@@ -11,17 +11,18 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from typing import Any
 
-from curl_cffi import AsyncSession
+from curl_cffi import AsyncSession, Response
 
 
 async def fetch(
-    session: AsyncSession,
+    session: AsyncSession[Response],
     url: str,
-    headers: dict | None = None,
+    headers: dict[str, str] | None = None,
     proxy_chain: tuple[str | None, ...] = (None,),
     retries: int = 3,
-):
+) -> Response | None:
     """GET ``url`` failing over across ``proxy_chain``. Returns the Response, or None on 404.
 
     Each proxy gets a single fast attempt (a dead proxy must not block the slot);
@@ -31,7 +32,7 @@ async def fetch(
     last_error: Exception | None = None
     last = len(proxy_chain) - 1
     for i, proxy in enumerate(proxy_chain):
-        kwargs: dict = {"timeout": 120}
+        kwargs: dict[str, Any] = {"timeout": 120}
         if headers:
             kwargs["headers"] = headers
         if proxy:

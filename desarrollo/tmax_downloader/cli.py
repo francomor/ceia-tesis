@@ -71,7 +71,7 @@ def main(
     ),
     out: Path = typer.Option(Path(config.DEFAULT_OUT), "--out", help="Directorio de salida."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Log detallado por unidad."),
-):
+) -> None:
     """Descarga el NetCDF anual de tmax para los años indicados (default: año en curso)."""
     years = _resolve_years(year, start_year, end_year)
     units = [tmax.Unit(y) for y in years]

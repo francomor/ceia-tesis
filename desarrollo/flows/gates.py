@@ -10,8 +10,10 @@ from __future__ import annotations
 import asyncio
 import datetime
 from collections import Counter
+from collections.abc import Callable, Coroutine
+from typing import Any
 
-from curl_cffi import AsyncSession
+from curl_cffi import AsyncSession, Response
 from rich.console import Console
 
 import shared
@@ -22,14 +24,14 @@ import shared
 GATED_SOURCES = ("gfs", "hr", "gpm", "sst")
 
 
-def results_to_dicts(source: str, results) -> list[dict]:
+def results_to_dicts(source: str, results: list[shared.Result]) -> list[dict[str, str]]:
     """Serialize ``shared.status.Result`` objects into Metaflow-friendly dicts."""
     return [
         {"source": source, "name": r.name, "status": r.status, "detail": r.detail} for r in results
     ]
 
 
-def summarize_results(results: list[dict]) -> dict[str, int]:
+def summarize_results(results: list[dict[str, Any]]) -> dict[str, int]:
     """Per-status counts over the consolidated download results."""
     return dict(Counter(r["status"] for r in results))
 
@@ -51,8 +53,14 @@ def resolve_build_days(
 
 
 def run_download(
-    source: str, concurrency: int, make_tasks, session_kwargs: dict | None = None
-) -> list[dict]:
+    source: str,
+    concurrency: int,
+    make_tasks: Callable[
+        [AsyncSession[Response], asyncio.Semaphore],
+        list[Coroutine[Any, Any, shared.Result]],
+    ],
+    session_kwargs: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
     """Run one download branch: session + semaphore + batch, results as dicts.
 
     ``make_tasks(session, sem)`` returns the ``download_unit`` coroutines; the
@@ -61,7 +69,7 @@ def run_download(
     subprocesses.
     """
 
-    async def _run():
+    async def _run() -> list[shared.Result]:
         sem = asyncio.Semaphore(concurrency)
         async with AsyncSession(
             impersonate="chrome", max_clients=concurrency, **(session_kwargs or {})

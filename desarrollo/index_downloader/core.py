@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from curl_cffi import AsyncSession
+from curl_cffi import AsyncSession, Response
 
 import shared
 
@@ -13,7 +13,7 @@ from . import config
 
 
 async def download_source(
-    session: AsyncSession,
+    session: AsyncSession[Response],
     sem: asyncio.Semaphore,
     name: str,
     out_dir: Path,

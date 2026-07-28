@@ -14,6 +14,8 @@ Suffix convention:
 
 from __future__ import annotations
 
+import pandas as pd
+
 # --- Full reference schema: exact order of PRONOSEQ_dataset_PICO.csv (52 columns) ---
 # fmt: off
 PICO_COLUMNS: tuple[str, ...] = (
@@ -120,7 +122,7 @@ class SchemaError(ValueError):
     """Raised when a built dataset violates the schema contract."""
 
 
-def validate(df, *, strict: bool = False) -> list[str]:
+def validate(df: pd.DataFrame, *, strict: bool = False) -> list[str]:
     """Check a built dataset against the contract.
 
     Returns a list of human-readable warnings. With ``strict=True`` any problem

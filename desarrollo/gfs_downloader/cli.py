@@ -66,7 +66,7 @@ def main(
     ),
     out: Path = typer.Option(Path(config.DEFAULT_OUT), "--out", help="Directorio de salida."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Log detallado por unidad."),
-):
+) -> None:
     """Descarga las configuraciones pedidas para el rango de fechas indicado."""
     configs = _resolve_configs(config_)
     dates = shared.resolve_dates(start, end, days)

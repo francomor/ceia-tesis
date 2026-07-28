@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 
 
-def date_range(start: str, end: str):
+def date_range(start: str, end: str) -> Iterator[str]:
     """Yield YYYYMMDD dates between start and end (inclusive)."""
     d0 = datetime.strptime(start, "%Y%m%d").date()
     d1 = datetime.strptime(end, "%Y%m%d").date()
@@ -16,7 +17,7 @@ def date_range(start: str, end: str):
         d += timedelta(days=step)
 
 
-def recent_dates(days: int, today: date | None = None):
+def recent_dates(days: int, today: date | None = None) -> list[str]:
     """The ``days`` most recent dates up to today (descending)."""
     base = today or date.today()
     return [(base - timedelta(days=i)).strftime("%Y%m%d") for i in range(days)]

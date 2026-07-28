@@ -22,6 +22,8 @@ Notes:
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from metaflow import FlowSpec, Parameter, current, step
 
 from flows.gates import (
@@ -36,47 +38,68 @@ from flows.gates import (
 class PronoseqDailyFlow(FlowSpec):
     """Descarga diaria -> dataset -> entrenamiento -> publicación del modelo."""
 
-    dias = Parameter(
-        "dias",
-        default=7,
-        type=int,
-        help="Ventana de descarga: últimos N días (= DIAS de run_today.sh).",
+    dias: int = cast(
+        "int",
+        Parameter(
+            "dias",
+            default=7,
+            type=int,
+            help="Ventana de descarga: últimos N días (= DIAS de run_today.sh).",
+        ),
     )
-    n_trials = Parameter(
-        "n-trials",
-        default=50,
-        type=int,
-        help="Trials de Optuna cuando NO se reusan hiperparámetros.",
+    n_trials: int = cast(
+        "int",
+        Parameter(
+            "n-trials",
+            default=50,
+            type=int,
+            help="Trials de Optuna cuando NO se reusan hiperparámetros.",
+        ),
     )
-    reuse_params = Parameter(
-        "reuse-params",
-        default=True,
-        type=bool,
-        help="Reentrenar con los best_params previos (rápido, default diario).",
+    reuse_params: bool = cast(
+        "bool",
+        Parameter(
+            "reuse-params",
+            default=True,
+            type=bool,
+            help="Reentrenar con los best_params previos (rápido, default diario).",
+        ),
     )
-    force_train = Parameter(
-        "force-train",
-        default=False,
-        type=bool,
-        help="Re-entrenar aunque el cache de resultados esté vigente.",
+    force_train: bool = cast(
+        "bool",
+        Parameter(
+            "force-train",
+            default=False,
+            type=bool,
+            help="Re-entrenar aunque el cache de resultados esté vigente.",
+        ),
     )
-    rebuild = Parameter(
-        "rebuild",
-        default=False,
-        type=bool,
-        help="Reconstruir el dataset completo en vez de append de la cola.",
+    rebuild: bool = cast(
+        "bool",
+        Parameter(
+            "rebuild",
+            default=False,
+            type=bool,
+            help="Reconstruir el dataset completo en vez de append de la cola.",
+        ),
     )
-    include_history = Parameter(
-        "include-history",
-        default=False,
-        type=bool,
-        help="Con --rebuild: anteponer el histórico PICO pre-2021.",
+    include_history: bool = cast(
+        "bool",
+        Parameter(
+            "include-history",
+            default=False,
+            type=bool,
+            help="Con --rebuild: anteponer el histórico PICO pre-2021.",
+        ),
     )
-    max_missing = Parameter(
-        "max-missing",
-        default=3,
-        type=int,
-        help="Días faltantes tolerados por fuente dentro de la ventana.",
+    max_missing: int = cast(
+        "int",
+        Parameter(
+            "max-missing",
+            default=3,
+            type=int,
+            help="Días faltantes tolerados por fuente dentro de la ventana.",
+        ),
     )
 
     # ------------------------------------------------------------------ #
@@ -84,7 +107,7 @@ class PronoseqDailyFlow(FlowSpec):
     # ------------------------------------------------------------------ #
 
     @step
-    def start(self):
+    def start(self) -> None:
         print(
             f"PRONOSEQ daily flow · ventana {self.dias} días · "
             f"reuse_params={self.reuse_params} · rebuild={self.rebuild}"
@@ -98,7 +121,7 @@ class PronoseqDailyFlow(FlowSpec):
         )
 
     @step
-    def download_gfs(self):
+    def download_gfs(self) -> None:
         """GFS 0.25° (AWS S3): z500 para bloqueos + RH@1000 para HR_AVE_Tm5."""
         import shared
         from dataset_builder import config as db_config
@@ -118,7 +141,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.join_downloads)
 
     @step
-    def download_gpm(self):
+    def download_gpm(self) -> None:
         """GPM IMERG diario (NASA PPS): precipitación líquida (target y sequía)."""
         import os
 
@@ -144,7 +167,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.join_downloads)
 
     @step
-    def download_sst(self):
+    def download_sst(self) -> None:
         """SST diaria NOAA OISST v2.1 (NCEI): anomalías por zona del Atlántico SO."""
         import shared
         from dataset_builder import config as db_config
@@ -161,7 +184,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.join_downloads)
 
     @step
-    def download_tmax(self):
+    def download_tmax(self) -> None:
         """CPC tmax anual (PSL): el archivo del año en curso crece a diario (force)."""
         import datetime
 
@@ -181,7 +204,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.join_downloads)
 
     @step
-    def download_index(self):
+    def download_index(self) -> None:
         """Índices teleconectivos MJO/ENSO/AAO: series completas, siempre force."""
         from dataset_builder import config as db_config
         from index_downloader import config as cfg
@@ -203,7 +226,7 @@ class PronoseqDailyFlow(FlowSpec):
     # ------------------------------------------------------------------ #
 
     @step
-    def join_downloads(self, inputs):
+    def join_downloads(self, inputs: Any) -> None:
         """Consolida los Result de las 5 ramas y valida la cobertura en disco."""
         import datetime
 
@@ -252,7 +275,7 @@ class PronoseqDailyFlow(FlowSpec):
     # ------------------------------------------------------------------ #
 
     @step
-    def build_dataset(self):
+    def build_dataset(self) -> None:
         """Actualiza data/curado/PRONOSEQ_dataset.csv (append diario o rebuild).
 
         Si el flow estuvo días sin correr, ``append_last`` (cola de 16 filas)
@@ -293,7 +316,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.prepare)
 
     @step
-    def prepare(self):
+    def prepare(self) -> None:
         """Splits estacionales + imputación (cacheado por hash del CSV)."""
         from model_pipeline import prepare as mp_prepare
 
@@ -307,7 +330,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.train)
 
     @step
-    def train(self):
+    def train(self) -> None:
         """Entrena el XGBoost global (reuso de best_params por default)."""
         from model_pipeline import train as mp_train
 
@@ -331,7 +354,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.publish)
 
     @step
-    def publish(self):
+    def publish(self) -> None:
         """Publica el modelo en data/modelos/serving/ (dir estable para la API)."""
         from model_pipeline import artifacts as mp_artifacts
         from model_pipeline import config as mp_config
@@ -348,7 +371,7 @@ class PronoseqDailyFlow(FlowSpec):
         self.next(self.end)
 
     @step
-    def end(self):
+    def end(self) -> None:
         print("--- Resumen PRONOSEQ daily flow ---")
         print(f"Descargas: {summarize_results(self.download_results)}")
         print(
@@ -374,4 +397,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    PronoseqDailyFlow()
+    PronoseqDailyFlow()  # type: ignore[no-untyped-call]

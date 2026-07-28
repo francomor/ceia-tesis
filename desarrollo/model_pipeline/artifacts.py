@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -18,7 +19,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def save_json(path: Path, data: dict) -> None:
+def save_json(path: Path, data: dict[str, Any]) -> None:
     """Atomic JSON write (temp ``.part`` then rename, repo-wide convention)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".part")
@@ -26,11 +27,12 @@ def save_json(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
-def load_json(path: Path) -> dict | None:
+def load_json(path: Path) -> dict[str, Any] | None:
     """Read a JSON artifact; ``None`` if absent (compute-or-load idiom)."""
     if not path.exists():
         return None
-    return json.loads(path.read_text())
+    data: dict[str, Any] = json.loads(path.read_text())
+    return data
 
 
 def save_csv(path: Path, df: pd.DataFrame) -> None:
@@ -41,7 +43,7 @@ def save_csv(path: Path, df: pd.DataFrame) -> None:
     tmp.replace(path)
 
 
-def save_model(path: Path, model) -> None:
+def save_model(path: Path, model: Any) -> None:
     """Atomic joblib dump."""
     import joblib
 

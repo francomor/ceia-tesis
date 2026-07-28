@@ -33,6 +33,9 @@ dev = [
     "httpx>=0.27",
     "fastapi>=0.115",
     "ruff>=0.14",
+    "mypy>=1.14",
+    "pandas-stubs>=2",
+    "types-requests>=2.32",
 ]
 # DAG diario de Metaflow (flows/daily_flow.py).
 # Correr con: uv run --group flows python flows/daily_flow.py run
@@ -128,6 +131,56 @@ allowed-confusables = ["−", "–", "σ", "×", "°"]
 [tool.ruff.lint.per-file-ignores]
 # Los tests usan asserts y fixtures con shadowing de nombres.
 "tests/**" = ["B011"]
+
+[tool.mypy]
+python_version = "3.12"
+files = [
+    "shared",
+    "gfs_downloader",
+    "gpm_downloader",
+    "index_downloader",
+    "sst_downloader",
+    "tmax_downloader",
+    "era5_downloader",
+    "era5land_downloader",
+    "dataset_builder",
+    "model_pipeline",
+    "flows",
+    "serving",
+    "tests",
+    # Único .py de notebooks/ (los .ipynb no se chequean).
+    "notebooks/pronoseq_ml.py",
+]
+exclude = ['^\.venv/', '^data/']
+strict = true
+# Los mensajes al usuario están en español; los códigos de error ayudan a silenciar puntual.
+show_error_codes = true
+warn_unreachable = true
+
+# Terceros sin anotaciones ni stubs disponibles.
+[[tool.mypy.overrides]]
+module = [
+    "curl_cffi.*",
+    "cdsapi.*",
+    "cfgrib.*",
+    "rioxarray.*",
+    "rasterio.*",
+    "geopandas.*",
+    "metaflow.*",
+    "optuna.*",
+    "joblib.*",
+    "xgboost.*",
+    "sklearn.*",
+    "xarray.*",
+    "netCDF4.*",
+    "imblearn.*",
+]
+ignore_missing_imports = true
+
+# metaflow trae py.typed pero su __init__ no re-exporta explícitamente (FlowSpec, step, …).
+[[tool.mypy.overrides]]
+module = "metaflow"
+implicit_reexport = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
