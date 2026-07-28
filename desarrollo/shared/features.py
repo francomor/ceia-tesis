@@ -16,15 +16,11 @@ importing ``shared`` without pulling the modelling stack.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import numpy as np
+import pandas as pd
 
 from model_pipeline import config, folds
 from model_pipeline.metrics import DATE_COL, MONTH_TO_SEASON, SEASONS, add_v5_interactions
-
-if TYPE_CHECKING:  # only for type hints
-    import pandas as pd
 
 
 def add_temporal_metadata(df: pd.DataFrame) -> pd.DataFrame:
