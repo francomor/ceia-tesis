@@ -148,8 +148,8 @@ def validate(df, *, strict: bool = False) -> list[str]:
     for col in BINARY:
         if col in df.columns:
             vals = set(df[col].dropna().unique().tolist())
-            if not vals <= {0, 1, 0.0, 1.0}:
-                fail(f"{col}: valores fuera de {{0,1}}: {vals - {0, 1, 0.0, 1.0}}")
+            if not vals <= {0, 1, 0.0, 1.0}:  # noqa: B033
+                fail(f"{col}: valores fuera de {{0,1}}: {vals - {0, 1, 0.0, 1.0}}")  # noqa: B033
 
     if strict and problems:
         raise SchemaError("; ".join(problems))
