@@ -17,14 +17,13 @@ from typing import Any
 
 import numpy as np
 import numpy.typing as npt
+import optuna
 import pandas as pd
+from optuna.samplers import TPESampler
 
 from shared.features import add_derived_features
 
 from . import artifacts, config, folds
-
-import optuna
-from optuna.samplers import TPESampler
 from .metrics import (
     DATE_COL,
     SEASONS,
