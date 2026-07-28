@@ -56,14 +56,21 @@ def train(
     n_trials: int = typer.Option(config.N_TRIALS, "--n-trials", help="Trials de Optuna."),
     hindcast: bool = typer.Option(True, "--hindcast/--no-hindcast",
                                   help="Incluir la tabla de hindcast rolling (métrica robusta)."),
+    reuse_params: bool = typer.Option(
+        False, "--reuse-params",
+        help="Reusar los best_params del resultado anterior (salta Optuna; reentrenamiento rápido).",
+    ),
 ):
     """Entrena el XGBoost global (las 3 estaciones juntas) con búsqueda Optuna y CV mensual."""
     from . import train as trn
 
     console.print("[bold]Modelo global[/bold]: entrenando…")
-    res = trn.train_global(force=force, n_trials=n_trials, hindcast=hindcast)
+    res = trn.train_global(force=force, n_trials=n_trials, hindcast=hindcast,
+                           reuse_params=reuse_params)
 
-    estado = "cache" if res.get("cached") else "entrenado"
+    estado = "cache" if res.get("cached") else (
+        "entrenado (params reusados)" if res.get("params_reused") else "entrenado"
+    )
     console.print(
         f"Estado: {estado} | trials: {res['n_trials']} | AUC CV (12 folds): {res['cv_auc']:.3f} "
         f"| train: {res['n_train']} filas"

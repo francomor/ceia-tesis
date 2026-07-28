@@ -112,6 +112,24 @@ con convenciones de Python). Módulos:
 - `report.py` — `run_batch(tasks, console, verbose)` (barra Rich + log por unidad) y
   `print_summary`. La `AsyncSession` la crea cada CLI (kwargs distintos, p. ej. auth).
 - `cli.py` — `resolve_dates` (valida `--days` XOR `--start/--end`).
+- `features.py` — helpers de features compartidos por entrenamiento e inferencia:
+  `add_temporal_metadata` (month/year/season/season_year + interacciones V5),
+  `add_derived_features` (mes sin/cos + estación one-hot) e `impute_interior`
+  (la política única de imputación; `keep_tail=False` en train, `True` en
+  inferencia — es la única diferencia train/serving y queda explícita como
+  parámetro). Con `keep_tail=True` también persiste la cola de
+  `config.PERSIST_TAIL_PREDICTORS` (`ENSO1_2_ANOM_Tm7`, serie semanal que sin
+  esto clavaba `d0` entre 3 y 9 días atrás; decisión del usuario 2026-07-28). **Excepción a la regla**: depende de `model_pipeline` (pandas/numpy);
+  por eso ni este módulo ni `inference.py` se re-exportan en `shared/__init__.py` —
+  los descargadores importan `shared` sin arrastrar el stack de modelado.
+- `inference.py` — inferencia de producción del IS15d (misma excepción):
+  `load_artifacts` (modelo + contrato de serving desde `model_card.json`/
+  `results_global.json`: features en orden exacto y umbrales por estación),
+  `load_feature_frame` (dataset completo con cola, imputación interior equivalente a
+  `prepare` sin cortar la cola), `latest_valid_date` (d0 real: las fuentes atrasan 1-3
+  días), `validate_coords` (región Pico), `predict_for_date` / `predict_range` /
+  `predict_at`. Consumido por `serving/` y los notebooks 09/10. La ruta de artefactos
+  se resuelve: env `PRONOSEQ_MODEL_DIR` → `data/modelos/serving/` → `data/modelos/`.
 
 Cada descargador conserva solo su lógica de dominio. Para un descargador nuevo: crear
 `config.py` (fuentes), un núcleo `*.py` con `Unit`/`download_unit` que use `shared`, y
@@ -290,6 +308,13 @@ columnas, 1982→2023). Target binario `PPT_GE30_T15` (≥30 mm acumulados en 15
   Cuantifica la fuga por autocorrelación temporal (AUC 0.81-0.91 aleatorio vs
   0.49-0.73 temporal): el AUC≈0.95 del RF base era optimismo del split, no habilidad.
   Los resultados operativos de referencia son los del `06`.
+- `09_prediccion_modelo.ipynb` — carga el XGBoost global publicado vía
+  `shared.inference` y predice: d0 real (lag de fuentes), predicción puntual, serie de
+  90 días vs umbral estacional, importancia por ganancia y sanity check manual.
+- `10_prediccion_coordenada.ipynb` — predicción para una coordenada (X, Y) como en
+  producción: valida pertenencia a la región Pico (`validate_coords`, con
+  contraejemplo), verifica cobertura de crudos, desglosa las 38 features por grupo
+  (bloqueos/SST/índices/locales/interacciones/derivadas) y predice con `predict_at`.
 - `08_experimentos_mejora.ipynb` — 4 experimentos con los hiperparámetros del `06`
   fijos (aísla el efecto de cada condición de datos): E1 costura 2021 (descartada como
   causa: AUC no mejora en era PICO pura), E2 hindcast rolling 2018+ (test fijo de 3
@@ -369,6 +394,71 @@ Salidas: `data/curado/splits/` ({estación}_{train,test}.csv + manifest) y
 Los `results_{estación}.json` / `xgb_{estación}.joblib` viejos (v1, modelos
 estacionales) quedan en disco como referencia histórica: los notebooks `07`/`08` los
 leen. Tests puros en `tests/test_model_pipeline.py`.
+
+`train_global(..., reuse_params=True)` (CLI `model-pipeline train --reuse-params`)
+salta Optuna y reentrena con los `best_params` del `results_global.json` previo
+(misma `PIPELINE_VERSION`); umbrales OOF, test y hindcast corren igual. Es el modo
+barato del reentrenamiento diario del flow; el resultado queda marcado con
+`params_reused: true` y **no** satisface el cache de un pedido con Optuna completo.
+
+## `flows/` (DAG diario de Metaflow)
+
+`flows/daily_flow.py` (`PronoseqDailyFlow`) orquesta la corrida diaria completa:
+
+```
+start → (download_gfs ∥ download_gpm ∥ download_sst ∥ download_tmax ∥ download_index)
+      → join_downloads (gate de cobertura) → build_dataset → prepare → train → publish → end
+```
+
+```bash
+uv run --group flows python flows/daily_flow.py run                # diario (reusa best_params)
+uv run --group flows python flows/daily_flow.py run --reuse-params false   # Optuna completo
+uv run --group flows python flows/daily_flow.py resume             # retoma tras una falla
+```
+
+Decisiones no obvias:
+
+1. **Funciones, no subprocesos.** Los CLIs de descarga siempre salen con exit 0 (los
+   fallos de datos viven en los `Result`); cada rama llama `build_units`/`download_unit`
+   del paquete vía `shared.run_batch` y serializa los `Result` como dicts. El join
+   decide con señales reales.
+2. **Gate de cobertura en el join.** `flows/gates.py` (`evaluate_coverage`, puro y
+   testeado sin Metaflow) cuenta los faltantes de `dataset_builder.coverage` **dentro
+   de la ventana** de descarga: ≤ `--max-missing` (default 3) → aviso; más → aborta con
+   la tabla de cobertura. Huecos históricos fuera de la ventana solo avisan.
+3. **Parámetros**: `--dias` (default 7), `--reuse-params` (default true), `--n-trials`,
+   `--force-train`, `--rebuild` + `--include-history` (rebuild completo vs
+   `append_last()`), `--max-missing`. GPM: env `PPS_EMAIL`.
+4. **publish = contrato de serving, definido junto al lector.** El step delega en
+   `shared.inference.publish_artifacts` (testeable sin Metaflow): copia atómica de
+   `xgb_global.joblib` a `data/modelos/serving/`, export portable `xgb_global.json`
+   (`booster.save_model`, sin pickle) y `model_card.json` como **derivación** de
+   `results_global.json` (mismas claves/anidado, menos `cv_folds`/`hindcast` y las ROC
+   por estación, más `flow_run_id`). La API lee de ese dir estable, que un train a
+   mitad de corrida nunca pisa.
+5. **Paths absolutos** desde `dataset_builder.config` / `model_pipeline.config`
+   (los steps de Metaflow corren en subprocesos, el cwd no es confiable); imports
+   pesados adentro de cada step.
+6. **Sandbox de Claude Code**: el import de Metaflow falla dentro del sandbox porque
+   este bloquea la lectura de rutas `**/secrets` y Metaflow trae
+   `metaflow/plugins/secrets/`. Correr el flow requiere `dangerouslyDisableSandbox`
+   (además de la red para las descargas).
+
+## `serving/` (API FastAPI)
+
+`serving/app.py` + `serving/schemas.py`:
+`GET /` (info), `GET /health`, `POST /predict` (`lon`/`lat`/`fecha` opcional; coordenada
+fuera de la región Pico → 422 con los límites; fecha sin features completas → 404; sin
+modelo publicado → 503), `POST /reload` (recarga artefactos tras el flow). Carga los
+artefactos y el feature frame en el `lifespan`; si faltan, arranca igual en
+`not_ready`. Env: `PRONOSEQ_MODEL_DIR`, `PORT`.
+
+```bash
+uv run --group serving uvicorn serving.app:app --host 0.0.0.0 --port 8000
+```
+
+`serving/Dockerfile`: python-slim + uvicorn; el modelo y `data/` se montan como volumen.
+Tests con `TestClient` y estado inyectado (sin modelo real) en `tests/test_serving.py`.
 
 ## gpm-downloader (precipitación diaria GPM IMERG)
 

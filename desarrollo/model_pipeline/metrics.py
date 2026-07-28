@@ -22,6 +22,14 @@ SEASONS: dict[str, tuple[int, ...]] = {
     "JASO": (7, 8, 9, 10),
 }
 
+# Single source of the month -> season mapping (derived once from SEASONS).
+MONTH_TO_SEASON: dict[int, str] = {m: s for s, months in SEASONS.items() for m in months}
+
+
+def season_of(month: int) -> str:
+    """Season (NDJF/MAMJ/JASO) a calendar month belongs to."""
+    return MONTH_TO_SEASON[month]
+
 # Columns that are NEVER predictors: identifiers, day-0 precip, split metadata,
 # every *_T15 outcome column (target leakage) and the SMN hindcast columns.
 _NON_PREDICTORS = {

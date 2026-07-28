@@ -11,15 +11,19 @@ import datetime
 
 import pandas as pd
 
+from pathlib import Path
+
+from shared.features import add_temporal_metadata, impute_interior
+
+from dataset_builder import schema
 from . import artifacts, config, folds
-from .metrics import DATE_COL, SEASONS, TARGET, add_v5_interactions, predictor_columns
+from .metrics import DATE_COL, SEASONS, TARGET, predictor_columns
 
 
-def _load_dataset() -> pd.DataFrame:
+def load_dataset(csv: Path | None = None) -> pd.DataFrame:
     """Read the builder CSV, parse dates, validate the expected contract."""
-    from dataset_builder import schema
 
-    df = pd.read_csv(config.DATASET_CSV)
+    df = pd.read_csv(csv if csv is not None else config.DATASET_CSV)
     missing = [c for c in schema.COLUMNS if c not in df.columns]
     if missing:
         raise ValueError(f"faltan columnas del contrato del builder: {missing}")
@@ -34,37 +38,6 @@ def _cut_tail(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     out = df[keep].reset_index(drop=True)
     out[TARGET] = out[TARGET].round().astype(int)
     return out, dropped
-
-
-def _impute_interior(df: pd.DataFrame, predictors: list[str]) -> tuple[pd.DataFrame, dict[str, int]]:
-    """Impute *interior* gaps only (the tail is never invented).
-
-    Continuous predictors: time interpolation. Binary/categorical: pad
-    (persistence, consistent with blocking requiring 3 consecutive days).
-    Both are capped at ``INTERP_LIMIT_DAYS`` and restricted to ``limit_area=inside``.
-    """
-    out = df.set_index(DATE_COL)
-    stepwise = set(config.BINARY_PREDICTORS) | set(config.CATEGORICAL_PREDICTORS)
-    report: dict[str, int] = {}
-    for col in predictors:
-        n_before = int(out[col].isna().sum())
-        if n_before == 0:
-            continue
-        if col in stepwise:
-            # Interior-only pad: ffill capped at the limit, then restore the tail
-            # after the last observed value so nothing is invented there.
-            filled = out[col].ffill(limit=config.INTERP_LIMIT_DAYS)
-            last_valid = out[col].last_valid_index()
-            filled.loc[filled.index > last_valid] = float("nan")
-            out[col] = filled
-        else:
-            out[col] = out[col].interpolate(
-                method="time", limit=config.INTERP_LIMIT_DAYS, limit_area="inside"
-            )
-        n_after = int(out[col].isna().sum())
-        if n_before - n_after:
-            report[col] = n_before - n_after
-    return out.reset_index(), report
 
 
 def _check_no_nan(df: pd.DataFrame, predictors: list[str]) -> pd.DataFrame:
@@ -93,21 +66,6 @@ def _check_no_nan(df: pd.DataFrame, predictors: list[str]) -> pd.DataFrame:
     raise ValueError(f"quedaron NaN interiores tras imputar (ampliar límite o revisar fuente): {detail}")
 
 
-def _add_metadata(df: pd.DataFrame) -> pd.DataFrame:
-    """Add month/year/season/season_year and the V5 interactions."""
-    out = df.copy()
-    out["month"] = out[DATE_COL].dt.month
-    out["year"] = out[DATE_COL].dt.year
-    month_to_season = {m: s for s, months in SEASONS.items() for m in months}
-    out["season"] = out["month"].map(month_to_season)
-    out["season_year"] = 0
-    for season in SEASONS:
-        mask = out["season"] == season
-        out.loc[mask, "season_year"] = folds.season_year(out.loc[mask, DATE_COL], season)
-    out, _ = add_v5_interactions(out)
-    return out
-
-
 def prepare_all(force: bool = False) -> dict:
     """Run the full preparation; skip when the cached manifest is current."""
     source_hash = artifacts.sha256_file(config.DATASET_CSV)
@@ -121,15 +79,16 @@ def prepare_all(force: bool = False) -> dict:
         manifest["cached"] = True
         return manifest
 
-    df = _load_dataset()
+    df = load_dataset()
     predictors = predictor_columns(df)
 
     df, tail_dropped = _cut_tail(df)
-    df, imputation = _impute_interior(df, predictors)
+    # Interior gaps only: the training side never invents the tail (keep_tail=False).
+    df, imputation = impute_interior(df, predictors, keep_tail=False)
     n_before = len(df)
     df = _check_no_nan(df, predictors)
     predictor_tail_dropped = n_before - len(df)
-    df = _add_metadata(df)
+    df = add_temporal_metadata(df)
 
     seasons_info: dict[str, dict] = {}
     for season in SEASONS:

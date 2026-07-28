@@ -17,6 +17,8 @@ import datetime
 import numpy as np
 import pandas as pd
 
+from shared.features import add_derived_features
+
 from . import artifacts, config, folds
 from .metrics import (
     DATE_COL,
@@ -47,16 +49,6 @@ def _load_pool() -> tuple[pd.DataFrame, pd.DataFrame]:
     train = pd.concat(trains, ignore_index=True).sort_values(DATE_COL).reset_index(drop=True)
     test = pd.concat(tests, ignore_index=True).sort_values(DATE_COL).reset_index(drop=True)
     return train, test
-
-
-def _derived_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Add the global-model features: month sin/cos + season one-hot (fixed order)."""
-    out = df.copy()
-    out["month_sin"] = np.sin(2 * np.pi * out["month"] / 12)
-    out["month_cos"] = np.cos(2 * np.pi * out["month"] / 12)
-    for season in SEASONS:
-        out[f"season_{season}"] = (out["season"] == season).astype(float)
-    return out
 
 
 def _feature_list(df: pd.DataFrame) -> list[str]:
@@ -219,8 +211,15 @@ def _hindcast_rolling(train_df: pd.DataFrame, test_df: pd.DataFrame,
 
 
 def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
-                 hindcast: bool = True) -> dict:
-    """Train the global model end to end (or return the cached results)."""
+                 hindcast: bool = True, reuse_params: bool = False) -> dict:
+    """Train the global model end to end (or return the cached results).
+
+    ``reuse_params=True`` skips the Optuna study and retrains directly with the
+    ``best_params`` of the previous ``results_global.json`` (same pipeline
+    version). It is the cheap daily-retrain mode: thresholds, test evaluation
+    and hindcast still run in full. Without a compatible previous result it
+    falls back to the full study.
+    """
     manifest = artifacts.load_json(config.SPLITS_MANIFEST)
     if manifest is None:
         raise FileNotFoundError("no hay manifest de splits; correr `model-pipeline prepare`")
@@ -232,22 +231,34 @@ def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
         and cached is not None
         and cached.get("dataset_hash") == dataset_hash
         and cached.get("pipeline_version") == config.PIPELINE_VERSION
-        and cached.get("n_trials", 0) >= n_trials
+        and (reuse_params or (not cached.get("params_reused")
+                              and cached.get("n_trials", 0) >= n_trials))
         and (not hindcast or cached.get("hindcast"))
     ):
         cached["cached"] = True
         return cached
 
     train_df, test_df = _load_pool()
-    train_df = _derived_features(train_df)
-    test_df = _derived_features(test_df)
+    train_df = add_derived_features(train_df)
+    test_df = add_derived_features(test_df)
     features = _feature_list(train_df)
     X = train_df[features].to_numpy()
     y = train_df[TARGET].to_numpy().astype(int)
     cv_folds = folds.month_folds_global(train_df)
 
-    study = _run_study(dataset_hash, X, y, cv_folds, n_trials)
-    best_params = study.best_params
+    reused = bool(
+        reuse_params
+        and cached is not None
+        and cached.get("pipeline_version") == config.PIPELINE_VERSION
+        and cached.get("best_params")
+    )
+    if reused:
+        best_params = cached["best_params"]
+        n_trials_done = int(cached.get("n_trials", 0))
+    else:
+        study = _run_study(dataset_hash, X, y, cv_folds, n_trials)
+        best_params = study.best_params
+        n_trials_done = len([t for t in study.trials if t.state.is_finished()])
 
     oof_mask, oof_proba, per_fold = _oof_predictions(train_df, features, cv_folds, best_params)
     thresholds = _season_thresholds(train_df, oof_mask, oof_proba)
@@ -272,11 +283,14 @@ def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
         "dataset_hash": dataset_hash,
         "pipeline_version": config.PIPELINE_VERSION,
         "created": datetime.datetime.now().isoformat(timespec="seconds"),
-        "n_trials": len([t for t in study.trials if t.state.is_finished()]),
+        "n_trials": n_trials_done,
+        "params_reused": reused,
         "n_train": len(train_df),
         "n_test": len(test_df),
         "best_params": best_params,
-        "cv_auc": float(study.best_value),
+        # With reused params there is no study for this hash: report the OOF mean.
+        "cv_auc": (float(np.nanmean([r["AUC"] for r in per_fold if r["AUC"] is not None]))
+                   if reused else float(study.best_value)),
         "cv_folds": per_fold,
         "thresholds": thresholds,
         "test": evaluation,

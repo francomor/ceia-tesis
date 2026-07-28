@@ -8,6 +8,7 @@ import pytest
 
 from model_pipeline import config, folds, prepare
 from model_pipeline.metrics import SEASONS, TARGET, predictor_columns
+from shared.features import add_temporal_metadata, impute_interior
 
 
 # --------------------------------------------------------------------------- #
@@ -133,29 +134,39 @@ def _pred_frame(values: dict[str, list]) -> pd.DataFrame:
 
 def test_impute_interior_interpolates_continuous():
     df = _pred_frame({"HR_AVE_Tm5": [10.0, np.nan, np.nan, 40.0, 50.0]})
-    out, report = prepare._impute_interior(df, ["HR_AVE_Tm5"])
+    out, report = impute_interior(df, ["HR_AVE_Tm5"], keep_tail=False)
     assert out["HR_AVE_Tm5"].tolist() == pytest.approx([10.0, 20.0, 30.0, 40.0, 50.0])
     assert report == {"HR_AVE_Tm5": 2}
 
 
 def test_impute_interior_pads_binary_and_keeps_01():
     df = _pred_frame({"BLOQUEO_WEST": [0.0, 1.0, np.nan, np.nan, 0.0]})
-    out, _ = prepare._impute_interior(df, ["BLOQUEO_WEST"])
+    out, _ = impute_interior(df, ["BLOQUEO_WEST"], keep_tail=False)
     assert out["BLOQUEO_WEST"].tolist() == [0.0, 1.0, 1.0, 1.0, 0.0]
     assert set(out["BLOQUEO_WEST"].unique()) <= {0.0, 1.0}
 
 
 def test_impute_interior_never_invents_tail():
     df = _pred_frame({"HR_AVE_Tm5": [10.0, 20.0, 30.0, np.nan, np.nan]})
-    out, report = prepare._impute_interior(df, ["HR_AVE_Tm5"])
+    out, report = impute_interior(df, ["HR_AVE_Tm5"], keep_tail=False)
     assert out["HR_AVE_Tm5"].isna().sum() == 2  # la cola no se inventa
     assert report == {}
+
+
+def test_impute_interior_persists_enso_tail_only_in_inference():
+    # ENSO es semanal: en inferencia (keep_tail=True) su cola se ffillea hasta
+    # el tope; en entrenamiento (keep_tail=False) la cola queda NaN.
+    df = _pred_frame({"ENSO1_2_ANOM_Tm7": [0.5, 0.7, np.nan, np.nan, np.nan]})
+    out_inf, _ = impute_interior(df, ["ENSO1_2_ANOM_Tm7"], keep_tail=True)
+    assert out_inf["ENSO1_2_ANOM_Tm7"].tolist() == [0.5, 0.7, 0.7, 0.7, 0.7]
+    out_train, _ = impute_interior(df, ["ENSO1_2_ANOM_Tm7"], keep_tail=False)
+    assert out_train["ENSO1_2_ANOM_Tm7"].isna().sum() == 3
 
 
 def test_impute_interior_respects_limit():
     vals = [1.0] + [np.nan] * (config.INTERP_LIMIT_DAYS + 5) + [1.0]
     df = _pred_frame({"HR_AVE_Tm5": vals})
-    out, _ = prepare._impute_interior(df, ["HR_AVE_Tm5"])
+    out, _ = impute_interior(df, ["HR_AVE_Tm5"], keep_tail=False)
     assert out["HR_AVE_Tm5"].isna().any()  # hueco mayor al límite queda NaN
 
 
@@ -199,7 +210,7 @@ def test_add_metadata_seasons_and_interactions():
     df = make_frame("2015-11-01", 120)  # nov 2015 → feb 2016
     for col in ("PPT_LE5_Tm20", "N_TMAX_GE35_Tm20", "HR_AVE_Tm5"):
         df[col] = 1.0
-    out = prepare._add_metadata(df.drop(columns=["month", "year"]))
+    out = add_temporal_metadata(df.drop(columns=["month", "year"]))
     assert set(out["season"].unique()) == {"NDJF"}
     assert set(out["season_year"].unique()) == {2016}
     assert "SEQ_CALOR" in out.columns and "CALOR_HUMEDAD" in out.columns

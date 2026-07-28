@@ -28,7 +28,7 @@ INTERP_LIMIT_DAYS = 10    # max interior gap to impute (real gaps: 5-day runs in
 PIPELINE_VERSION = 3
 
 # Derived features of the global model: cyclic month encoding + season one-hot
-# (fixed column order; built by train._derived_features).
+# (fixed column order; built by shared.features.add_derived_features).
 DERIVED_FEATURES = ("month_sin", "month_cos", "season_NDJF", "season_MAMJ", "season_JASO")
 
 # Hindcast rolling (reporting metric, notebook 08 / experiment E2): one test
@@ -70,3 +70,10 @@ def suggest_params(trial) -> dict:
 # consistent with blocking requiring 3 consecutive days.
 BINARY_PREDICTORS = ("BLOQUEO_WEST", "BLOQUEO_CENTRAL", "BLOQUEO_EAST", "BLOQUEO_EE")
 CATEGORICAL_PREDICTORS = ("MJO_Fase_T0",)
+
+# Inference-only tail persistence (decisión del usuario, 2026-07-28): ENSO es
+# semanal (CPC publica un valor por semana + lag de 6 días del cliente) y sin
+# esto clava d0 entre 3 y 9 días atrás. En inferencia su cola se ffillea hasta
+# el tope (asume que la anomalía no cambió en la semana); en entrenamiento no
+# se persiste nada (keep_tail=False la ignora).
+PERSIST_TAIL_PREDICTORS = ("ENSO1_2_ANOM_Tm7",)

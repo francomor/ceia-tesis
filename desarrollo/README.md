@@ -505,9 +505,61 @@ estar publicados aún por latencia: el CLI los marca *no disponible* (SST cae a
 
 ---
 
+# Corrida diaria orquestada (Metaflow)
+
+`flows/daily_flow.py`: las 5 descargas corren como ramas paralelas, un *gate* de cobertura decide abortar o avisar en el join, y después el DAG encadena `dataset-build` (append de la cola) → `model-pipeline prepare` → `train` → **publish** (deja el modelo listo para servir en
+`data/modelos/serving/`).
+
+```bash
+uv sync --group flows                                    # instala metaflow y deps
+uv run --group flows python flows/daily_flow.py run      # corrida diaria (reusa best_params)
+uv run --group flows python flows/daily_flow.py run --dias 14 --reuse-params false  # Optuna completo
+uv run --group flows python flows/daily_flow.py resume   # retoma tras una falla
+```
+
+Parámetros: `--dias` (ventana de descarga, default 7), `--reuse-params` (default `true`:
+reentrena con los `best_params` previos, rápido; `false` corre Optuna completo),
+`--n-trials`, `--force-train`, `--rebuild` (+ `--include-history`), `--max-missing`
+(días faltantes tolerados por fuente en la ventana; superado el tope el flow aborta).
+GPM usa la env `PPS_EMAIL` (con fallback al email del cliente).
+
+El paso *publish* escribe en `data/modelos/serving/`: `xgb_global.joblib` (copia
+atómica), `xgb_global.json` (booster portable, sin pickle) y `model_card.json`
+(features en orden, umbrales por estación, hash del dataset, métricas).
+
+---
+
+# Servir predicciones (FastAPI)
+
+`serving/app.py` carga el modelo publicado y expone la predicción IS15d:
+
+```bash
+uv sync --group serving
+uv run --group serving uvicorn serving.app:app --host 0.0.0.0 --port 8000
+```
+
+Endpoints: `GET /` (info del modelo y región), `GET /health`, `POST /predict`
+(`{"lon": -63.5, "lat": -35.5, "fecha": null}`; la coordenada debe caer dentro de la
+región Pico o responde 422), `POST /reload` (recarga artefactos tras una corrida del
+flow). Env: `PRONOSEQ_MODEL_DIR` (default `data/modelos/serving`). Docker:
+`serving/Dockerfile` (el modelo y `data/` se montan como volumen).
+
+La lógica de inferencia (carga de artefactos, armado del vector de features sobre la
+cola del dataset, validación de región, umbral estacional) vive en
+`shared/inference.py` y la comparten la API y los notebooks `09` (predicción con el
+modelo) y `10` (predicción por coordenada X,Y).
+
+---
+
 # Código compartido (`shared/`)
 
 Infraestructura común a todos los CLIs (fechas, fetch async con `curl_cffi`, escritura
 atómica, barra/resumen Rich, modelo de estados `ok`/`skipped`/`unavailable`/`error`).
 Cada descargador conserva solo su lógica de dominio. Ver `desarrollo/CLAUDE.md` para el
 detalle de módulos y cómo agregar un descargador nuevo.
+
+Además de la infra de descarga, `shared/` aloja el código común de modelado:
+`shared/features.py` (metadata temporal + interacciones V5 + features derivadas,
+compartido por entrenamiento e inferencia) y `shared/inference.py` (inferencia de
+producción). A diferencia del resto de `shared`, estos dos módulos dependen de
+`model_pipeline`/`dataset_builder`; los imports son lazy para no encarecer los CLIs.

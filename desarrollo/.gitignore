@@ -222,5 +222,8 @@ __marimo__/
 # Data
 data/
 
+# Metadata local de corridas de Metaflow (flows/daily_flow.py)
+.metaflow/
+
 # Artefactos de modelos entrenados desde los notebooks
 notebooks/modelos/

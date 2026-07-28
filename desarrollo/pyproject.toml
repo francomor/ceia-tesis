@@ -28,6 +28,37 @@ model-pipeline = "model_pipeline.cli:app"
 dev = [
     "pytest>=8",
     "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+    "fastapi>=0.115",
+]
+# DAG diario de Metaflow (flows/daily_flow.py).
+# Correr con: uv run --group flows python flows/daily_flow.py run
+flows = [
+    "metaflow>=2.12",
+    "pandas>=2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "xgboost>=2",
+    "optuna>=3",
+    "joblib>=1.3",
+    "xarray>=2024.1",
+    "netCDF4>=1.6",
+    "cfgrib>=0.9",
+    "rioxarray>=0.15",
+    "rasterio>=1.3",
+    "geopandas>=1.1.3",
+    "pyarrow>=24.0.0",
+]
+# API de predicción (serving/app.py).
+# Correr con: uv run --group serving uvicorn serving.app:app --port 8000
+serving = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pandas>=2",
+    "numpy>=1.26",
+    "xgboost>=2",
+    "scikit-learn>=1.5",
+    "joblib>=1.3",
 ]
 # Notebooks de investigación de modelos IS15d (migración R→Python).
 # Instalar con: uv sync --group notebooks
@@ -63,7 +94,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["shared", "gfs_downloader", "gpm_downloader", "index_downloader", "sst_downloader", "tmax_downloader", "era5_downloader", "era5land_downloader", "dataset_builder", "model_pipeline"]
+packages = ["shared", "gfs_downloader", "gpm_downloader", "index_downloader", "sst_downloader", "tmax_downloader", "era5_downloader", "era5land_downloader", "dataset_builder", "model_pipeline", "flows", "serving"]
 
 # Vendored vector zone files (non-Python) must ship inside the wheel.
 [tool.hatch.build.targets.wheel.force-include]
