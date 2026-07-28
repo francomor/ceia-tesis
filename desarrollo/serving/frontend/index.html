@@ -332,7 +332,8 @@
               this.$nextTick(() => this.drawMap());
             };
             s.onerror = () => {
-              this.error = "No cargó Google Maps (¿clave inválida?).";
+              this.error =
+                "No se pudo cargar el mapa. Revisá que la clave de Google Maps sea válida.";
             };
             document.head.appendChild(s);
           },
@@ -431,7 +432,7 @@
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({ lon, lat }),
               });
-              const body = await res.json();
+              const body = await res.json().catch(() => ({}));
               if (!res.ok) {
                 this.error =
                   res.status === 422
@@ -448,8 +449,14 @@
                     : "https://maps.google.com/mapfiles/ms/icons/ltblue-dot.png",
                 );
               }
-            } catch (e) {
-              this.error = String(e);
+            } catch {
+              // Suele ser el servidor caído o la red cortada: el mensaje del
+              // navegador ("Failed to fetch") no le dice nada al usuario.
+              this.error =
+                "Se cortó la conexión con el servidor. Probá de nuevo en unos segundos.";
+              marker.setIcon(
+                "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
+              );
             } finally {
               this.loading = false;
             }
