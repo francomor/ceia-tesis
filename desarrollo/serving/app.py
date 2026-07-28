@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pandas as pd
+from dotenv import dotenv_values
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi import FastAPI, HTTPException
@@ -45,16 +46,20 @@ API_DESCRIPTION = (
 
 
 def _google_maps_key() -> str:
-    """Google Maps key: env var, else ``serving/.env`` (KEY=VALUE, no se versiona)."""
+    """Google Maps key: env var, else ``serving/.env`` (dotenv, no se versiona).
+
+    Se lee por request (cambiar el .env no requiere reiniciar), sin tocar
+    ``os.environ``.
+    """
     key = os.environ.get(GOOGLE_MAPS_KEY_ENV)
     if key:
         return key
-    if _ENV_FILE.exists():
-        for line in _ENV_FILE.read_text().splitlines():
-            line = line.strip()
-            if line.startswith(f"{GOOGLE_MAPS_KEY_ENV}="):
-                return line.split("=", 1)[1].strip().strip("\"'")
-    return ""
+    try:
+        return dotenv_values(_ENV_FILE).get(GOOGLE_MAPS_KEY_ENV) or ""
+    except OSError:
+        # .env ilegible (p. ej. el sandbox de Claude Code bloquea /**/.env*):
+        # el frontend cae al modo ?key= / instrucciones.
+        return ""
 
 
 def _load_state(app: FastAPI) -> None:
@@ -93,11 +98,12 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
                    allow_headers=["*"])
 
 
+@app.get("/", include_in_schema=False)
 @app.get("/app", include_in_schema=False)
 @app.get("/app/", include_in_schema=False)
 def frontend() -> HTMLResponse:
-    """Sirve el frontend con la clave de Maps inyectada al momento del request
-    (cambiar serving/.env no requiere reiniciar)."""
+    """Frontend en la raíz (y /app como alias), con la clave de Maps inyectada al
+    momento del request (cambiar serving/.env no requiere reiniciar)."""
     html = _FRONTEND_HTML.read_text()
     return HTMLResponse(html.replace("__GOOGLE_MAPS_API_KEY__", _google_maps_key()))
 
@@ -111,7 +117,7 @@ def _require_ready(app: FastAPI):
         )
 
 
-@app.get("/", response_model=InfoResponse)
+@app.get("/info", response_model=InfoResponse)
 def info() -> InfoResponse:
     arts = app.state.arts
     return InfoResponse(

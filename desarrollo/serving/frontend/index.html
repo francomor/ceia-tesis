@@ -176,7 +176,7 @@ function pronoseq() {
     async init() {
       // Info del servicio (incluye la región Pico para dibujar el rectángulo).
       try {
-        this.info = await (await fetch("/")).json();
+        this.info = await (await fetch("/info")).json();
       } catch {
         this.error = "No se pudo hablar con la API. ¿Está corriendo uvicorn?";
         return;

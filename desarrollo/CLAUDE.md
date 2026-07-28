@@ -460,7 +460,7 @@ uv run api    # entry point de [project.scripts]; PORT=8080 uv run api para otro
 `serving/Dockerfile`: python-slim + uvicorn; el modelo y `data/` se montan como volumen.
 Tests con `TestClient` y estado inyectado (sin modelo real) en `tests/test_serving.py`.
 
-Frontend en `GET /app/` (`serving/frontend/index.html`, archivo único: Alpine.js +
+Frontend en `GET /` (alias `/app`; `serving/frontend/index.html`, archivo único: Alpine.js +
 Tailwind por CDN + Google Maps JS): dibuja `PICO_BOX` (la lee de `GET /`), click en el
 mapa → marker + `POST /predict` → probabilidad/umbral/ventana en el panel, más gráfico
 SVG de la serie de 90 días (`GET /series`). La clave de Maps se lee en

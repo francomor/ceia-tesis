@@ -56,8 +56,15 @@ def client_not_ready():
     return TestClient(app)
 
 
-def test_info_root(client):
+def test_root_serves_frontend(client):
     r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "PRONOSEQ" in r.text and "x-data" in r.text
+
+
+def test_info_endpoint(client):
+    r = client.get("/info")
     assert r.status_code == 200
     body = r.json()
     assert body["features"] == 2

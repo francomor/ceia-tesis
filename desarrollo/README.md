@@ -538,13 +538,15 @@ uv run api                      # sirve en 0.0.0.0:8000 (PORT=8080 uv run api pa
 uv run uvicorn serving.app:app --reload --port 8000
 ```
 
-Endpoints: `GET /` (info del modelo y región), `GET /health`, `POST /predict`
+Endpoints: `GET /` (frontend web; `/app` es alias), `GET /info` (info del modelo y
+región), `GET /series?days=90` (serie diaria de probabilidades hasta d0), `GET /health`,
+`POST /predict`
 (`{"lon": -63.5, "lat": -35.5, "fecha": null}`; la coordenada debe caer dentro de la
 región Pico o responde 422), `POST /reload` (recarga artefactos tras una corrida del
 flow). Env: `PRONOSEQ_MODEL_DIR` (default `data/modelos/serving`). Docker:
 `serving/Dockerfile` (el modelo y `data/` se montan como volumen).
 
-Frontend web en `GET /app/` (`serving/frontend/index.html`, Alpine.js + Google Maps):
+Frontend web en `GET /` (`serving/frontend/index.html`, Alpine.js + Tailwind + Google Maps):
 muestra el rectángulo de la región Pico sobre el mapa; un click adentro consulta
 `POST /predict` y muestra probabilidad, umbral estacional y ventana de pronóstico.
 La clave de la API de Google Maps JavaScript se lee de `serving/.env` (copiar
