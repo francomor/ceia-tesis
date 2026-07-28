@@ -27,9 +27,7 @@ def _resolve_sources(sources: list[str]) -> list[str]:
     invalid = [s for s in sources if s not in config.SOURCES]
     if invalid:
         valid = ", ".join(config.SOURCE_CHOICES)
-        raise typer.BadParameter(
-            f"fuente inválida: {', '.join(invalid)}. Opciones: {valid}"
-        )
+        raise typer.BadParameter(f"fuente inválida: {', '.join(invalid)}. Opciones: {valid}")
     return sources
 
 
@@ -45,11 +43,15 @@ async def _run(
 @app.command()
 def main(
     source: list[str] = typer.Option(
-        [], "--source", "-s",
+        [],
+        "--source",
+        "-s",
         help="Fuente (repetible): " + ", ".join(config.SOURCE_CHOICES) + ". Default: all.",
     ),
     force: bool = typer.Option(
-        False, "--force", "-f",
+        False,
+        "--force",
+        "-f",
         help="Re-descargar aunque el archivo ya exista (las series se reescriben enteras).",
     ),
     concurrency: int = typer.Option(
@@ -63,8 +65,7 @@ def main(
 
     console.print(
         f"[bold]Índices climáticos[/]  ·  {len(names)} fuente(s): "
-        f"{', '.join(names)}"
-        + ("  ·  --force" if force else "")
+        f"{', '.join(names)}" + ("  ·  --force" if force else "")
     )
 
     results = asyncio.run(_run(names, out, concurrency, force, verbose))

@@ -8,13 +8,13 @@ Igual que ERA5 z500, no usa ``shared.fetch``: descarga vía ``client.retrieve(..
 from __future__ import annotations
 
 import pytest
+import typer
+from conftest import FakeCdsClient
 
 from era5land_downloader import cli, config, era5land
 
-from conftest import FakeCdsClient
-
-
 # --- Unit ----------------------------------------------------------------------------
+
 
 def test_unit_out_name():
     assert era5land.Unit(1995, 3).out_name == "era5land.199503.ppt.nc"
@@ -40,6 +40,7 @@ def test_unit_request():
 
 # --- _resolve_years / _resolve_months ------------------------------------------------
 
+
 def test_resolve_years_range():
     assert cli._resolve_years([], 1990, 1992) == [1990, 1991, 1992]
 
@@ -49,12 +50,12 @@ def test_resolve_years_explicit_dedup_sorted():
 
 
 def test_resolve_years_conflict():
-    with pytest.raises(Exception):
+    with pytest.raises(typer.BadParameter):
         cli._resolve_years([1990], 1980, None)
 
 
 def test_resolve_years_no_args():
-    with pytest.raises(Exception):
+    with pytest.raises(typer.BadParameter):
         cli._resolve_years([], None, None)
 
 
@@ -66,16 +67,20 @@ def test_resolve_months_default_all():
 def test_resolve_months_cross_product_ordered():
     units = cli._resolve_months([1996, 1995], [2, 1])
     assert [(u.year, u.month) for u in units] == [
-        (1995, 1), (1995, 2), (1996, 1), (1996, 2),
+        (1995, 1),
+        (1995, 2),
+        (1996, 1),
+        (1996, 2),
     ]
 
 
 def test_resolve_months_invalid():
-    with pytest.raises(Exception):
+    with pytest.raises(typer.BadParameter):
         cli._resolve_months([1995], [13])
 
 
 # --- download_unit -------------------------------------------------------------------
+
 
 async def test_download_unit_happy(tmp_path, sem):
     unit = era5land.Unit(1995, 3)
@@ -119,6 +124,7 @@ async def test_download_unit_force_redownloads(tmp_path, sem):
 
 
 # --- check_credentials ---------------------------------------------------------------
+
 
 def test_check_credentials_absent(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "CDSAPIRC", tmp_path / "no-existe.cdsapirc")

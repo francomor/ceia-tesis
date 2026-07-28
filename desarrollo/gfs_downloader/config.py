@@ -105,6 +105,7 @@ VARIABLES: dict[str, str] = {
 }
 
 # Variables that only exist in forecast files (.fNNN), not in the analysis.
+# fmt: off
 FORECAST_ONLY: frozenset[str] = frozenset({
     "APCP", "ACPCP", "CPRAT", "WATR", "TMAX", "TMIN", "DPT", "APTMP", "GUST",
     "TSOIL", "SOILW", "SOILL", "WILT", "FLDCP", "CNWAT", "WEASD", "SNOD",
@@ -114,8 +115,10 @@ FORECAST_ONLY: frozenset[str] = frozenset({
     "LCDC", "CWORK", "REFC", "REFD", "CRAIN", "CFRZR", "CICEP", "CSNOW",
     "CPOFP", "HINDEX", "PLPL", "LAND", "ICEC", "ICETK", "ICEG",
 })
+# fmt: on
 
 # Standard isobaric levels available in GFS 0.25 degree (reference).
+# fmt: off
 PRESSURE_LEVELS: tuple[str, ...] = (
     "1000 mb", "975 mb", "950 mb", "925 mb", "900 mb", "850 mb", "800 mb",
     "750 mb", "700 mb", "650 mb", "600 mb", "550 mb", "500 mb", "450 mb",
@@ -123,6 +126,7 @@ PRESSURE_LEVELS: tuple[str, ...] = (
     "70 mb", "50 mb", "40 mb", "30 mb", "20 mb", "15 mb", "10 mb",
     "7 mb", "5 mb", "3 mb", "2 mb", "1 mb",
 )
+# fmt: on
 
 
 # --- Configurations exposed by the CLI ---
@@ -155,7 +159,8 @@ S3_BASE = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 MIN_DATE = "20210101"  # S3 historical limit
 ATMOS_SINCE = "20210323"  # since this date files live under /atmos (GFS v16)
 DEFAULT_CYCLES = ("00",)
-DEFAULT_FHOURS = ("f006",)  # for components with source="forecast"; none of the current
-                            # CONFIGS use it (the GFS forecast TMAX was removed 2026-06-26)
+# For components with source="forecast"; none of the current CONFIGS use it (the GFS
+# forecast TMAX was removed 2026-06-26).
+DEFAULT_FHOURS = ("f006",)
 DEFAULT_CONCURRENCY = 8
 DEFAULT_OUT = "data/gfs"

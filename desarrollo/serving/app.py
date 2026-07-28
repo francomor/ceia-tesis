@@ -11,19 +11,17 @@ Run (from ``desarrollo/``):
 
 from __future__ import annotations
 
-import datetime
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pandas as pd
 from dotenv import dotenv_values
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
-from fastapi import FastAPI, HTTPException
 
 from dataset_builder import config as db_config
-
 from serving.schemas import (
     HealthResponse,
     InfoResponse,
@@ -94,8 +92,7 @@ app = FastAPI(title=API_NAME, description=API_DESCRIPTION, version="1.0", lifesp
 # Frontend (serving/frontend/index.html) en /app: mapa Google + Alpine que
 # consulta /predict. Mismo origen, así que no hay CORS en el uso normal; el
 # middleware permisivo cubre el caso de servir el HTML desde otro lado en dev.
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
-                   allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
 @app.get("/", include_in_schema=False)
@@ -113,7 +110,7 @@ def _require_ready(app: FastAPI):
         raise HTTPException(
             status_code=503,
             detail=f"modelo no disponible: {app.state.load_error}; "
-                   "correr el flow (publish) y luego POST /reload",
+            "correr el flow (publish) y luego POST /reload",
         )
 
 
@@ -153,8 +150,7 @@ def predict(req: PredictRequest) -> PredictResponse:
     try:
         # Sin fecha, usar el d0 cacheado en startup/reload: evita re-escanear el
         # frame completo (16k filas x 38 features) en cada request.
-        pred = inference.predict_for_date(app.state.arts, app.state.df,
-                                          req.fecha or app.state.d0)
+        pred = inference.predict_for_date(app.state.arts, app.state.df, req.fecha or app.state.d0)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=f"fecha fuera del dataset: {exc}") from exc
     except ValueError as exc:
@@ -177,13 +173,17 @@ def series(days: int = 90) -> SeriesResponse:
     """Serie diaria de probabilidades de los últimos ``days`` días hasta d0."""
     _require_ready(app)
     d0 = app.state.d0
-    out = inference.predict_range(app.state.arts, app.state.df,
-                                  d0 - pd.Timedelta(days=days), d0)
+    out = inference.predict_range(app.state.arts, app.state.df, d0 - pd.Timedelta(days=days), d0)
     return SeriesResponse(
         d0=d0.date(),
         points=[
-            SeriesPoint(date=d.date(), proba=float(r.proba), threshold=float(r.threshold),
-                        season=r.season, label=bool(r.label))
+            SeriesPoint(
+                date=d.date(),
+                proba=float(r.proba),
+                threshold=float(r.threshold),
+                season=r.season,
+                label=bool(r.label),
+            )
             for d, r in out.iterrows()
         ],
     )

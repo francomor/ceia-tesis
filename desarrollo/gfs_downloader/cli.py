@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Optional
 
 import typer
 from curl_cffi import AsyncSession
@@ -28,9 +27,7 @@ def _resolve_configs(configs: list[str]) -> list[str]:
     invalid = [c for c in configs if c not in config.CONFIGS]
     if invalid:
         valid = ", ".join([*config.CONFIGS.keys(), "all"])
-        raise typer.BadParameter(
-            f"config inválida: {', '.join(invalid)}. Opciones: {valid}"
-        )
+        raise typer.BadParameter(f"config inválida: {', '.join(invalid)}. Opciones: {valid}")
     return configs
 
 
@@ -45,19 +42,23 @@ async def _run(
 
 @app.command()
 def main(
-    start: Optional[str] = typer.Option(None, "--start", help="Fecha inicio YYYYMMDD."),
-    end: Optional[str] = typer.Option(None, "--end", help="Fecha fin YYYYMMDD (default = start)."),
-    days: Optional[int] = typer.Option(None, "--days", help="Últimos N días hasta hoy."),
+    start: str | None = typer.Option(None, "--start", help="Fecha inicio YYYYMMDD."),
+    end: str | None = typer.Option(None, "--end", help="Fecha fin YYYYMMDD (default = start)."),
+    days: int | None = typer.Option(None, "--days", help="Últimos N días hasta hoy."),
     config_: list[str] = typer.Option(
-        [], "--config", "-c",
+        [],
+        "--config",
+        "-c",
         help="Config a bajar (repetible): "
-        + ", ".join([*config.CONFIGS.keys(), "all"]) + ". Default: all.",
+        + ", ".join([*config.CONFIGS.keys(), "all"])
+        + ". Default: all.",
     ),
     cycle: list[str] = typer.Option(
         [], "--cycle", help="Ciclo(s) 00/06/12/18 (repetible). Default: 00."
     ),
     fhour: list[str] = typer.Option(
-        [], "--fhour",
+        [],
+        "--fhour",
         help="Hora(s) de pronóstico fNNN para componentes de forecast (TMAX). Default: f006.",
     ),
     concurrency: int = typer.Option(

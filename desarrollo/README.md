@@ -471,16 +471,18 @@ O importando el paquete desde un script/REPL (lo que hacen los notebooks):
 
 ```python
 from dataset_builder import build
-df, avisos = build.build_full()                  # tabla completa (DataFrame, lista de avisos)
+
+df, avisos = build.build_full()  # tabla completa (DataFrame, lista de avisos)
 ```
 
 Grupos por separado, sin escribir CSV:
 
 ```python
 from dataset_builder import sources as S, indices, sst, blocking
+
 anom_sst = sst.build_sst(use_cache=False)
-bdf      = blocking.build_blocking(use_cache=False)
-idf      = indices.build_indices(S.read_aao(), S.read_enso_nino12(), S.read_mjo())
+bdf = blocking.build_blocking(use_cache=False)
+idf = indices.build_indices(S.read_aao(), S.read_enso_nino12(), S.read_mjo())
 ```
 
 > Correr siempre desde `desarrollo/` (para que `dataset_builder` esté en el path y `data/`

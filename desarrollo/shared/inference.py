@@ -46,10 +46,10 @@ RESULTS_JSON = "results_global.json"
 class Artifacts:
     """Loaded model + the serving contract that travels with it."""
 
-    model: object                  # XGBClassifier (joblib) or xgboost.Booster (json)
-    features: list[str]            # exact training order (38)
-    thresholds: dict[str, float]   # per-season decision threshold
-    meta: dict                     # model card / full results JSON
+    model: object  # XGBClassifier (joblib) or xgboost.Booster (json)
+    features: list[str]  # exact training order (38)
+    thresholds: dict[str, float]  # per-season decision threshold
+    meta: dict  # model card / full results JSON
     model_dir: Path
 
 
@@ -57,13 +57,13 @@ class Artifacts:
 class Prediction:
     """One IS15d prediction: P(acum. 15 días >= 30 mm) for the window after d0."""
 
-    d0: datetime.date              # feature date actually used
-    window_start: datetime.date    # d0 + 1
-    window_end: datetime.date      # d0 + 15
+    d0: datetime.date  # feature date actually used
+    window_start: datetime.date  # d0 + 1
+    window_end: datetime.date  # d0 + 15
     proba: float
     threshold: float
-    season: str                    # NDJF / MAMJ / JASO
-    label: bool                    # proba >= threshold
+    season: str  # NDJF / MAMJ / JASO
+    label: bool  # proba >= threshold
 
 
 def default_model_dir() -> Path:
@@ -85,9 +85,8 @@ def load_artifacts(model_dir: Path | None = None) -> Artifacts:
 
     model_dir = Path(model_dir) if model_dir is not None else default_model_dir()
 
-    meta = (
-        mp_artifacts.load_json(model_dir / MODEL_CARD)
-        or mp_artifacts.load_json(model_dir / RESULTS_JSON)
+    meta = mp_artifacts.load_json(model_dir / MODEL_CARD) or mp_artifacts.load_json(
+        model_dir / RESULTS_JSON
     )
     if meta is None:
         raise FileNotFoundError(
@@ -119,9 +118,9 @@ def load_artifacts(model_dir: Path | None = None) -> Artifacts:
 _CARD_EXCLUDE = ("cv_folds", "hindcast")
 
 
-def publish_artifacts(results: dict, model_path: Path,
-                      serving_dir: Path | None = None,
-                      flow_run_id: str | None = None) -> Path:
+def publish_artifacts(
+    results: dict, model_path: Path, serving_dir: Path | None = None, flow_run_id: str | None = None
+) -> Path:
     """Publish the trained model for serving (the write side of ``load_artifacts``).
 
     Copies the joblib atomically into the serving dir, exports the portable
@@ -149,7 +148,7 @@ def publish_artifacts(results: dict, model_path: Path,
     return serving
 
 
-def load_feature_frame(dataset_csv: Path | None = None) -> "pd.DataFrame":
+def load_feature_frame(dataset_csv: Path | None = None) -> pd.DataFrame:
     """Build the full daily feature frame (tail included), indexed by date.
 
     Same loader, imputation policy and feature helpers as training
@@ -169,7 +168,7 @@ def load_feature_frame(dataset_csv: Path | None = None) -> "pd.DataFrame":
     return df.set_index("date")
 
 
-def latest_valid_date(df: "pd.DataFrame", features: list[str]) -> "pd.Timestamp":
+def latest_valid_date(df: pd.DataFrame, features: list[str]) -> pd.Timestamp:
     """Last date whose feature row is complete (real d0: sources lag 1-3 days)."""
     complete = df[features].notna().all(axis=1)
     if not complete.any():
@@ -184,8 +183,7 @@ def validate_coords(lon: float, lat: float) -> None:
     box, so a prediction is only meaningful for coordinates inside it.
     """
     box = db_config.PICO_BOX
-    if not (box["lon_min"] <= lon <= box["lon_max"]
-            and box["lat_min"] <= lat <= box["lat_max"]):
+    if not (box["lon_min"] <= lon <= box["lon_max"] and box["lat_min"] <= lat <= box["lat_max"]):
         raise ValueError(
             f"coordenada fuera de la región Pico: se recibió (lon={lon}, lat={lat}) "
             f"y la región es lon ∈ [{box['lon_min']}, {box['lon_max']}], "
@@ -193,7 +191,7 @@ def validate_coords(lon: float, lat: float) -> None:
         )
 
 
-def _predict_proba(model, X) -> "pd.Series":
+def _predict_proba(model, X) -> pd.Series:
     """Positive-class probability for either model flavour (sklearn or Booster)."""
     if hasattr(model, "predict_proba"):
         return model.predict_proba(X)[:, 1]
@@ -206,8 +204,9 @@ def _season_of(month: int) -> str:
     return season_of(month)
 
 
-def predict_for_date(arts: Artifacts, df: "pd.DataFrame",
-                     d0: "pd.Timestamp | datetime.date | str | None" = None) -> Prediction:
+def predict_for_date(
+    arts: Artifacts, df: pd.DataFrame, d0: pd.Timestamp | datetime.date | str | None = None
+) -> Prediction:
     """Score one day. ``d0=None`` uses the last date with complete features."""
 
     if d0 is None:
@@ -239,11 +238,14 @@ def predict_for_date(arts: Artifacts, df: "pd.DataFrame",
     )
 
 
-def predict_range(arts: Artifacts, df: "pd.DataFrame",
-                  start: "datetime.date | str", end: "datetime.date | str",
-                  ) -> "pd.DataFrame":
+def predict_range(
+    arts: Artifacts,
+    df: pd.DataFrame,
+    start: datetime.date | str,
+    end: datetime.date | str,
+) -> pd.DataFrame:
     """Batch scoring over [start, end]: one row per date with complete features."""
-    sub = df.loc[pd.Timestamp(start):pd.Timestamp(end)]
+    sub = df.loc[pd.Timestamp(start) : pd.Timestamp(end)]
     sub = sub[sub[arts.features].notna().all(axis=1)]
     if sub.empty:
         raise ValueError(f"sin filas con features completas entre {start} y {end}")
@@ -257,10 +259,13 @@ def predict_range(arts: Artifacts, df: "pd.DataFrame",
     return out
 
 
-def predict_at(lon: float, lat: float,
-               when: "datetime.date | str | None" = None,
-               arts: Artifacts | None = None,
-               df: "pd.DataFrame | None" = None) -> Prediction:
+def predict_at(
+    lon: float,
+    lat: float,
+    when: datetime.date | str | None = None,
+    arts: Artifacts | None = None,
+    df: pd.DataFrame | None = None,
+) -> Prediction:
     """End-to-end convenience: validate the coordinate, load artifacts and the
     feature frame if not provided, and score ``when`` (default: latest valid)."""
     validate_coords(lon, lat)

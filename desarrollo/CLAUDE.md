@@ -76,6 +76,42 @@ Nota sandbox: `uv` necesita su cache (`~/.cache/uv`), bloqueada por el sandbox; 
 run pytest` falla con "Failed to initialize cache", correr `.venv/bin/python -m pytest`
 (no requiere red, queda dentro del sandbox).
 
+### Lint y formato (ruff)
+
+`ruff` está en el grupo `dev` y se configura en `[tool.ruff]` de `pyproject.toml`:
+`line-length = 100`, target `py312`, reglas `E, F, I, UP, B, SIM, C4, BLE, RUF`.
+El formateo usa `ruff format` (defaults, con el mismo `line-length = 100`); **todo el
+código está formateado**, así que un cambio nuevo debe pasar `ruff format --check .`.
+
+```bash
+uv run ruff check .            # lint
+uv run ruff check . --fix      # autofix
+uv run ruff format .           # formatear
+uv run ruff format --check .   # verificar sin escribir (para CI)
+.venv/bin/ruff check .         # equivalente dentro del sandbox (uv necesita su cache)
+```
+
+Decisiones de configuración:
+- **`B008` ignorado**: Typer declara los defaults como `typer.Option(...)` /
+  `typer.Argument(...)`, que la regla lee como llamada en el default.
+- **`BLE` seleccionado a propósito**: los `except Exception` de los descargadores son
+  deliberados (un archivo corrupto o un error de red no debe matar el batch) y quedan
+  marcados con `# noqa: BLE001`. Si `BLE` no estuviera seleccionado, `RUF100` borraría
+  esos marcadores por considerarlos inútiles.
+- **`allowed-confusables`**: `−`, `–`, `σ`, `×`, `°` se usan a propósito en los textos en
+  español, así que `RUF001/RUF003` no los reporta.
+- **Notebooks excluidos** (`notebooks/*.ipynb`); `pronoseq_ml.py` sí se lintea.
+- **`# fmt: off` / `# fmt: on` en las tablas de referencia densas**: `FORECAST_ONLY` y
+  `PRESSURE_LEVELS` (`gfs_downloader/config.py`) y `PICO_COLUMNS`, `OPTIONAL`, `BINARY`,
+  `TARGET` (`dataset_builder/schema.py`). Son grillas de datos con comentarios de sección
+  por grupo; el formateador las explotaría a un ítem por línea (~60 líneas cada una) y se
+  perdería la lectura por bloques.
+- **Comentarios largos de constantes van arriba, no colgando al costado**: el formateador
+  lleva la continuación de un comentario `X = 1  # …` a la columna 0, donde parece
+  pertenecer a la línea siguiente. Los casos con varias líneas de justificación
+  (`TMAX_RUN`, `ENSO_LAG`, `BLOCK_SMOOTH_DAYS`, `DEFAULT_FHOURS`) se reescribieron como
+  bloque de comentario previo a la asignación.
+
 Aparte, la verificación de fidelidad del subset GFS es de **regresión por igualdad byte
 a byte** contra el gribfilter de NOMADS:
 

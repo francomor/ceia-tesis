@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.console import Console
@@ -23,9 +22,7 @@ app = typer.Typer(
 console = Console()
 
 
-def _resolve_years(
-    years: list[int], start_year: Optional[int], end_year: Optional[int]
-) -> list[int]:
+def _resolve_years(years: list[int], start_year: int | None, end_year: int | None) -> list[int]:
     """Resolve year options: ``--year`` (repeatable) XOR ``--start-year [--end-year]``.
 
     There is no default range: the user must pick one.
@@ -39,8 +36,7 @@ def _resolve_years(
     if end_year:
         raise typer.BadParameter("indicá --start-year junto con --end-year")
     raise typer.BadParameter(
-        "indicá un rango con --start-year/--end-year o años con --year "
-        "(no hay default)."
+        "indicá un rango con --start-year/--end-year o años con --year (no hay default)."
     )
 
 
@@ -66,17 +62,16 @@ def main(
     year: list[int] = typer.Option(
         [], "--year", "-y", help="Año YYYY (repetible). Alternativa a --start/--end-year."
     ),
-    start_year: Optional[int] = typer.Option(
-        None, "--start-year", help="Año inicio YYYY del rango."
-    ),
-    end_year: Optional[int] = typer.Option(
+    start_year: int | None = typer.Option(None, "--start-year", help="Año inicio YYYY del rango."),
+    end_year: int | None = typer.Option(
         None, "--end-year", help="Año fin YYYY (default = start-year)."
     ),
     month: list[int] = typer.Option(
         [], "--month", "-m", help="Mes 1..12 (repetible). Default: todos los meses."
     ),
     concurrency: int = typer.Option(
-        config.DEFAULT_CONCURRENCY, "--concurrency",
+        config.DEFAULT_CONCURRENCY,
+        "--concurrency",
         help="Descargas concurrentes (la cola del CDS penaliza muchas a la vez).",
     ),
     out: Path = typer.Option(Path(config.DEFAULT_OUT), "--out", help="Directorio de salida."),
@@ -96,8 +91,7 @@ def main(
 
     console.print(
         f"[bold]ERA5-Land precipitación mensual[/]  ·  {len(units)} archivo(s) "
-        f"({years[0]}…{years[-1]})"
-        + ("  ·  --force" if force else "")
+        f"({years[0]}…{years[-1]})" + ("  ·  --force" if force else "")
     )
     if any(y < config.ERA5LAND_MIN_YEAR or y > config.ERA5LAND_MAX_YEAR for y in years):
         console.print(

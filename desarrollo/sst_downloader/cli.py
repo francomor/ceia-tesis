@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Optional
 
 import typer
 from curl_cffi import AsyncSession
@@ -33,9 +32,9 @@ async def _run(
 
 @app.command()
 def main(
-    start: Optional[str] = typer.Option(None, "--start", help="Fecha inicio YYYYMMDD."),
-    end: Optional[str] = typer.Option(None, "--end", help="Fecha fin YYYYMMDD (default = start)."),
-    days: Optional[int] = typer.Option(None, "--days", help="Últimos N días hasta hoy."),
+    start: str | None = typer.Option(None, "--start", help="Fecha inicio YYYYMMDD."),
+    end: str | None = typer.Option(None, "--end", help="Fecha fin YYYYMMDD (default = start)."),
+    days: int | None = typer.Option(None, "--days", help="Últimos N días hasta hoy."),
     concurrency: int = typer.Option(
         config.DEFAULT_CONCURRENCY, "--concurrency", help="Descargas concurrentes."
     ),

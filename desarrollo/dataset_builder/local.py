@@ -84,8 +84,8 @@ def build_local(ppt: pd.Series, tmax: pd.Series, hr: pd.Series) -> pd.DataFrame:
     # día d0 nunca entra en la ventana futura -> el campo describe el futuro, sin leakage
     # (ver DECISIONES.md). No se replica el include-d0 que el Excel del cliente arrastra en
     # PPT_mmT15: prima la semántica del nombre, no que los bins coincidan 1:1 con el INTA.
-    acc15 = forward_sum(ppt, config.LOOKAHEAD)            # PPT 15 d futuros [d0+1..d0+15]
-    dry20 = trailing_sum(ppt, config.PPT_DRY_WINDOW)      # prior 20-day accumulation
+    acc15 = forward_sum(ppt, config.LOOKAHEAD)  # PPT 15 d futuros [d0+1..d0+15]
+    dry20 = trailing_sum(ppt, config.PPT_DRY_WINDOW)  # prior 20-day accumulation
     # >= TMAX_RUN días calientes (TMAX>=35) en la ventana futura [d0+1..d0+15]
     # (conteo, como el cliente; NO una racha consecutiva).
     hot_days15 = forward_count_ge(tmax, config.LOOKAHEAD, config.TMAX_HOT_C)
@@ -99,7 +99,7 @@ def build_local(ppt: pd.Series, tmax: pd.Series, hr: pd.Series) -> pd.DataFrame:
     out["PPT_mm"] = ppt
     out["PPT_LE15_T15"] = (acc15 <= b["LE15"]).astype("float")
     out["PPT_GT15_T15"] = (acc15 > b["LE15"]).astype("float")
-    out["PPT_GE30_T15"] = (acc15 >= b["GE30"]).astype("float")   # target IS15d (clean)
+    out["PPT_GE30_T15"] = (acc15 >= b["GE30"]).astype("float")  # target IS15d (clean)
     out["PPT_GE60_T15"] = (acc15 >= b["GE60"]).astype("float")
     out["PPT_GE80_T15"] = (acc15 >= b["GE80"]).astype("float")
     out["TMAX_5d_GE35_T15"] = run5

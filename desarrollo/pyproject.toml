@@ -32,6 +32,7 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.27",
     "fastapi>=0.115",
+    "ruff>=0.14",
 ]
 # DAG diario de Metaflow (flows/daily_flow.py).
 # Correr con: uv run --group flows python flows/daily_flow.py run
@@ -105,6 +106,28 @@ packages = ["shared", "gfs_downloader", "gpm_downloader", "index_downloader", "s
 # Vendored vector zone files (non-Python) must ship inside the wheel.
 [tool.hatch.build.targets.wheel.force-include]
 "dataset_builder/zones" = "dataset_builder/zones"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "data", "notebooks/*.ipynb"]
+
+[tool.ruff.lint]
+# E/F pycodestyle+pyflakes, I orden de imports, UP pyupgrade, B bugbear,
+# SIM simplificaciones, C4 comprehensions, BLE except ciego, RUF reglas propias de ruff.
+# BLE va seleccionado a propósito: los `except Exception` de los descargadores son
+# deliberados (un archivo corrupto no debe matar el batch) y quedan marcados con noqa.
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "BLE", "RUF"]
+ignore = [
+    # Typer declara los defaults como typer.Option(...)/typer.Argument(...).
+    "B008",
+]
+# Signos tipográficos y griegos usados a propósito en los textos en español.
+allowed-confusables = ["−", "–", "σ", "×", "°"]
+
+[tool.ruff.lint.per-file-ignores]
+# Los tests usan asserts y fixtures con shadowing de nombres.
+"tests/**" = ["B011"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

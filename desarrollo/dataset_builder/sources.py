@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import rioxarray  # noqa: F401  (registers the rasterio engine)
+import rioxarray
 import xarray as xr
 
 from . import config
@@ -32,6 +32,7 @@ class DataSkipWarning(UserWarning):
 
 # --- Climate indices (data/indices) -------------------------------------------------
 
+
 def read_aao() -> pd.Series:
     """Daily AAO (CDAS). CSV with ``year,month,day,aao_index_cdas``."""
     f = next(config.RAW["indices"].glob("norm.daily.aao*.csv"))
@@ -45,10 +46,28 @@ def read_aao() -> pd.Series:
 # in one field, GLUED when the SSTA is negative ("20.6-0.1") and space-separated when
 # positive ("26.1 2.7"). Plain whitespace splitting therefore fails -> read_fwf with
 # explicit column spans. Only the week date and the Niño 1+2 SSTA are needed downstream.
-_ENSO_COLSPECS = [(1, 10), (14, 19), (19, 23), (27, 32), (32, 36),
-                  (40, 45), (45, 49), (53, 58), (58, 62)]
-_ENSO_NAMES = ["week", "n12_sst", "n12_ssta", "n3_sst", "n3_ssta",
-               "n34_sst", "n34_ssta", "n4_sst", "n4_ssta"]
+_ENSO_COLSPECS = [
+    (1, 10),
+    (14, 19),
+    (19, 23),
+    (27, 32),
+    (32, 36),
+    (40, 45),
+    (45, 49),
+    (53, 58),
+    (58, 62),
+]
+_ENSO_NAMES = [
+    "week",
+    "n12_sst",
+    "n12_ssta",
+    "n3_sst",
+    "n3_ssta",
+    "n34_sst",
+    "n34_ssta",
+    "n4_sst",
+    "n4_ssta",
+]
 
 
 def read_enso_nino12() -> pd.Series:
@@ -60,8 +79,7 @@ def read_enso_nino12() -> pd.Series:
     than by whitespace; the Niño 1+2 SSTA is the second field.
     """
     f = next(config.RAW["indices"].glob("wksst*.for"))
-    d = pd.read_fwf(f, skiprows=4, header=None,
-                    colspecs=_ENSO_COLSPECS, names=_ENSO_NAMES)
+    d = pd.read_fwf(f, skiprows=4, header=None, colspecs=_ENSO_COLSPECS, names=_ENSO_NAMES)
     d["date"] = pd.to_datetime(d["week"], format="%d%b%Y", errors="coerce")
     return d.dropna(subset=["date"]).set_index("date")["n12_ssta"].sort_index()
 
@@ -69,16 +87,23 @@ def read_enso_nino12() -> pd.Series:
 def read_mjo() -> pd.DataFrame:
     """Daily MJO RMM (BoM). Whitespace, 2 header rows, NA ``1.E36``/``999``."""
     f = next(config.RAW["indices"].glob("rmm.*.txt"))
-    d = pd.read_csv(f, sep=r"\s+", skiprows=2,
-                    names=["year", "month", "day", "RMM1", "RMM2", "phase",
-                           "amplitude", "src"],
-                    na_values=["1.E36", "999"])
+    d = pd.read_csv(
+        f,
+        sep=r"\s+",
+        skiprows=2,
+        names=["year", "month", "day", "RMM1", "RMM2", "phase", "amplitude", "src"],
+        na_values=["1.E36", "999"],
+    )
     d["date"] = pd.to_datetime(d[["year", "month", "day"]], errors="coerce")
-    return d.dropna(subset=["date"]).set_index("date")[["RMM1", "RMM2", "phase",
-                                                         "amplitude"]].sort_index()
+    return (
+        d.dropna(subset=["date"])
+        .set_index("date")[["RMM1", "RMM2", "phase", "amplitude"]]
+        .sort_index()
+    )
 
 
 # --- CPC tmax (data/tmax/tmax.YYYY.nc), point at General Pico ------------------------
+
 
 def _to_0360(lon: float) -> float:
     """Convert a longitude from the -180..180 convention to 0..360.
@@ -111,14 +136,18 @@ def read_tmax_pico() -> pd.Series:
             s.index = pd.to_datetime(s.index)
             parts.append(s)
         except (OSError, ValueError, KeyError) as e:  # truncated/corrupt or mid-download
-            warnings.warn(f"tmax: salteando archivo ilegible {f.name}: {type(e).__name__}",
-                          DataSkipWarning, stacklevel=2)
+            warnings.warn(
+                f"tmax: salteando archivo ilegible {f.name}: {type(e).__name__}",
+                DataSkipWarning,
+                stacklevel=2,
+            )
     if not parts:
         return pd.Series(dtype="float64")
     return pd.concat(parts).sort_index().dropna()
 
 
 # --- GPM IMERG precipitation (data/gpm/*.liquid.tif), Pico-box area mean -------------
+
 
 def read_gpm_pico() -> pd.Series:
     """Daily PPT (mm) as the area mean over the Pico KMZ box, from the liquid rasters.
@@ -135,12 +164,16 @@ def read_gpm_pico() -> pd.Series:
         try:
             r = rioxarray.open_rasterio(f).squeeze()
             r = r.where(r != config.GPM_FILL) / config.GPM_SCALE  # mask sentinel, scale to mm
-            sub = r.sel(x=slice(box["lon_min"], box["lon_max"]),
-                        y=slice(box["lat_max"], box["lat_min"]))  # y descending
+            sub = r.sel(
+                x=slice(box["lon_min"], box["lon_max"]), y=slice(box["lat_max"], box["lat_min"])
+            )  # y descending
             rows[date] = float(sub.mean())
         except (OSError, ValueError, RuntimeError) as e:  # truncated/corrupt or mid-download
-            warnings.warn(f"gpm: salteando raster ilegible {f.name}: {type(e).__name__}",
-                          DataSkipWarning, stacklevel=2)
+            warnings.warn(
+                f"gpm: salteando raster ilegible {f.name}: {type(e).__name__}",
+                DataSkipWarning,
+                stacklevel=2,
+            )
     return pd.Series(rows).sort_index()
 
 
@@ -150,6 +183,7 @@ def _date_from_name(path: Path) -> pd.Timestamp | None:
 
 
 # --- GFS RH@1000 hPa (data/gfs/*sfc-rh*.anl.grib2), Pico-box area mean ---------------
+
 
 def _read_one_hr(path: str) -> tuple[pd.Timestamp, float] | None:
     """Worker: cos(lat)-weighted area-mean RH@1000 over the Pico box for one GFS file.
@@ -165,13 +199,22 @@ def _read_one_hr(path: str) -> tuple[pd.Timestamp, float] | None:
     box = config.PICO_BOX
     try:
         with xr.open_dataset(path, engine="cfgrib", backend_kwargs={"indexpath": ""}) as ds:
-            da = ds["r"].sel(longitude=slice(box["lon_min"] % 360, box["lon_max"] % 360),
-                             latitude=slice(box["lat_max"], box["lat_min"])).load()
+            da = (
+                ds["r"]
+                .sel(
+                    longitude=slice(box["lon_min"] % 360, box["lon_max"] % 360),
+                    latitude=slice(box["lat_max"], box["lat_min"]),
+                )
+                .load()
+            )
         w = np.cos(np.deg2rad(da.latitude))
         return date, float(da.weighted(w).mean())
     except Exception as e:  # noqa: BLE001  (truncated/corrupt mid-download must not crash)
-        warnings.warn(f"hr: salteando grib ilegible {Path(path).name}: {type(e).__name__}",
-                      DataSkipWarning, stacklevel=2)
+        warnings.warn(
+            f"hr: salteando grib ilegible {Path(path).name}: {type(e).__name__}",
+            DataSkipWarning,
+            stacklevel=2,
+        )
         return None
 
 

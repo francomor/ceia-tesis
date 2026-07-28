@@ -50,6 +50,7 @@ class Unit:
 
 # --- URL construction ----------------------------------------------------------
 
+
 def _file_name(cycle: str, ftype: str) -> str:
     return f"gfs.t{cycle}z.pgrb2.0p25.{ftype}"
 
@@ -74,6 +75,7 @@ def _layouts(date: str) -> tuple[bool, ...]:
 
 
 # --- .idx parsing and range selection ------------------------------------------
+
 
 def parse_idx(text: str) -> list[Record]:
     records: list[Record] = []
@@ -110,6 +112,7 @@ def select_ranges(
 
 # --- Download unit planning ----------------------------------------------------
 
+
 def build_units(
     dates: list[str],
     cycles: tuple[str, ...],
@@ -123,9 +126,7 @@ def build_units(
             for cfg_name in configs:
                 comps = config.CONFIGS[cfg_name]
                 anl = tuple((c["var"], c["level"]) for c in comps if c["source"] == "anl")
-                fcst = tuple(
-                    (c["var"], c["level"]) for c in comps if c["source"] == "forecast"
-                )
+                fcst = tuple((c["var"], c["level"]) for c in comps if c["source"] == "forecast")
                 if anl:
                     units.append(Unit(d, cycle, cfg_name, "anl", anl))
                 for fh in fhours if fcst else ():
@@ -134,6 +135,7 @@ def build_units(
 
 
 # --- Download ------------------------------------------------------------------
+
 
 async def download_unit(
     session: AsyncSession, sem: asyncio.Semaphore, unit: Unit, out_dir: Path
@@ -147,7 +149,9 @@ async def download_unit(
         atmos = True
         try:
             for atmos in _layouts(unit.date):
-                r_idx = await shared.fetch(session, idx_url(unit.date, unit.cycle, unit.ftype, atmos))
+                r_idx = await shared.fetch(
+                    session, idx_url(unit.date, unit.cycle, unit.ftype, atmos)
+                )
                 if r_idx is not None:
                     break
         except Exception as exc:  # noqa: BLE001

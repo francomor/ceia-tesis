@@ -70,8 +70,9 @@ def _auc(y_true, proba) -> float | None:
     return float(roc_auc_score(y_true, proba))
 
 
-def _run_study(dataset_hash: str, X: np.ndarray, y: np.ndarray,
-               cv_folds: list[folds.MonthFold], n_trials: int):
+def _run_study(
+    dataset_hash: str, X: np.ndarray, y: np.ndarray, cv_folds: list[folds.MonthFold], n_trials: int
+):
     """TPE study with sqlite storage: trials resume across runs for the *same*
     data (study name carries the dataset hash; new data starts a fresh study)."""
     import optuna
@@ -104,9 +105,12 @@ def _run_study(dataset_hash: str, X: np.ndarray, y: np.ndarray,
     return study
 
 
-def _oof_predictions(train_df: pd.DataFrame, features: list[str],
-                     cv_folds: list[folds.MonthFold], params: dict,
-                     ) -> tuple[np.ndarray, np.ndarray, list[dict]]:
+def _oof_predictions(
+    train_df: pd.DataFrame,
+    features: list[str],
+    cv_folds: list[folds.MonthFold],
+    params: dict,
+) -> tuple[np.ndarray, np.ndarray, list[dict]]:
     """Refit best params per fold; return the pooled OOF (mask, proba) plus
     per-fold AUC rows. Each row of the pool lands in exactly one valid fold."""
     X = train_df[features].to_numpy()
@@ -120,18 +124,21 @@ def _oof_predictions(train_df: pd.DataFrame, features: list[str],
         proba = model.predict_proba(X[fold.valid])[:, 1]
         oof_mask |= fold.valid
         oof_proba[fold.valid] = proba
-        per_fold.append({
-            "fold": fold.fold_id,
-            "valid_month": fold.valid_month,
-            "n_train": int(fold.train.sum()),
-            "n_valid": int(fold.valid.sum()),
-            "AUC": _auc(y[fold.valid], proba),
-        })
+        per_fold.append(
+            {
+                "fold": fold.fold_id,
+                "valid_month": fold.valid_month,
+                "n_train": int(fold.train.sum()),
+                "n_valid": int(fold.valid.sum()),
+                "AUC": _auc(y[fold.valid], proba),
+            }
+        )
     return oof_mask, oof_proba, per_fold
 
 
-def _season_thresholds(train_df: pd.DataFrame, oof_mask: np.ndarray,
-                       oof_proba: np.ndarray) -> dict[str, float]:
+def _season_thresholds(
+    train_df: pd.DataFrame, oof_mask: np.ndarray, oof_proba: np.ndarray
+) -> dict[str, float]:
     """V5 weighted threshold per season over its OOF subset (base rates differ a
     lot between seasons, so one global cutoff would misfire; mirrors the client's
     per-season thresholds)."""
@@ -145,8 +152,9 @@ def _season_thresholds(train_df: pd.DataFrame, oof_mask: np.ndarray,
     return out
 
 
-def _test_evaluation(model, test_df: pd.DataFrame, features: list[str],
-                     thresholds: dict[str, float]) -> dict:
+def _test_evaluation(
+    model, test_df: pd.DataFrame, features: list[str], thresholds: dict[str, float]
+) -> dict:
     """Single test pass: metrics per season (frozen per-season threshold) + overall."""
     from sklearn.metrics import brier_score_loss, roc_curve
 
@@ -167,8 +175,10 @@ def _test_evaluation(model, test_df: pd.DataFrame, features: list[str],
         per_season[season] = {
             "metrics": met,
             "threshold": thr,
-            "roc": {"fpr": [round(v, 5) for v in fpr.tolist()],
-                    "tpr": [round(v, 5) for v in tpr.tolist()]},
+            "roc": {
+                "fpr": [round(v, 5) for v in fpr.tolist()],
+                "tpr": [round(v, 5) for v in tpr.tolist()],
+            },
         }
 
     overall = binary_metrics(y, y_pred)
@@ -177,8 +187,9 @@ def _test_evaluation(model, test_df: pd.DataFrame, features: list[str],
     return {"per_season": per_season, "overall": overall}
 
 
-def _hindcast_rolling(train_df: pd.DataFrame, test_df: pd.DataFrame,
-                      features: list[str], params: dict) -> list[dict]:
+def _hindcast_rolling(
+    train_df: pd.DataFrame, test_df: pd.DataFrame, features: list[str], params: dict
+) -> list[dict]:
     """Reporting metric (notebook 08, E2): for each season-year >= HINDCAST_START_YEAR,
     train on everything before it and test on that year, per season. Robust to the
     variance of a fixed 3-year test.
@@ -200,18 +211,24 @@ def _hindcast_rolling(train_df: pd.DataFrame, test_df: pd.DataFrame,
             m = (te["season"] == season).to_numpy()
             if not m.any():
                 continue
-            rows.append({
-                "season_year": int(ty),
-                "season": season,
-                "n_test": int(m.sum()),
-                "event_rate": round(float(y_te[m].mean()), 4),
-                "AUC": _auc(y_te[m], proba[m]),
-            })
+            rows.append(
+                {
+                    "season_year": int(ty),
+                    "season": season,
+                    "n_test": int(m.sum()),
+                    "event_rate": round(float(y_te[m].mean()), 4),
+                    "AUC": _auc(y_te[m], proba[m]),
+                }
+            )
     return rows
 
 
-def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
-                 hindcast: bool = True, reuse_params: bool = False) -> dict:
+def train_global(
+    force: bool = False,
+    n_trials: int = config.N_TRIALS,
+    hindcast: bool = True,
+    reuse_params: bool = False,
+) -> dict:
     """Train the global model end to end (or return the cached results).
 
     ``reuse_params=True`` skips the Optuna study and retrains directly with the
@@ -231,8 +248,10 @@ def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
         and cached is not None
         and cached.get("dataset_hash") == dataset_hash
         and cached.get("pipeline_version") == config.PIPELINE_VERSION
-        and (reuse_params or (not cached.get("params_reused")
-                              and cached.get("n_trials", 0) >= n_trials))
+        and (
+            reuse_params
+            or (not cached.get("params_reused") and cached.get("n_trials", 0) >= n_trials)
+        )
         and (not hindcast or cached.get("hindcast"))
     ):
         cached["cached"] = True
@@ -267,15 +286,12 @@ def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
     final.fit(X, y)
 
     evaluation = _test_evaluation(final, test_df, features, thresholds)
-    hindcast_rows = (
-        _hindcast_rolling(train_df, test_df, features, best_params) if hindcast else []
-    )
+    hindcast_rows = _hindcast_rolling(train_df, test_df, features, best_params) if hindcast else []
 
     booster = final.get_booster()
     gain = booster.get_score(importance_type="gain")
     importance = {
-        feat: float(gain.get(f"f{i}", gain.get(feat, 0.0)))
-        for i, feat in enumerate(features)
+        feat: float(gain.get(f"f{i}", gain.get(feat, 0.0))) for i, feat in enumerate(features)
     }
 
     results = {
@@ -289,8 +305,11 @@ def train_global(force: bool = False, n_trials: int = config.N_TRIALS,
         "n_test": len(test_df),
         "best_params": best_params,
         # With reused params there is no study for this hash: report the OOF mean.
-        "cv_auc": (float(np.nanmean([r["AUC"] for r in per_fold if r["AUC"] is not None]))
-                   if reused else float(study.best_value)),
+        "cv_auc": (
+            float(np.nanmean([r["AUC"] for r in per_fold if r["AUC"] is not None]))
+            if reused
+            else float(study.best_value)
+        ),
         "cv_folds": per_fold,
         "thresholds": thresholds,
         "test": evaluation,

@@ -27,7 +27,7 @@ from . import config
 class Unit:
     """A download unit: one daily file for one date from one (resolved) source."""
 
-    date: str    # YYYYMMDD
+    date: str  # YYYYMMDD
     source: str  # concrete key in config.SOURCES (never "auto")
 
     @property
@@ -36,6 +36,7 @@ class Unit:
 
 
 # --- Source resolution ---------------------------------------------------------
+
 
 def resolve_source(d: str, today: date | None = None) -> str:
     """Pick Final for dates it already covers, NRT Late for the recent gap."""
@@ -63,11 +64,12 @@ def build_units(dates: list[str], sources: list[str], today: date | None = None)
 
 # --- URLs and listing parsing ---------------------------------------------------
 
+
 def _data_path(source: str, d: str) -> str:
     """Archive path (without the /text listing prefix) for a date's directory."""
     path = config.SOURCES[source]["list_path"]
     if path.startswith("/text"):
-        path = path[len("/text"):]
+        path = path[len("/text") :]
     return path.format(year=d[:4], month=d[4:6], day=d[6:8])
 
 
@@ -115,6 +117,7 @@ def extract_liquid(zip_bytes: bytes) -> bytes | None:
 
 
 # --- Download -------------------------------------------------------------------
+
 
 class ListingCache:
     """Caches directory listings so concurrent units do not re-request the same dir."""
@@ -165,7 +168,9 @@ async def download_unit(
             return shared.Result(unit.out_name, "unavailable", detail="sin archivo diario")
 
         try:
-            r = await shared.fetch(session, file_url(unit.source, line, unit.date), proxy_chain=chain)
+            r = await shared.fetch(
+                session, file_url(unit.source, line, unit.date), proxy_chain=chain
+            )
         except Exception as exc:  # noqa: BLE001
             return shared.Result(unit.out_name, "error", detail=str(exc))
         if r is None:

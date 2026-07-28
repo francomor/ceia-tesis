@@ -24,15 +24,19 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from . import cache, config
-
+from . import config
 
 # --- pure helpers -------------------------------------------------------------------
 
-def tibaldi_flag(z_n, z_c, z_s,
-                 dlat: float = config.TIBALDI_DLAT,
-                 gnc_min: float = config.TIBALDI_GNC_MIN,
-                 gcs_max: float = config.TIBALDI_GCS_MAX):
+
+def tibaldi_flag(
+    z_n,
+    z_c,
+    z_s,
+    dlat: float = config.TIBALDI_DLAT,
+    gnc_min: float = config.TIBALDI_GNC_MIN,
+    gcs_max: float = config.TIBALDI_GCS_MAX,
+):
     """Daily blocking flag (Tibaldi-Molteni, SH) from the N/C/S band-mean heights.
 
     ``gNC=(Z_N-Z_C)/dlat``, ``gCS=(Z_C-Z_S)/dlat``; flag = ``gNC>gnc_min AND gCS<gcs_max``.
@@ -60,6 +64,7 @@ def count_pixels_over(field2d, thr: float = config.Z_ANOM_MM) -> float:
 
 
 # --- grid I/O -----------------------------------------------------------------------
+
 
 def _open_z500_cube(max_workers: int | None = None) -> xr.DataArray:
     """Stack all GFS 500-hgt analysis files into a (time, lat, lon) DataArray (metres).
@@ -125,15 +130,15 @@ def _read_one_z500(path: str):
 def _sel_cell(da: xr.DataArray, sector: str, band: str) -> xr.DataArray:
     lon0, lon1 = config.BLOCK_LON[sector]
     la_min, la_max = config.BLOCK_LAT[band]
-    return da.sel(longitude=slice(lon0 % 360, lon1 % 360),
-                  latitude=slice(la_max, la_min))   # latitude is descending
+    return da.sel(
+        longitude=slice(lon0 % 360, lon1 % 360), latitude=slice(la_max, la_min)
+    )  # latitude is descending
 
 
 def _sel_sector(da: xr.DataArray, sector: str) -> xr.DataArray:
     lon0, lon1 = config.BLOCK_LON[sector]
     lats = [v for pair in config.BLOCK_LAT.values() for v in pair]
-    return da.sel(longitude=slice(lon0 % 360, lon1 % 360),
-                  latitude=slice(max(lats), min(lats)))
+    return da.sel(longitude=slice(lon0 % 360, lon1 % 360), latitude=slice(max(lats), min(lats)))
 
 
 def _wmean(da: xr.DataArray) -> xr.DataArray:
@@ -160,9 +165,12 @@ def pixel_climatology(cube: xr.DataArray, *, use_cache: bool = True) -> xr.DataA
     clim = ref.groupby("time.dayofyear").mean("time")
     # circular 5-day moving average along day-of-year
     n = config.CLIM_SMOOTH_DAYS
-    clim = clim.pad(dayofyear=n, mode="wrap").rolling(
-        dayofyear=n, center=True, min_periods=1).mean().isel(
-        dayofyear=slice(n, -n))
+    clim = (
+        clim.pad(dayofyear=n, mode="wrap")
+        .rolling(dayofyear=n, center=True, min_periods=1)
+        .mean()
+        .isel(dayofyear=slice(n, -n))
+    )
     config.CACHE.mkdir(parents=True, exist_ok=True)
     clim.to_netcdf(path)
     return clim
@@ -174,6 +182,7 @@ def _anomaly_cube(cube: xr.DataArray, clim: xr.DataArray) -> xr.DataArray:
 
 # --- build --------------------------------------------------------------------------
 
+
 def build_blocking(*, use_cache: bool = True, max_workers: int | None = None) -> pd.DataFrame:
     """Daily blocking columns: ``BLOQUEO_*``, ``Z_ANOM_MAX_*``, ``AREA_PERC_ANOM_*_{N,C,S}``.
 
@@ -181,8 +190,7 @@ def build_blocking(*, use_cache: bool = True, max_workers: int | None = None) ->
     """
     cube = _open_z500_cube(max_workers=max_workers)
     if cube.size == 0:
-        cols = [c for c in _blocking_columns()]
-        return pd.DataFrame(columns=cols)
+        return pd.DataFrame(columns=list(_blocking_columns()))
 
     # Optional temporal smoothing of the daily series before detection. The client uses
     # raw Z500 (no smoothing): BLOCK_SMOOTH_DAYS=1 makes rolling(1) an identity. Kept as a
@@ -197,18 +205,21 @@ def build_blocking(*, use_cache: bool = True, max_workers: int | None = None) ->
 
     for sector in config.BLOCK_SECTORS:
         # band-mean absolute heights -> Tibaldi flag + persistence
-        z = {band: _wmean(_sel_cell(cube, sector, band)).to_series()
-             for band in config.BLOCK_BANDS}
+        z = {band: _wmean(_sel_cell(cube, sector, band)).to_series() for band in config.BLOCK_BANDS}
         flag = tibaldi_flag(z["N"], z["C"], z["S"])
         out[f"BLOQUEO_{sector}"] = consecutive_block(flag).values
         # max anomaly over the whole sector
-        out[f"Z_ANOM_MAX_{sector}"] = _sel_sector(anom, sector).max(
-            ("latitude", "longitude")).to_series().values
+        out[f"Z_ANOM_MAX_{sector}"] = (
+            _sel_sector(anom, sector).max(("latitude", "longitude")).to_series().values
+        )
         # % pixels over +50 m per cell
         for band in config.BLOCK_BANDS:
             cell = _sel_cell(anom, sector, band)
-            pct = (cell > config.Z_ANOM_MM).sum(("latitude", "longitude")) \
-                / cell.notnull().sum(("latitude", "longitude")) * 100.0
+            pct = (
+                (cell > config.Z_ANOM_MM).sum(("latitude", "longitude"))
+                / cell.notnull().sum(("latitude", "longitude"))
+                * 100.0
+            )
             out[f"AREA_PERC_ANOM_{sector}_{band}"] = pct.to_series().values
     return out
 

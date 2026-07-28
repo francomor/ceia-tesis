@@ -10,6 +10,6 @@ BASE = "https://downloads.psl.noaa.gov/Datasets/cpc_global_temp"
 # Filename template; {year} = YYYY.
 FILE = "tmax.{year}.nc"
 
-MIN_YEAR = 1979   # CPC Global Daily Temperature historical start
+MIN_YEAR = 1979  # CPC Global Daily Temperature historical start
 DEFAULT_CONCURRENCY = 4
 DEFAULT_OUT = "data/tmax"

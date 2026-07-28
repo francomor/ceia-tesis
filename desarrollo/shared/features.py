@@ -27,7 +27,7 @@ if TYPE_CHECKING:  # only for type hints
     import pandas as pd
 
 
-def add_temporal_metadata(df: "pd.DataFrame") -> "pd.DataFrame":
+def add_temporal_metadata(df: pd.DataFrame) -> pd.DataFrame:
     """Add month/year/season/season_year and the V5 interactions."""
     out = df.copy()
     out["month"] = out[DATE_COL].dt.month
@@ -41,7 +41,7 @@ def add_temporal_metadata(df: "pd.DataFrame") -> "pd.DataFrame":
     return out
 
 
-def add_derived_features(df: "pd.DataFrame") -> "pd.DataFrame":
+def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
     """Add the global-model features: month sin/cos + season one-hot (fixed order)."""
     out = df.copy()
     out["month_sin"] = np.sin(2 * np.pi * out["month"] / 12)
@@ -51,8 +51,9 @@ def add_derived_features(df: "pd.DataFrame") -> "pd.DataFrame":
     return out
 
 
-def impute_interior(df: "pd.DataFrame", predictors: list[str],
-                    *, keep_tail: bool = False) -> "tuple[pd.DataFrame, dict[str, int]]":
+def impute_interior(
+    df: pd.DataFrame, predictors: list[str], *, keep_tail: bool = False
+) -> tuple[pd.DataFrame, dict[str, int]]:
     """The single train/serving imputation policy for predictor gaps.
 
     Continuous predictors: time interpolation, interior only. Binary/categorical

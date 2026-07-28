@@ -15,6 +15,7 @@ Suffix convention:
 from __future__ import annotations
 
 # --- Full reference schema: exact order of PRONOSEQ_dataset_PICO.csv (52 columns) ---
+# fmt: off
 PICO_COLUMNS: tuple[str, ...] = (
     "date", "day",
     # PPT observed + targets
@@ -39,8 +40,10 @@ PICO_COLUMNS: tuple[str, ...] = (
     "fcast_SMN_GT15_T15", "fcast_SMN_GE30_T15", "fcast_SMN_GE60_T15",
     "fcast_SMN_GE80_T15", "c",
 )
+# fmt: on
 
 # Columns excluded from the MVP (see DECISIONES.md, decisions 2, 3 and 5).
+# fmt: off
 OPTIONAL: frozenset[str] = frozenset({
     "GPCC_DI_T0",  # public GPCC DI is monthly 1.0 deg, only since 2013
     "fcast_acc_SMN_T15", "fcast_acc_TMAX_GE35_T15", "fcast_SMN_LE15_T15",
@@ -52,6 +55,7 @@ OPTIONAL: frozenset[str] = frozenset({
     # HR_AVE_Tm5 was here while its source was pending; the client confirmed it comes from
     # GFS RH@1000 hPa (2026-06-26), so it is now produced by the MVP (see DECISIONES.md).
 })
+# fmt: on
 
 # Out of the MVP but REQUIRED by the model: must be reincorporated in phase 2 (with a
 # reproducible source). Empty now that HR_AVE_Tm5 is sourced (GFS RH@1000, 2021+); only
@@ -64,17 +68,21 @@ COLUMNS: tuple[str, ...] = tuple(c for c in PICO_COLUMNS if c not in OPTIONAL)
 # --- Column groupings used by validation and the merge step ---
 
 # Binary 0/1 columns.
+# fmt: off
 BINARY: frozenset[str] = frozenset({
     "PPT_LE15_T15", "PPT_GT15_T15", "PPT_GE30_T15", "PPT_GE60_T15", "PPT_GE80_T15",
     "TMAX_5d_GE35_X_PPT_LE5_T15", "TMAX_5d_GE35_T15", "PPT_LE5_Tm20",
     "BLOQUEO_WEST", "BLOQUEO_CENTRAL", "BLOQUEO_EAST", "BLOQUEO_EE",
 })
+# fmt: on
 
 # Future-looking target columns: valid only once d0+15 is observed; never predictors.
+# fmt: off
 TARGET: frozenset[str] = frozenset({
     "PPT_LE15_T15", "PPT_GT15_T15", "PPT_GE30_T15", "PPT_GE60_T15", "PPT_GE80_T15",
     "TMAX_5d_GE35_X_PPT_LE5_T15", "TMAX_5d_GE35_T15",
 })
+# fmt: on
 
 # Derived after the join from other columns (not read from any source).
 # (ADVEC = V850 x HR is deferred to phase 2 with HR; see OPTIONAL.)
@@ -82,16 +90,29 @@ DERIVED: frozenset[str] = frozenset({"day"})
 
 # Which producer fills each column (used to assemble the daily frame).
 SOURCE_OF: dict[str, str] = {
-    **{c: "local" for c in (
-        "PPT_mm", "PPT_LE15_T15", "PPT_GT15_T15", "PPT_GE30_T15", "PPT_GE60_T15",
-        "PPT_GE80_T15", "TMAX_5d_GE35_X_PPT_LE5_T15", "TMAX_5d_GE35_T15",
-        "PPT_LE5_Tm20", "N_TMAX_GE35_Tm20", "HR_AVE_Tm5",
-    )},
-    **{c: "indices" for c in (
-        "ENSO1_2_ANOM_Tm7", "MJO_Fase_T0", "MJO_amp_T0", "AAO_AVE_Tm15",
-    )},
-    **{c: "sst" for c in ("SST_ANOM_Z1_T0", "SST_ANOM_Z2_T0", "SST_ANOM_Z3_T0")},
-    **{c: "blocking" for c in COLUMNS if c.startswith(("BLOQUEO_", "Z_ANOM_MAX_", "AREA_PERC_ANOM_"))},
+    **dict.fromkeys(
+        (
+            "PPT_mm",
+            "PPT_LE15_T15",
+            "PPT_GT15_T15",
+            "PPT_GE30_T15",
+            "PPT_GE60_T15",
+            "PPT_GE80_T15",
+            "TMAX_5d_GE35_X_PPT_LE5_T15",
+            "TMAX_5d_GE35_T15",
+            "PPT_LE5_Tm20",
+            "N_TMAX_GE35_Tm20",
+            "HR_AVE_Tm5",
+        ),
+        "local",
+    ),
+    **dict.fromkeys(("ENSO1_2_ANOM_Tm7", "MJO_Fase_T0", "MJO_amp_T0", "AAO_AVE_Tm15"), "indices"),
+    **dict.fromkeys(("SST_ANOM_Z1_T0", "SST_ANOM_Z2_T0", "SST_ANOM_Z3_T0"), "sst"),
+    **{
+        c: "blocking"
+        for c in COLUMNS
+        if c.startswith(("BLOQUEO_", "Z_ANOM_MAX_", "AREA_PERC_ANOM_"))
+    },
 }
 
 
@@ -113,8 +134,10 @@ def validate(df, *, strict: bool = False) -> list[str]:
         problems.append(msg)
 
     if tuple(df.columns) != COLUMNS:
-        fail(f"columnas != contrato: faltan {set(COLUMNS) - set(df.columns)}, "
-             f"sobran {set(df.columns) - set(COLUMNS)}")
+        fail(
+            f"columnas != contrato: faltan {set(COLUMNS) - set(df.columns)}, "
+            f"sobran {set(df.columns) - set(COLUMNS)}"
+        )
 
     idx = df.index
     if idx.has_duplicates:

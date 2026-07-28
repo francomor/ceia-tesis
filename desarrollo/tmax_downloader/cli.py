@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import datetime
 from pathlib import Path
-from typing import Optional
 
 import typer
 from curl_cffi import AsyncSession
@@ -23,9 +22,7 @@ app = typer.Typer(
 console = Console()
 
 
-def _resolve_years(
-    years: list[int], start_year: Optional[int], end_year: Optional[int]
-) -> list[str]:
+def _resolve_years(years: list[int], start_year: int | None, end_year: int | None) -> list[str]:
     """Resolve year options: ``--year`` (repeatable) XOR ``--start-year [--end-year]``.
 
     With nothing given, defaults to the current year (the file refreshed daily).
@@ -57,14 +54,16 @@ def main(
     year: list[int] = typer.Option(
         [], "--year", "-y", help="Año YYYY (repetible). Default: año en curso."
     ),
-    start_year: Optional[int] = typer.Option(
+    start_year: int | None = typer.Option(
         None, "--start-year", help="Año inicio YYYY (backfill histórico)."
     ),
-    end_year: Optional[int] = typer.Option(
+    end_year: int | None = typer.Option(
         None, "--end-year", help="Año fin YYYY (default = start-year)."
     ),
     force: bool = typer.Option(
-        False, "--force", "-f",
+        False,
+        "--force",
+        "-f",
         help="Re-descargar aunque el archivo ya exista (el año en curso crece a diario).",
     ),
     concurrency: int = typer.Option(
@@ -79,8 +78,7 @@ def main(
 
     console.print(
         f"[bold]CPC tmax anual[/]  ·  {len(years)} año(s) "
-        f"({years[0]}…{years[-1]})"
-        + ("  ·  --force" if force else "")
+        f"({years[0]}…{years[-1]})" + ("  ·  --force" if force else "")
     )
     if any(int(y) < config.MIN_YEAR for y in years):
         console.print(

@@ -18,7 +18,12 @@ from .blocking import build_blocking
 from .indices import build_indices
 from .local import build_local
 from .sources import (
-    read_aao, read_enso_nino12, read_gpm_pico, read_hr_pico, read_mjo, read_tmax_pico,
+    read_aao,
+    read_enso_nino12,
+    read_gpm_pico,
+    read_hr_pico,
+    read_mjo,
+    read_tmax_pico,
 )
 from .sst import build_sst
 
@@ -48,8 +53,9 @@ def _assemble() -> pd.DataFrame:
     blocks = [b for b in (loc, idf, sdf, bdf) if not b.empty]
     if not blocks:
         return pd.DataFrame(columns=schema.COLUMNS)
-    idx = pd.date_range(min(b.index.min() for b in blocks),
-                        max(b.index.max() for b in blocks), freq="D")
+    idx = pd.date_range(
+        min(b.index.min() for b in blocks), max(b.index.max() for b in blocks), freq="D"
+    )
 
     df = pd.DataFrame(index=idx)
     for block in blocks:
@@ -76,6 +82,7 @@ def _assemble() -> pd.DataFrame:
 
 
 # --- persistence / merge ------------------------------------------------------------
+
 
 def _read_existing() -> pd.DataFrame | None:
     if not config.OUT_CSV.exists():
@@ -132,6 +139,7 @@ def _persist(df_new: pd.DataFrame, *, replace_all: bool, apply_cutoff: bool = Tr
 
 
 # --- public modes -------------------------------------------------------------------
+
 
 def build_full(include_history: bool = False) -> tuple[pd.DataFrame, list[str]]:
     """Rebuild the whole dataset from scratch.

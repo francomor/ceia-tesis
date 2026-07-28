@@ -15,7 +15,7 @@ def test_resolve_dates_days_only():
     out = cli.resolve_dates(start=None, end=None, days=3)
     assert len(out) == 3
     assert out == sorted(out, reverse=True)
-    del date  # noqa: F821 — import local solo para claridad
+    del date
 
 
 def test_resolve_dates_start_only():

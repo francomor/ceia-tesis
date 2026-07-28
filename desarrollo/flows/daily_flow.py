@@ -36,20 +36,48 @@ from flows.gates import (
 class PronoseqDailyFlow(FlowSpec):
     """Descarga diaria -> dataset -> entrenamiento -> publicación del modelo."""
 
-    dias = Parameter("dias", default=7, type=int,
-                     help="Ventana de descarga: últimos N días (= DIAS de run_today.sh).")
-    n_trials = Parameter("n-trials", default=50, type=int,
-                         help="Trials de Optuna cuando NO se reusan hiperparámetros.")
-    reuse_params = Parameter("reuse-params", default=True, type=bool,
-                             help="Reentrenar con los best_params previos (rápido, default diario).")
-    force_train = Parameter("force-train", default=False, type=bool,
-                            help="Re-entrenar aunque el cache de resultados esté vigente.")
-    rebuild = Parameter("rebuild", default=False, type=bool,
-                        help="Reconstruir el dataset completo en vez de append de la cola.")
-    include_history = Parameter("include-history", default=False, type=bool,
-                                help="Con --rebuild: anteponer el histórico PICO pre-2021.")
-    max_missing = Parameter("max-missing", default=3, type=int,
-                            help="Días faltantes tolerados por fuente dentro de la ventana.")
+    dias = Parameter(
+        "dias",
+        default=7,
+        type=int,
+        help="Ventana de descarga: últimos N días (= DIAS de run_today.sh).",
+    )
+    n_trials = Parameter(
+        "n-trials",
+        default=50,
+        type=int,
+        help="Trials de Optuna cuando NO se reusan hiperparámetros.",
+    )
+    reuse_params = Parameter(
+        "reuse-params",
+        default=True,
+        type=bool,
+        help="Reentrenar con los best_params previos (rápido, default diario).",
+    )
+    force_train = Parameter(
+        "force-train",
+        default=False,
+        type=bool,
+        help="Re-entrenar aunque el cache de resultados esté vigente.",
+    )
+    rebuild = Parameter(
+        "rebuild",
+        default=False,
+        type=bool,
+        help="Reconstruir el dataset completo en vez de append de la cola.",
+    )
+    include_history = Parameter(
+        "include-history",
+        default=False,
+        type=bool,
+        help="Con --rebuild: anteponer el histórico PICO pre-2021.",
+    )
+    max_missing = Parameter(
+        "max-missing",
+        default=3,
+        type=int,
+        help="Días faltantes tolerados por fuente dentro de la ventana.",
+    )
 
     # ------------------------------------------------------------------ #
     # descarga (5 ramas paralelas, espejo de run_today.sh)
@@ -57,10 +85,17 @@ class PronoseqDailyFlow(FlowSpec):
 
     @step
     def start(self):
-        print(f"PRONOSEQ daily flow · ventana {self.dias} días · "
-              f"reuse_params={self.reuse_params} · rebuild={self.rebuild}")
-        self.next(self.download_gfs, self.download_gpm, self.download_sst,
-                  self.download_tmax, self.download_index)
+        print(
+            f"PRONOSEQ daily flow · ventana {self.dias} días · "
+            f"reuse_params={self.reuse_params} · rebuild={self.rebuild}"
+        )
+        self.next(
+            self.download_gfs,
+            self.download_gpm,
+            self.download_sst,
+            self.download_tmax,
+            self.download_index,
+        )
 
     @step
     def download_gfs(self):
@@ -71,11 +106,13 @@ class PronoseqDailyFlow(FlowSpec):
         from gfs_downloader import gfs
 
         dates = shared.recent_dates(self.dias)
-        units = gfs.build_units(dates, cfg.DEFAULT_CYCLES,
-                                list(cfg.CONFIGS.keys()), cfg.DEFAULT_FHOURS)
+        units = gfs.build_units(
+            dates, cfg.DEFAULT_CYCLES, list(cfg.CONFIGS.keys()), cfg.DEFAULT_FHOURS
+        )
         out = db_config.RAW["gfs"]
         self.results = run_download(
-            "gfs", cfg.DEFAULT_CONCURRENCY,
+            "gfs",
+            cfg.DEFAULT_CONCURRENCY,
             lambda session, sem: [gfs.download_unit(session, sem, u, out) for u in units],
         )
         self.next(self.join_downloads)
@@ -96,9 +133,11 @@ class PronoseqDailyFlow(FlowSpec):
         email = os.environ.get("PPS_EMAIL") or cfg.DEFAULT_EMAIL
         cache = gpm.ListingCache()
         self.results = run_download(
-            "gpm", cfg.DEFAULT_CONCURRENCY,
-            lambda session, sem: [gpm.download_unit(session, sem, u, out, cache, [], i)
-                                  for i, u in enumerate(units)],
+            "gpm",
+            cfg.DEFAULT_CONCURRENCY,
+            lambda session, sem: [
+                gpm.download_unit(session, sem, u, out, cache, [], i) for i, u in enumerate(units)
+            ],
             # PPS auth: el email registrado es usuario y contraseña (HTTP Basic).
             session_kwargs={"auth": (email, email)},
         )
@@ -115,7 +154,8 @@ class PronoseqDailyFlow(FlowSpec):
         units = [sst.Unit(d) for d in shared.recent_dates(self.dias)]
         out = db_config.RAW["sst"]
         self.results = run_download(
-            "sst", cfg.DEFAULT_CONCURRENCY,
+            "sst",
+            cfg.DEFAULT_CONCURRENCY,
             lambda session, sem: [sst.download_unit(session, sem, u, out) for u in units],
         )
         self.next(self.join_downloads)
@@ -132,9 +172,11 @@ class PronoseqDailyFlow(FlowSpec):
         units = [tmax.Unit(str(datetime.date.today().year))]
         out = db_config.RAW["tmax"]
         self.results = run_download(
-            "tmax", cfg.DEFAULT_CONCURRENCY,
-            lambda session, sem: [tmax.download_unit(session, sem, u, out, force=True)
-                                  for u in units],
+            "tmax",
+            cfg.DEFAULT_CONCURRENCY,
+            lambda session, sem: [
+                tmax.download_unit(session, sem, u, out, force=True) for u in units
+            ],
         )
         self.next(self.join_downloads)
 
@@ -148,9 +190,11 @@ class PronoseqDailyFlow(FlowSpec):
         names = list(cfg.SOURCES.keys())
         out = db_config.RAW["indices"]
         self.results = run_download(
-            "indices", cfg.DEFAULT_CONCURRENCY,
-            lambda session, sem: [core.download_source(session, sem, n, out, force=True)
-                                  for n in names],
+            "indices",
+            cfg.DEFAULT_CONCURRENCY,
+            lambda session, sem: [
+                core.download_source(session, sem, n, out, force=True) for n in names
+            ],
         )
         self.next(self.join_downloads)
 
@@ -169,8 +213,10 @@ class PronoseqDailyFlow(FlowSpec):
         print(f"Descargas: {summarize_results(self.download_results)}")
         for r in self.download_results:
             if r["status"] in ("error", "unavailable"):
-                print(f"  [{r['status']}] {r['source']}: {r['name']}"
-                      + (f" ({r['detail']})" if r["detail"] else ""))
+                print(
+                    f"  [{r['status']}] {r['source']}: {r['name']}"
+                    + (f" ({r['detail']})" if r["detail"] else "")
+                )
 
         # Un solo scan de disco por fuente; missing/tabla se derivan en memoria
         # (gfs y hr globean el mismo directorio: el scan es lo caro).
@@ -183,16 +229,21 @@ class PronoseqDailyFlow(FlowSpec):
 
         # Artefacto del run (inspección post-hoc con el cliente de Metaflow).
         self.coverage = [
-            {"fuente": s, "inicio": str(c.inicio and c.inicio.date()),
-             "fin": str(c.fin and c.fin.date()),
-             "presentes": len(c.present), "faltantes": len(c.missing)}
+            {
+                "fuente": s,
+                "inicio": str(c.inicio and c.inicio.date()),
+                "fin": str(c.fin and c.fin.date()),
+                "presentes": len(c.present),
+                "faltantes": len(c.missing),
+            }
             for s, c in covs.items()
         ]
 
         if errors:
             raise RuntimeError(
                 "cobertura insuficiente para armar el dataset:\n- "
-                + "\n- ".join(errors) + f"\n\ncobertura: {self.coverage}"
+                + "\n- ".join(errors)
+                + f"\n\ncobertura: {self.coverage}"
             )
         self.next(self.build_dataset)
 
@@ -219,10 +270,14 @@ class PronoseqDailyFlow(FlowSpec):
             mode = "rebuild"
             df, warnings = build.build_full(include_history=self.include_history)
         else:
-            last = pd.to_datetime(
-                pd.read_csv(db_config.OUT_CSV, usecols=["date"])["date"],
-                format="%d/%m/%Y",
-            ).max().date()
+            last = (
+                pd.to_datetime(
+                    pd.read_csv(db_config.OUT_CSV, usecols=["date"])["date"],
+                    format="%d/%m/%Y",
+                )
+                .max()
+                .date()
+            )
             days = resolve_build_days(last, datetime.date.today(), db_config.LOOKAHEAD)
             if days is None:
                 mode = "append_last"
@@ -245,8 +300,10 @@ class PronoseqDailyFlow(FlowSpec):
         manifest = mp_prepare.prepare_all(force=False)
         self.prepare_cached = bool(manifest.get("cached"))
         self.prepare_rows = manifest.get("rows_total")
-        print(f"Prepare: {'cache vigente' if self.prepare_cached else 'recalculado'} "
-              f"· {self.prepare_rows} filas")
+        print(
+            f"Prepare: {'cache vigente' if self.prepare_cached else 'recalculado'} "
+            f"· {self.prepare_rows} filas"
+        )
         self.next(self.train)
 
     @step
@@ -266,9 +323,11 @@ class PronoseqDailyFlow(FlowSpec):
         self.thresholds = res.get("thresholds")
         self.test_overall = res["test"]["overall"]
         self.dataset_hash = res.get("dataset_hash")
-        print(f"Train: {'cache' if self.train_cached else 'entrenado'} "
-              f"· params_reused={self.params_reused} · AUC CV {self.cv_auc:.3f} "
-              f"· AUC test {self.test_overall.get('AUC'):.3f}")
+        print(
+            f"Train: {'cache' if self.train_cached else 'entrenado'} "
+            f"· params_reused={self.params_reused} · AUC CV {self.cv_auc:.3f} "
+            f"· AUC test {self.test_overall.get('AUC'):.3f}"
+        )
         self.next(self.publish)
 
     @step
@@ -292,10 +351,14 @@ class PronoseqDailyFlow(FlowSpec):
     def end(self):
         print("--- Resumen PRONOSEQ daily flow ---")
         print(f"Descargas: {summarize_results(self.download_results)}")
-        print(f"Dataset: {self.dataset_rows} filas · prepare "
-              f"{'cache' if self.prepare_cached else 'recalculado'}")
-        print(f"Modelo: AUC CV {self.cv_auc:.3f} · AUC test {self.test_overall.get('AUC'):.3f} "
-              f"· umbrales {self.thresholds}")
+        print(
+            f"Dataset: {self.dataset_rows} filas · prepare "
+            f"{'cache' if self.prepare_cached else 'recalculado'}"
+        )
+        print(
+            f"Modelo: AUC CV {self.cv_auc:.3f} · AUC test {self.test_overall.get('AUC'):.3f} "
+            f"· umbrales {self.thresholds}"
+        )
         print(f"Publicado en: {self.model_dir}")
 
 

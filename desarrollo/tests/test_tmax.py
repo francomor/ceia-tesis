@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import pytest
+import typer
+from conftest import FakeResponse, FakeSession
 
 from tmax_downloader import cli, config, tmax
-
-from conftest import FakeResponse, FakeSession
 
 
 def test_file_url():
@@ -38,7 +38,7 @@ def test_resolve_years_explicit_dedup_sorted():
 
 
 def test_resolve_years_conflict():
-    with pytest.raises(Exception):
+    with pytest.raises(typer.BadParameter):
         cli._resolve_years([2024], 2020, None)
 
 

@@ -75,9 +75,7 @@ async def download_unit(
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(".nc.part")
         try:
-            await asyncio.to_thread(
-                client.retrieve, unit.dataset, unit.request(), str(tmp)
-            )
+            await asyncio.to_thread(client.retrieve, unit.dataset, unit.request(), str(tmp))
         except Exception as exc:  # noqa: BLE001
             return shared.Result(unit.out_name, "error", detail=str(exc))
 

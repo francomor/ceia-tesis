@@ -18,15 +18,24 @@ WINDOW_START = datetime.date(2026, 7, 20)
 def test_results_to_dicts_serializable():
     results = [
         Result(name="gfs.20260726.t00z.500-hgt.anl.grib2", status="ok", size=100),
-        Result(name="gfs.20260727.t00z.500-hgt.anl.grib2", status="unavailable",
-               detail="404 (idx)"),
+        Result(
+            name="gfs.20260727.t00z.500-hgt.anl.grib2", status="unavailable", detail="404 (idx)"
+        ),
     ]
     out = results_to_dicts("gfs", results)
     assert out == [
-        {"source": "gfs", "name": "gfs.20260726.t00z.500-hgt.anl.grib2",
-         "status": "ok", "detail": ""},
-        {"source": "gfs", "name": "gfs.20260727.t00z.500-hgt.anl.grib2",
-         "status": "unavailable", "detail": "404 (idx)"},
+        {
+            "source": "gfs",
+            "name": "gfs.20260726.t00z.500-hgt.anl.grib2",
+            "status": "ok",
+            "detail": "",
+        },
+        {
+            "source": "gfs",
+            "name": "gfs.20260727.t00z.500-hgt.anl.grib2",
+            "status": "unavailable",
+            "detail": "404 (idx)",
+        },
     ]
 
 

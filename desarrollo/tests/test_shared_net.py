@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from conftest import FakeResponse, FakeSession
 
 from shared import net
-
-from conftest import FakeResponse, FakeSession
 
 
 async def test_fetch_returns_response_on_200():

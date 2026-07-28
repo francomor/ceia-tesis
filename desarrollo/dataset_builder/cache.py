@@ -27,6 +27,7 @@ def _ensure() -> None:
 
 # --- climatology tables (Parquet) ---------------------------------------------------
 
+
 def save_table(name: str, df: pd.DataFrame) -> None:
     _ensure()
     df.to_parquet(_DIR / f"{name}.parquet")
@@ -42,6 +43,7 @@ def has_table(name: str) -> bool:
 
 
 # --- manifest -----------------------------------------------------------------------
+
 
 def read_manifest() -> dict:
     if _MANIFEST.exists():

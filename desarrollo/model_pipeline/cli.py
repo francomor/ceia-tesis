@@ -9,7 +9,9 @@ from rich.table import Table
 from . import config
 from .metrics import SEASONS
 
-app = typer.Typer(help="Pipeline de modelado PRONOSEQ: preparación de splits y entrenamiento XGBoost.")
+app = typer.Typer(
+    help="Pipeline de modelado PRONOSEQ: preparación de splits y entrenamiento XGBoost."
+)
 console = Console()
 
 
@@ -24,7 +26,9 @@ def prepare(
         manifest = prep.prepare_all(force=force)
 
     if manifest.get("cached"):
-        console.print("[green]Splits vigentes (cache); nada que hacer.[/green] Usar --force para rehacer.")
+        console.print(
+            "[green]Splits vigentes (cache); nada que hacer.[/green] Usar --force para rehacer."
+        )
         return
 
     table = Table(title="Splits por estación")
@@ -54,22 +58,30 @@ def prepare(
 def train(
     force: bool = typer.Option(False, "--force", help="Re-entrenar aunque el cache esté vigente."),
     n_trials: int = typer.Option(config.N_TRIALS, "--n-trials", help="Trials de Optuna."),
-    hindcast: bool = typer.Option(True, "--hindcast/--no-hindcast",
-                                  help="Incluir la tabla de hindcast rolling (métrica robusta)."),
+    hindcast: bool = typer.Option(
+        True,
+        "--hindcast/--no-hindcast",
+        help="Incluir la tabla de hindcast rolling (métrica robusta).",
+    ),
     reuse_params: bool = typer.Option(
-        False, "--reuse-params",
-        help="Reusar los best_params del resultado anterior (salta Optuna; reentrenamiento rápido).",
+        False,
+        "--reuse-params",
+        help="Reusar los best_params del resultado anterior "
+        "(salta Optuna; reentrenamiento rápido).",
     ),
 ):
     """Entrena el XGBoost global (las 3 estaciones juntas) con búsqueda Optuna y CV mensual."""
     from . import train as trn
 
     console.print("[bold]Modelo global[/bold]: entrenando…")
-    res = trn.train_global(force=force, n_trials=n_trials, hindcast=hindcast,
-                           reuse_params=reuse_params)
+    res = trn.train_global(
+        force=force, n_trials=n_trials, hindcast=hindcast, reuse_params=reuse_params
+    )
 
-    estado = "cache" if res.get("cached") else (
-        "entrenado (params reusados)" if res.get("params_reused") else "entrenado"
+    estado = (
+        "cache"
+        if res.get("cached")
+        else ("entrenado (params reusados)" if res.get("params_reused") else "entrenado")
     )
     console.print(
         f"Estado: {estado} | trials: {res['n_trials']} | AUC CV (12 folds): {res['cv_auc']:.3f} "
@@ -77,14 +89,28 @@ def train(
     )
 
     table = Table(title="XGBoost global PRONOSEQ — test por estación")
-    for col in ("Estación", "AUC test", "HSS test", "Sens", "Spec", "Umbral", "Hindcast AUC (media±σ)"):
+    columns = (
+        "Estación",
+        "AUC test",
+        "HSS test",
+        "Sens",
+        "Spec",
+        "Umbral",
+        "Hindcast AUC (media±σ)",
+    )
+    for col in columns:
         table.add_column(col, justify="right" if col != "Estación" else "left")
 
     hind = res.get("hindcast") or []
     for s in SEASONS:
         m = res["test"]["per_season"][s]["metrics"]
         aucs = [r["AUC"] for r in hind if r["season"] == s and r["AUC"] is not None]
-        hind_txt = f"{sum(aucs)/len(aucs):.3f}±{(sum((a-sum(aucs)/len(aucs))**2 for a in aucs)/len(aucs))**0.5:.3f}" if aucs else "—"
+        if aucs:
+            mean = sum(aucs) / len(aucs)
+            std = (sum((a - mean) ** 2 for a in aucs) / len(aucs)) ** 0.5
+            hind_txt = f"{mean:.3f}±{std:.3f}"
+        else:
+            hind_txt = "—"
         table.add_row(
             s,
             f"{m['AUC']:.3f}" if m["AUC"] is not None else "—",
@@ -95,10 +121,15 @@ def train(
             hind_txt,
         )
     ov = res["test"]["overall"]
-    table.add_row("[bold]global[/bold]",
-                  f"{ov['AUC']:.3f}" if ov["AUC"] is not None else "—",
-                  f"{ov['HSS']:.3f}", f"{ov['sensitivity']:.3f}",
-                  f"{ov['specificity']:.3f}", "por estación", "")
+    table.add_row(
+        "[bold]global[/bold]",
+        f"{ov['AUC']:.3f}" if ov["AUC"] is not None else "—",
+        f"{ov['HSS']:.3f}",
+        f"{ov['sensitivity']:.3f}",
+        f"{ov['specificity']:.3f}",
+        "por estación",
+        "",
+    )
     console.print(table)
     console.print(f"Artefactos: [bold]{config.MODELS_DIR}[/bold]")
 

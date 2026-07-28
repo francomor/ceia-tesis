@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import pytest
 import typer
+from conftest import FakeResponse, FakeSession
 
 from index_downloader import cli, config, core
-
-from conftest import FakeResponse, FakeSession
 
 
 def test_resolve_sources_all_expands():

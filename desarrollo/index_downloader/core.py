@@ -23,7 +23,9 @@ async def download_source(
     src = config.SOURCES[name]
     dest = out_dir / src["out_name"]
     if not force and shared.exists_nonempty(dest):
-        return shared.Result(src["out_name"], "skipped", detail="ya existe (--force para refrescar)")
+        return shared.Result(
+            src["out_name"], "skipped", detail="ya existe (--force para refrescar)"
+        )
 
     async with sem:
         try:

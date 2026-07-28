@@ -68,6 +68,7 @@ def add_v5_interactions(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
 # Data loading
 # --------------------------------------------------------------------------- #
 
+
 def load_pico(path: str) -> tuple[pd.DataFrame, list[str]]:
     """Load ``PRONOSEQ_dataset_PICO.csv`` and return ``(df, predictors)``.
 
@@ -97,6 +98,7 @@ def load_pico(path: str) -> tuple[pd.DataFrame, list[str]]:
 # Metrics (mirror the R HSS() and metricas_binarias())
 # --------------------------------------------------------------------------- #
 
+
 def hss(tp: int, tn: int, fp: int, fn: int) -> float:
     """Heidke Skill Score, exact formula from the R scripts."""
     denom = (tp + fn) * (fn + tn) + (tp + fp) * (fp + tn)
@@ -118,9 +120,15 @@ def binary_metrics(y_true, y_pred) -> dict[str, float]:
     prec = tp / (tp + fp) if (tp + fp) else 0.0
     acc = (tp + tn) / (tp + tn + fp + fn) if (tp + tn + fp + fn) else 0.0
     return {
-        "TP": tp, "TN": tn, "FP": fp, "FN": fn,
-        "sensitivity": sens, "specificity": spec,
-        "precision": prec, "accuracy": acc, "HSS": hss(tp, tn, fp, fn),
+        "TP": tp,
+        "TN": tn,
+        "FP": fp,
+        "FN": fn,
+        "sensitivity": sens,
+        "specificity": spec,
+        "precision": prec,
+        "accuracy": acc,
+        "HSS": hss(tp, tn, fp, fn),
     }
 
 
@@ -128,8 +136,10 @@ def binary_metrics(y_true, y_pred) -> dict[str, float]:
 # Threshold optimization (base = HSS; V5 = weighted)
 # --------------------------------------------------------------------------- #
 
-def opt_threshold(y_true, proba, metric: str = "hss",
-                  grid=np.arange(0.05, 0.51, 0.01)) -> tuple[float, float]:
+
+def opt_threshold(
+    y_true, proba, metric: str = "hss", grid=np.arange(0.05, 0.51, 0.01)
+) -> tuple[float, float]:
     """Scan thresholds, return ``(best_threshold, best_score)`` for ``metric``.
 
     ``metric`` in {"hss", "f1"}. Mirrors the base-script ``opt_threshold()``.
@@ -147,9 +157,9 @@ def opt_threshold(y_true, proba, metric: str = "hss",
     return best_t, best_s
 
 
-def opt_threshold_weighted(y_true, proba, w=(0.45, 0.35, 0.20),
-                           min_sens: float = 0.20,
-                           grid=np.arange(0.30, 0.76, 0.01)) -> tuple[float, float]:
+def opt_threshold_weighted(
+    y_true, proba, w=(0.45, 0.35, 0.20), min_sens: float = 0.20, grid=np.arange(0.30, 0.76, 0.01)
+) -> tuple[float, float]:
     """V5 weighted threshold: ``w0*HSS + w1*Sens + w2*Spec`` with a sensitivity floor."""
     best_t, best_s = 0.5, -np.inf
     for t in grid:
@@ -168,9 +178,11 @@ def opt_threshold_weighted(y_true, proba, w=(0.45, 0.35, 0.20),
 # Temporal split strategies (mirror split_temporal_multi() — 10 methods)
 # --------------------------------------------------------------------------- #
 
+
 @dataclass
 class Fold:
     """One train/valid/test partition, as boolean masks over the season frame."""
+
     fold_id: str
     train: np.ndarray
     valid: np.ndarray
@@ -179,14 +191,20 @@ class Fold:
 
 
 def _masks_from_years(years: pd.Series, train_y, valid_y, test_y):
-    return (years.isin(train_y).to_numpy(),
-            years.isin(valid_y).to_numpy(),
-            years.isin(test_y).to_numpy())
+    return (
+        years.isin(train_y).to_numpy(),
+        years.isin(valid_y).to_numpy(),
+        years.isin(test_y).to_numpy(),
+    )
 
 
-def make_folds(df_season: pd.DataFrame, method: str = "holdout_temporal",
-               train_frac: float = 0.60, valid_frac: float = 0.20,
-               year_col: str = "year") -> list[Fold]:
+def make_folds(
+    df_season: pd.DataFrame,
+    method: str = "holdout_temporal",
+    train_frac: float = 0.60,
+    valid_frac: float = 0.20,
+    year_col: str = "year",
+) -> list[Fold]:
     """Return a list of :class:`Fold` for ``method``.
 
     Implements the 10 strategies of the refactored R script. Splits operate on
@@ -200,49 +218,58 @@ def make_folds(df_season: pd.DataFrame, method: str = "holdout_temporal",
     if method == "holdout_temporal":
         n_tr = int(n * train_frac)
         n_va = int(n * valid_frac)
-        tr, va, te = uniq[:n_tr], uniq[n_tr:n_tr + n_va], uniq[n_tr + n_va:]
+        tr, va, te = uniq[:n_tr], uniq[n_tr : n_tr + n_va], uniq[n_tr + n_va :]
         m = _masks_from_years(years, tr, va, te)
         folds.append(Fold("holdout", *m, {"test_years": te}))
 
     elif method == "rolling_origin":
         win = 8
         for i in range(win, n - 1):
-            tr = uniq[i - win:i - 1]
+            tr = uniq[i - win : i - 1]
             va = [uniq[i - 1]]
             te = [uniq[i]]
-            folds.append(Fold(f"roll_{uniq[i]}", *_masks_from_years(years, tr, va, te),
-                              {"test_years": te}))
+            folds.append(
+                Fold(f"roll_{uniq[i]}", *_masks_from_years(years, tr, va, te), {"test_years": te})
+            )
 
     elif method in ("expanding_window", "nested_temporal_cv"):
         start = 5
         for i in range(start, n - 2):
             tr = uniq[:i]
-            va = uniq[i:i + 2]
+            va = uniq[i : i + 2]
             te = [uniq[i + 2]]
-            folds.append(Fold(f"exp_{uniq[i + 2]}", *_masks_from_years(years, tr, va, te),
-                              {"test_years": te}))
+            folds.append(
+                Fold(
+                    f"exp_{uniq[i + 2]}", *_masks_from_years(years, tr, va, te), {"test_years": te}
+                )
+            )
 
     elif method == "blocked_cv":
-        blocks = [uniq[i:i + 2] for i in range(0, n, 2)]
+        blocks = [uniq[i : i + 2] for i in range(0, n, 2)]
         for bi, blk in enumerate(blocks):
             tr = [y for y in uniq if y not in blk]
             # carve a small validation tail out of train
             va, tr = tr[-2:], tr[:-2]
-            folds.append(Fold(f"block_{bi}", *_masks_from_years(years, tr, va, blk),
-                              {"test_years": blk}))
+            folds.append(
+                Fold(f"block_{bi}", *_masks_from_years(years, tr, va, blk), {"test_years": blk})
+            )
 
     elif method in ("loyo", "buffered_loyo"):
         buffer = 1 if method == "buffered_loyo" else 0
         for ty in uniq:
-            excl = {ty} | {ty - d for d in range(1, buffer + 1)} | \
-                   {ty + d for d in range(1, buffer + 1)}
+            excl = (
+                {ty}
+                | {ty - d for d in range(1, buffer + 1)}
+                | {ty + d for d in range(1, buffer + 1)}
+            )
             prior = [y for y in uniq if y < ty and y not in excl]
             if len(prior) < 3:
                 continue
             n_tr = int(len(prior) * 0.75)
             tr, va = prior[:n_tr], prior[n_tr:]
-            folds.append(Fold(f"loyo_{ty}", *_masks_from_years(years, tr, va, [ty]),
-                              {"test_years": [ty]}))
+            folds.append(
+                Fold(f"loyo_{ty}", *_masks_from_years(years, tr, va, [ty]), {"test_years": [ty]})
+            )
 
     elif method == "climate_regime":
         # ENSO 1+2 anomaly sign as a crude regime proxy: test on the negative
@@ -253,8 +280,13 @@ def make_folds(df_season: pd.DataFrame, method: str = "holdout_temporal",
         nina = years[anom < anom.quantile(0.33)].unique()
         rest = [y for y in uniq if y not in set(nina)]
         va, tr = rest[-2:], rest[:-2]
-        folds.append(Fold("regime_nina", *_masks_from_years(years, tr, va, list(nina)),
-                          {"test_years": list(nina)}))
+        folds.append(
+            Fold(
+                "regime_nina",
+                *_masks_from_years(years, tr, va, list(nina)),
+                {"test_years": list(nina)},
+            )
+        )
 
     elif method == "decade_split":
         decades = sorted({(y // 10) * 10 for y in uniq})
@@ -264,8 +296,9 @@ def make_folds(df_season: pd.DataFrame, method: str = "holdout_temporal",
             if not prior:
                 continue
             va, tr = prior[-2:], prior[:-2]
-            folds.append(Fold(f"decade_{dec}", *_masks_from_years(years, tr, va, te),
-                              {"test_years": te}))
+            folds.append(
+                Fold(f"decade_{dec}", *_masks_from_years(years, tr, va, te), {"test_years": te})
+            )
 
     elif method == "hindcast_rolling":
         # Expanding test, one year at a time, over the operational hindcast window.
@@ -275,8 +308,9 @@ def make_folds(df_season: pd.DataFrame, method: str = "holdout_temporal",
                 continue
             n_tr = int(len(prior) * 0.8)
             tr, va = prior[:n_tr], prior[n_tr:]
-            folds.append(Fold(f"hind_{ty}", *_masks_from_years(years, tr, va, [ty]),
-                              {"test_years": [ty]}))
+            folds.append(
+                Fold(f"hind_{ty}", *_masks_from_years(years, tr, va, [ty]), {"test_years": [ty]})
+            )
 
     else:
         raise ValueError(f"método de split desconocido: {method}")
@@ -285,7 +319,14 @@ def make_folds(df_season: pd.DataFrame, method: str = "holdout_temporal",
 
 
 SPLIT_METHODS = [
-    "holdout_temporal", "rolling_origin", "expanding_window", "nested_temporal_cv",
-    "blocked_cv", "loyo", "buffered_loyo", "climate_regime", "decade_split",
+    "holdout_temporal",
+    "rolling_origin",
+    "expanding_window",
+    "nested_temporal_cv",
+    "blocked_cv",
+    "loyo",
+    "buffered_loyo",
+    "climate_regime",
+    "decade_split",
     "hindcast_rolling",
 ]

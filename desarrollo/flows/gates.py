@@ -7,15 +7,14 @@ turn both signals into an explicit abort/warn decision for the flow's join step.
 
 from __future__ import annotations
 
-import datetime
-
 import asyncio
+import datetime
+from collections import Counter
 
 from curl_cffi import AsyncSession
 from rich.console import Console
 
 import shared
-from collections import Counter
 
 # Daily-granularity sources gated on coverage. ``hr`` is the GFS RH@1000 subset
 # (feeds HR_AVE_Tm5); ``tmax``/``indices`` are whole-file downloads covered by
@@ -26,8 +25,7 @@ GATED_SOURCES = ("gfs", "hr", "gpm", "sst")
 def results_to_dicts(source: str, results) -> list[dict]:
     """Serialize ``shared.status.Result`` objects into Metaflow-friendly dicts."""
     return [
-        {"source": source, "name": r.name, "status": r.status, "detail": r.detail}
-        for r in results
+        {"source": source, "name": r.name, "status": r.status, "detail": r.detail} for r in results
     ]
 
 
@@ -36,8 +34,9 @@ def summarize_results(results: list[dict]) -> dict[str, int]:
     return dict(Counter(r["status"] for r in results))
 
 
-def resolve_build_days(last_csv_date: datetime.date, today: datetime.date,
-                       lookahead: int) -> int | None:
+def resolve_build_days(
+    last_csv_date: datetime.date, today: datetime.date, lookahead: int
+) -> int | None:
     """Days to ``reprocess`` when the daily cadence was broken, else ``None``.
 
     ``append_last`` writes only the last ``lookahead + 1`` rows, so if the flow
@@ -51,8 +50,9 @@ def resolve_build_days(last_csv_date: datetime.date, today: datetime.date,
     return gap + lookahead + 1
 
 
-def run_download(source: str, concurrency: int, make_tasks,
-                 session_kwargs: dict | None = None) -> list[dict]:
+def run_download(
+    source: str, concurrency: int, make_tasks, session_kwargs: dict | None = None
+) -> list[dict]:
     """Run one download branch: session + semaphore + batch, results as dicts.
 
     ``make_tasks(session, sem)`` returns the ``download_unit`` coroutines; the
@@ -60,10 +60,12 @@ def run_download(source: str, concurrency: int, make_tasks,
     ``session_kwargs``. Imports are lazy: this also runs inside Metaflow step
     subprocesses.
     """
+
     async def _run():
         sem = asyncio.Semaphore(concurrency)
-        async with AsyncSession(impersonate="chrome", max_clients=concurrency,
-                                **(session_kwargs or {})) as session:
+        async with AsyncSession(
+            impersonate="chrome", max_clients=concurrency, **(session_kwargs or {})
+        ) as session:
             return await shared.run_batch(make_tasks(session, sem), Console())
 
     return results_to_dicts(source, asyncio.run(_run()))
@@ -92,8 +94,10 @@ def evaluate_coverage(
             warnings.append(f"{source}: {old} faltante(s) histórico(s) (fuera de la ventana)")
         if not recent:
             continue
-        msg = (f"{source}: {len(recent)} faltante(s) en la ventana desde {start_iso} "
-               f"({', '.join(recent[:5])}{'…' if len(recent) > 5 else ''})")
+        msg = (
+            f"{source}: {len(recent)} faltante(s) en la ventana desde {start_iso} "
+            f"({', '.join(recent[:5])}{'…' if len(recent) > 5 else ''})"
+        )
         if len(recent) > max_missing:
             errors.append(msg + f" — supera el tope max_missing={max_missing}")
         else:

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from sst_downloader import config, sst
-
 from conftest import FakeResponse, FakeSession
+
+from sst_downloader import config, sst
 
 
 def test_file_url_uses_yyyymm():

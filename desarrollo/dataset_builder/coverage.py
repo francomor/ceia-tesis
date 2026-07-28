@@ -23,12 +23,12 @@ from . import config
 # recientes pero la guarda bajo el nombre final ``...{date}.nc``, así que en disco la fecha
 # siempre queda seguida de ``.``.)
 SOURCES: dict[str, dict] = {
-    "sst":  {"dir": config.RAW["sst"],  "regex": r"\.(\d{8})\.",    "freq": "D"},
-    "gpm":  {"dir": config.RAW["gpm"],  "regex": r"\.(\d{8})\.",    "freq": "D"},
-    "gfs":  {"dir": config.RAW["gfs"],  "regex": r"gfs\.(\d{8})\.", "freq": "D"},
+    "sst": {"dir": config.RAW["sst"], "regex": r"\.(\d{8})\.", "freq": "D"},
+    "gpm": {"dir": config.RAW["gpm"], "regex": r"\.(\d{8})\.", "freq": "D"},
+    "gfs": {"dir": config.RAW["gfs"], "regex": r"gfs\.(\d{8})\.", "freq": "D"},
     # HR: subconjunto de GFS, solo los análisis de RH@1000 (config sfc-rh; el regex matchea
     # también el nombre viejo sfc-rh-tmax). Es la cobertura específica de HR_AVE_Tm5.
-    "hr":   {"dir": config.RAW["gfs"],  "regex": r"gfs\.(\d{8})\.t\d+z\.sfc-rh.*\.anl", "freq": "D"},
+    "hr": {"dir": config.RAW["gfs"], "regex": r"gfs\.(\d{8})\.t\d+z\.sfc-rh.*\.anl", "freq": "D"},
     "tmax": {"dir": config.RAW["tmax"], "regex": r"tmax\.(\d{4})\.", "freq": "Y"},
 }
 
@@ -38,9 +38,9 @@ class Coverage:
     """Resultado de cobertura de una fuente."""
 
     source: str
-    freq: str                                   # "D" diaria | "Y" anual
-    present: list[pd.Timestamp] = field(default_factory=list)   # unidades presentes, ordenadas
-    missing: list[pd.Timestamp] = field(default_factory=list)   # huecos entre inicio y fin
+    freq: str  # "D" diaria | "Y" anual
+    present: list[pd.Timestamp] = field(default_factory=list)  # unidades presentes, ordenadas
+    missing: list[pd.Timestamp] = field(default_factory=list)  # huecos entre inicio y fin
 
     @property
     def inicio(self) -> pd.Timestamp | None:
@@ -66,8 +66,11 @@ def _parse_present(source: str) -> list[pd.Timestamp]:
         if not m:
             continue
         token = m.group(1)
-        ts = (pd.Timestamp(int(token), 1, 1) if spec["freq"] == "Y"
-              else pd.to_datetime(token, format="%Y%m%d"))
+        ts = (
+            pd.Timestamp(int(token), 1, 1)
+            if spec["freq"] == "Y"
+            else pd.to_datetime(token, format="%Y%m%d")
+        )
         keys.add(ts)
     return sorted(keys)
 
@@ -102,14 +105,16 @@ def coverage_table(sources: list[str] | None = None) -> pd.DataFrame:
     rows = []
     for s in names:
         cov = scan(s)
-        rows.append({
-            "fuente": s,
-            "granularidad": "anual" if cov.freq == "Y" else "diaria",
-            "inicio": _fmt(cov.inicio, cov.freq),
-            "fin": _fmt(cov.fin, cov.freq),
-            "presentes": len(cov.present),
-            "faltantes": len(cov.missing),
-        })
+        rows.append(
+            {
+                "fuente": s,
+                "granularidad": "anual" if cov.freq == "Y" else "diaria",
+                "inicio": _fmt(cov.inicio, cov.freq),
+                "fin": _fmt(cov.fin, cov.freq),
+                "presentes": len(cov.present),
+                "faltantes": len(cov.missing),
+            }
+        )
     return pd.DataFrame(rows).set_index("fuente")
 
 

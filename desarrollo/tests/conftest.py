@@ -49,10 +49,12 @@ class FakeSession:
                 return FakeResponse(404)
             raise AssertionError(f"URL inesperada: {url}")
         entry = self.routes[url]
-        if isinstance(entry, list):
-            item = entry.pop(0) if len(entry) > 1 else entry[0]
-        else:
+        if not isinstance(entry, list):
             item = entry
+        elif len(entry) > 1:
+            item = entry.pop(0)
+        else:
+            item = entry[0]
         if isinstance(item, Exception):
             raise item
         return item
@@ -98,6 +100,7 @@ def sem():
 
 
 # --- Datos de muestra -----------------------------------------------------------
+
 
 @pytest.fixture
 def gfs_idx_text() -> str:

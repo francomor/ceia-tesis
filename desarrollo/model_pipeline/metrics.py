@@ -30,10 +30,18 @@ def season_of(month: int) -> str:
     """Season (NDJF/MAMJ/JASO) a calendar month belongs to."""
     return MONTH_TO_SEASON[month]
 
+
 # Columns that are NEVER predictors: identifiers, day-0 precip, split metadata,
 # every *_T15 outcome column (target leakage) and the SMN hindcast columns.
 _NON_PREDICTORS = {
-    DATE_COL, "day", "PPT_mm", "month", "season", "year", "season_year", "c",
+    DATE_COL,
+    "day",
+    "PPT_mm",
+    "month",
+    "season",
+    "year",
+    "season_year",
+    "c",
 }
 
 
@@ -79,14 +87,21 @@ def binary_metrics(y_true, y_pred) -> dict[str, float]:
     prec = tp / (tp + fp) if (tp + fp) else 0.0
     acc = (tp + tn) / (tp + tn + fp + fn) if (tp + tn + fp + fn) else 0.0
     return {
-        "TP": tp, "TN": tn, "FP": fp, "FN": fn,
-        "sensitivity": sens, "specificity": spec,
-        "precision": prec, "accuracy": acc, "HSS": hss(tp, tn, fp, fn),
+        "TP": tp,
+        "TN": tn,
+        "FP": fp,
+        "FN": fn,
+        "sensitivity": sens,
+        "specificity": spec,
+        "precision": prec,
+        "accuracy": acc,
+        "HSS": hss(tp, tn, fp, fn),
     }
 
 
-def opt_threshold(y_true, proba, metric: str = "hss",
-                  grid=np.arange(0.05, 0.51, 0.01)) -> tuple[float, float]:
+def opt_threshold(
+    y_true, proba, metric: str = "hss", grid=np.arange(0.05, 0.51, 0.01)
+) -> tuple[float, float]:
     """Scan thresholds, return ``(best_threshold, best_score)`` for ``metric``."""
     best_t, best_s = 0.5, -np.inf
     for t in grid:
@@ -101,9 +116,9 @@ def opt_threshold(y_true, proba, metric: str = "hss",
     return best_t, best_s
 
 
-def opt_threshold_weighted(y_true, proba, w=(0.45, 0.35, 0.20),
-                           min_sens: float = 0.20,
-                           grid=np.arange(0.30, 0.76, 0.01)) -> tuple[float, float]:
+def opt_threshold_weighted(
+    y_true, proba, w=(0.45, 0.35, 0.20), min_sens: float = 0.20, grid=np.arange(0.30, 0.76, 0.01)
+) -> tuple[float, float]:
     """V5 weighted threshold: ``w0*HSS + w1*Sens + w2*Spec`` with a sensitivity floor."""
     best_t, best_s = 0.5, -np.inf
     for t in grid:

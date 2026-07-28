@@ -64,8 +64,8 @@ DEFAULT_EMAIL = "vazquez.pablo@inta.gob.ar"
 
 # --- Defaults ---
 DEFAULT_SOURCE = "auto"
-FINAL_MIN = "20000601"   # IMERG GIS historical start used by this tool
-FINAL_LAG_DAYS = 120     # ~3.5 months: Final is not processed more recently than this
+FINAL_MIN = "20000601"  # IMERG GIS historical start used by this tool
+FINAL_LAG_DAYS = 120  # ~3.5 months: Final is not processed more recently than this
 DEFAULT_CONCURRENCY = 8
 DEFAULT_OUT = "data/gpm"
 # The server distributes the daily product only as a .zip bundle of GeoTIFFs, but we

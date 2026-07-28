@@ -48,7 +48,7 @@ async def fetch(
             except Exception as exc:  # noqa: BLE001 - retry network/proxy errors
                 last_error = exc
             if attempt < attempts - 1:
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
     if last_error:
         raise last_error
     return None

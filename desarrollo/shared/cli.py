@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import typer
 
 from . import dates as _dates
 
 
-def resolve_dates(start: Optional[str], end: Optional[str], days: Optional[int]) -> list[str]:
+def resolve_dates(start: str | None, end: str | None, days: int | None) -> list[str]:
     """Validate and expand date options: ``--days`` XOR ``--start [--end]``."""
     if days is not None:
         if start or end:

@@ -24,7 +24,7 @@ def enso_anom_lag(nino12_weekly: pd.Series, lag: int = config.ENSO_LAG) -> pd.Se
     rows are NaN because no value exists that far back.
     """
     daily = nino12_weekly.resample("D").ffill()  # weekly -> daily (hold each value)
-    return daily.shift(lag)                       # each day = anomaly from `lag` days ago
+    return daily.shift(lag)  # each day = anomaly from `lag` days ago
 
 
 def build_indices(aao: pd.Series, nino12_weekly: pd.Series, mjo: pd.DataFrame) -> pd.DataFrame:

@@ -8,13 +8,11 @@ Entry point ``dataset-build``. Three mutually exclusive modes:
 
 from __future__ import annotations
 
-from typing import Optional
-
 import typer
 from rich.console import Console
 from rich.table import Table
 
-from . import build, config, schema
+from . import build, config
 
 app = typer.Typer(
     add_completion=False,
@@ -26,11 +24,12 @@ console = Console()
 @app.command()
 def main(
     mode: str = typer.Option("full", "--mode", help="full | append | reprocess."),
-    days: Optional[int] = typer.Option(
+    days: int | None = typer.Option(
         None, "--days", help="Días a reprocesar (solo con --mode reprocess)."
     ),
     history: bool = typer.Option(
-        False, "--history/--no-history",
+        False,
+        "--history/--no-history",
         help="Rellenar el período pre-2021 con PRONOSEQ_dataset_PICO.csv (solo con --mode full).",
     ),
 ):
@@ -44,9 +43,11 @@ def main(
     if history and mode != "full":
         raise typer.BadParameter("--history solo aplica a --mode full")
 
-    console.print(f"[bold]PRONOSEQ dataset[/]  ·  modo [cyan]{mode}[/]"
-                  + (f"  ·  {days} día(s)" if days else "")
-                  + ("  ·  [magenta]con relleno histórico PICO[/]" if history else ""))
+    console.print(
+        f"[bold]PRONOSEQ dataset[/]  ·  modo [cyan]{mode}[/]"
+        + (f"  ·  {days} día(s)" if days else "")
+        + ("  ·  [magenta]con relleno histórico PICO[/]" if history else "")
+    )
 
     with console.status("Calculando features…", spinner="dots"):
         if mode == "full":

@@ -15,7 +15,7 @@ class PredictRequest(BaseModel):
     fecha: datetime.date | None = Field(
         None,
         description="Fecha d0 de las features (opcional). Default: última fecha con "
-                    "features completas (los datos llegan con 1-3 días de retraso).",
+        "features completas (los datos llegan con 1-3 días de retraso).",
     )
 
     model_config = {

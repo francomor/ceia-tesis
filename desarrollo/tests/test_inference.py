@@ -19,10 +19,10 @@ from shared.inference import (
     validate_coords,
 )
 
-
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
+
 
 class FirstFeatureModel:
     """Modelo dummy: la proba de la clase 1 es el valor de la PRIMERA feature.
@@ -68,18 +68,22 @@ def make_frame(start: str, periods: int, features: list[str]) -> pd.DataFrame:
 # validate_coords
 # --------------------------------------------------------------------------- #
 
+
 def test_validate_coords_inside_and_border():
-    validate_coords(-63.7568, -35.6566)   # General Pico
-    validate_coords(-65.9, -36.8)         # esquina exacta (borde inclusive)
-    validate_coords(-61.9, -34.1)         # esquina opuesta
+    validate_coords(-63.7568, -35.6566)  # General Pico
+    validate_coords(-65.9, -36.8)  # esquina exacta (borde inclusive)
+    validate_coords(-61.9, -34.1)  # esquina opuesta
 
 
-@pytest.mark.parametrize("lon,lat", [
-    (-58.4, -34.6),    # Buenos Aires
-    (-63.7, -30.0),    # al norte de la caja
-    (-70.0, -35.5),    # al oeste
-    (-63.7, -40.0),    # al sur
-])
+@pytest.mark.parametrize(
+    "lon,lat",
+    [
+        (-58.4, -34.6),  # Buenos Aires
+        (-63.7, -30.0),  # al norte de la caja
+        (-70.0, -35.5),  # al oeste
+        (-63.7, -40.0),  # al sur
+    ],
+)
 def test_validate_coords_outside_raises(lon, lat):
     with pytest.raises(ValueError, match="fuera de la región Pico"):
         validate_coords(lon, lat)
@@ -89,10 +93,11 @@ def test_validate_coords_outside_raises(lon, lat):
 # latest_valid_date
 # --------------------------------------------------------------------------- #
 
+
 def test_latest_valid_date_skips_nan_tail():
     features = ["f1", "f2"]
     df = make_frame("2026-01-01", 10, features)
-    df.iloc[-3:, df.columns.get_loc("f1")] = np.nan   # cola incompleta de 3 días
+    df.iloc[-3:, df.columns.get_loc("f1")] = np.nan  # cola incompleta de 3 días
     assert latest_valid_date(df, features) == pd.Timestamp("2026-01-07")
 
 
@@ -108,21 +113,22 @@ def test_latest_valid_date_all_nan_raises():
 # predict_for_date
 # --------------------------------------------------------------------------- #
 
+
 def test_predict_uses_feature_order():
     # El modelo devuelve la primera feature según arts.features, no según el df.
     df = make_frame("2026-01-01", 5, ["a", "b"])
     df["a"] = 0.2
     df["b"] = 0.9
-    arts = make_arts(["b", "a"])          # orden invertido respecto del df
+    arts = make_arts(["b", "a"])  # orden invertido respecto del df
     pred = predict_for_date(arts, df, "2026-01-03")
-    assert pred.proba == pytest.approx(0.9)   # tomó "b" primero
+    assert pred.proba == pytest.approx(0.9)  # tomó "b" primero
 
 
 def test_predict_window_season_and_label():
     df = make_frame("2026-01-01", 20, ["f1"])
     df["f1"] = 0.70
     arts = make_arts(["f1"])
-    pred = predict_for_date(arts, df, "2026-01-10")   # enero → NDJF, thr 0.66
+    pred = predict_for_date(arts, df, "2026-01-10")  # enero → NDJF, thr 0.66
     assert pred.season == "NDJF"
     assert pred.threshold == pytest.approx(0.66)
     assert pred.label is True
@@ -135,7 +141,7 @@ def test_predict_default_d0_is_latest_valid():
     df = make_frame("2026-03-01", 10, features)
     df.iloc[-2:, 0] = np.nan
     arts = make_arts(features)
-    pred = predict_for_date(arts, df)                 # d0=None
+    pred = predict_for_date(arts, df)  # d0=None
     assert pred.d0 == pd.Timestamp("2026-03-08").date()
     assert pred.season == "MAMJ"
 
@@ -160,6 +166,7 @@ def test_predict_unknown_date_raises():
 # publish_artifacts + load_artifacts (contrato de serving, ida y vuelta)
 # --------------------------------------------------------------------------- #
 
+
 def test_publish_then_load_roundtrip(tmp_path):
     import joblib
 
@@ -173,14 +180,15 @@ def test_publish_then_load_roundtrip(tmp_path):
         "pipeline_version": 3,
         "created": "2026-07-28T00:00:00",
         "cv_auc": 0.6,
-        "cv_folds": [{"fold": 1}],          # pesado: no va al card
+        "cv_folds": [{"fold": 1}],  # pesado: no va al card
         "hindcast": [{"season_year": 2020}],  # pesado: no va al card
         "test": {"overall": {"AUC": 0.86}, "per_season": {"NDJF": {"roc": [0.1]}}},
         "importance_gain": {"f1": 1.0, "f2": 0.5},
     }
 
-    serving = publish_artifacts(results, model_path, serving_dir=tmp_path / "serving",
-                                flow_run_id="run-42")
+    serving = publish_artifacts(
+        results, model_path, serving_dir=tmp_path / "serving", flow_run_id="run-42"
+    )
 
     assert (serving / MODEL_JOBLIB).exists()
     assert (serving / MODEL_JSON).exists()
@@ -200,9 +208,10 @@ def test_publish_then_load_roundtrip(tmp_path):
 # predict_range
 # --------------------------------------------------------------------------- #
 
+
 def test_predict_range_batch_and_thresholds():
     features = ["f1"]
-    df = make_frame("2026-06-25", 12, features)       # cruza junio (MAMJ) → julio (JASO)
+    df = make_frame("2026-06-25", 12, features)  # cruza junio (MAMJ) → julio (JASO)
     df["f1"] = 0.58
     arts = make_arts(features)
     out = predict_range(arts, df, "2026-06-25", "2026-07-06")

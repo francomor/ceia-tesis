@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
-from typing import Optional
 
 import typer
 from curl_cffi import AsyncSession
@@ -29,9 +28,7 @@ def _resolve_sources(sources: list[str]) -> list[str]:
     invalid = [s for s in sources if s not in config.SOURCE_CHOICES]
     if invalid:
         valid = ", ".join(config.SOURCE_CHOICES)
-        raise typer.BadParameter(
-            f"fuente inválida: {', '.join(invalid)}. Opciones: {valid}"
-        )
+        raise typer.BadParameter(f"fuente inválida: {', '.join(invalid)}. Opciones: {valid}")
     return sources
 
 
@@ -58,20 +55,26 @@ async def _run(
 
 @app.command()
 def main(
-    start: Optional[str] = typer.Option(None, "--start", help="Fecha inicio YYYYMMDD."),
-    end: Optional[str] = typer.Option(None, "--end", help="Fecha fin YYYYMMDD (default = start)."),
-    days: Optional[int] = typer.Option(None, "--days", help="Últimos N días hasta hoy."),
+    start: str | None = typer.Option(None, "--start", help="Fecha inicio YYYYMMDD."),
+    end: str | None = typer.Option(None, "--end", help="Fecha fin YYYYMMDD (default = start)."),
+    days: int | None = typer.Option(None, "--days", help="Últimos N días hasta hoy."),
     source: list[str] = typer.Option(
-        [], "--source", "-s",
+        [],
+        "--source",
+        "-s",
         help="Fuente (repetible): " + ", ".join(config.SOURCE_CHOICES) + ". Default: auto.",
     ),
-    email: Optional[str] = typer.Option(
-        None, "--email",
-        help="Email registrado en PPS (usuario y contraseña). Default: env PPS_EMAIL o el del cliente.",
+    email: str | None = typer.Option(
+        None,
+        "--email",
+        help="Email registrado en PPS (usuario y contraseña). "
+        "Default: env PPS_EMAIL o el del cliente.",
     ),
-    proxy_file: Optional[Path] = typer.Option(
-        None, "--proxy-file",
-        help="Archivo txt con un proxy por línea (scheme://ip:port). Rotativo, con fallback directo.",
+    proxy_file: Path | None = typer.Option(
+        None,
+        "--proxy-file",
+        help="Archivo txt con un proxy por línea (scheme://ip:port). "
+        "Rotativo, con fallback directo.",
     ),
     concurrency: int = typer.Option(
         config.DEFAULT_CONCURRENCY, "--concurrency", help="Descargas concurrentes."
@@ -96,8 +99,7 @@ def main(
     console.print(
         f"[bold]GPM IMERG diario[/]  ·  {len(dates)} fecha(s) "
         f"({dates[0]}…{dates[-1]})  ·  fuentes {', '.join(resolved)}  ·  "
-        f"{len(units)} unidades"
-        + (f"  ·  {len(proxies)} proxies" if proxies else "")
+        f"{len(units)} unidades" + (f"  ·  {len(proxies)} proxies" if proxies else "")
     )
     if any(d < config.FINAL_MIN for d in dates):
         console.print(

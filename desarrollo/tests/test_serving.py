@@ -24,7 +24,7 @@ class ConstantModel:
 
 def make_state(proba: float = 0.7, periods: int = 10):
     idx = pd.date_range("2026-07-01", periods=periods, freq="D", name="date")
-    df = pd.DataFrame({c: 0.5 for c in FEATURES}, index=idx)
+    df = pd.DataFrame(dict.fromkeys(FEATURES, 0.5), index=idx)
     arts = Artifacts(
         model=ConstantModel(proba),
         features=FEATURES,
@@ -84,7 +84,7 @@ def test_predict_ok(client):
     assert r.status_code == 200
     body = r.json()
     assert body["proba"] == pytest.approx(0.7)
-    assert body["season"] == "JASO"          # julio
+    assert body["season"] == "JASO"  # julio
     assert body["threshold"] == pytest.approx(0.56)
     assert body["label"] is True
     assert body["d0"] == "2026-07-10"
@@ -100,7 +100,7 @@ def test_predict_with_date(client):
 
 
 def test_predict_outside_region_422(client):
-    r = client.post("/predict", json={"lon": -58.4, "lat": -34.6})   # Buenos Aires
+    r = client.post("/predict", json={"lon": -58.4, "lat": -34.6})  # Buenos Aires
     assert r.status_code == 422
     assert "fuera de la región Pico" in r.json()["detail"]
 
@@ -121,7 +121,7 @@ def test_series_returns_daily_points(client):
     assert r.status_code == 200
     body = r.json()
     assert body["d0"] == "2026-07-10"
-    assert len(body["points"]) == 6            # d0-5 .. d0 inclusive
+    assert len(body["points"]) == 6  # d0-5 .. d0 inclusive
     p = body["points"][-1]
     assert p["date"] == "2026-07-10"
     assert p["proba"] == pytest.approx(0.7)
@@ -136,9 +136,9 @@ def test_frontend_served_injects_maps_key(client, monkeypatch):
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "clave-de-prueba")
     r = client.get("/app/")
     assert r.status_code == 200
-    assert "PRONOSEQ" in r.text and "x-data" in r.text   # Alpine montado
-    assert '"clave-de-prueba"' in r.text                 # clave inyectada
-    assert "__GOOGLE_MAPS_API_KEY__" not in r.text       # placeholder reemplazado
+    assert "PRONOSEQ" in r.text and "x-data" in r.text  # Alpine montado
+    assert '"clave-de-prueba"' in r.text  # clave inyectada
+    assert "__GOOGLE_MAPS_API_KEY__" not in r.text  # placeholder reemplazado
 
 
 def test_frontend_without_key_keeps_setup_path(client, monkeypatch):

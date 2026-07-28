@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from gfs_downloader import gfs
-
 from conftest import FakeResponse, FakeSession
 
+from gfs_downloader import gfs
 
 # --- Lógica pura ----------------------------------------------------------------
+
 
 def test_parse_idx_skips_blank_and_malformed(gfs_idx_text):
     records = gfs.parse_idx(gfs_idx_text)
@@ -58,6 +58,7 @@ def test_idx_url_atmos_layout():
 
 # --- download_unit --------------------------------------------------------------
 
+
 def _idx_url(date="20240101", cycle="00", ftype="anl", atmos=True):
     return gfs.idx_url(date, cycle, ftype, atmos)
 
@@ -68,10 +69,12 @@ def _file_url(date="20240101", cycle="00", ftype="anl", atmos=True):
 
 async def test_download_unit_happy_path(tmp_path, sem, gfs_idx_text):
     unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
-    sess = FakeSession({
-        _idx_url(): FakeResponse(200, text=gfs_idx_text),
-        _file_url(): FakeResponse(206, content=b"GRIBDATA"),
-    })
+    sess = FakeSession(
+        {
+            _idx_url(): FakeResponse(200, text=gfs_idx_text),
+            _file_url(): FakeResponse(206, content=b"GRIBDATA"),
+        }
+    )
     res = await gfs.download_unit(sess, sem, unit, tmp_path)
     assert res.status == "ok"
     assert res.size == len(b"GRIBDATA")
@@ -104,10 +107,12 @@ async def test_download_unit_unavailable_no_ranges(tmp_path, sem, gfs_idx_text):
 async def test_download_unit_layout_fallback(tmp_path, sem, gfs_idx_text):
     # atmos=True da 404, atmos=False sirve. Verifica el fallback de _layouts.
     unit = gfs.Unit("20240101", "00", "500-hgt", "anl", (("HGT", "500 mb"),))
-    sess = FakeSession({
-        _idx_url(atmos=False): FakeResponse(200, text=gfs_idx_text),
-        _file_url(atmos=False): FakeResponse(206, content=b"GRIB"),
-    })
+    sess = FakeSession(
+        {
+            _idx_url(atmos=False): FakeResponse(200, text=gfs_idx_text),
+            _file_url(atmos=False): FakeResponse(206, content=b"GRIB"),
+        }
+    )
     res = await gfs.download_unit(sess, sem, unit, tmp_path)
     assert res.status == "ok"
 

@@ -10,19 +10,21 @@ from model_pipeline import config, folds, prepare
 from model_pipeline.metrics import SEASONS, TARGET, predictor_columns
 from shared.features import add_temporal_metadata, impute_interior
 
-
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
 
+
 def make_frame(start: str, periods: int) -> pd.DataFrame:
     """Frame diario mínimo con date/month y columnas de dominio de juguete."""
     dates = pd.date_range(start, periods=periods, freq="D")
-    return pd.DataFrame({
-        "date": dates,
-        "month": dates.month,
-        "year": dates.year,
-    })
+    return pd.DataFrame(
+        {
+            "date": dates,
+            "month": dates.month,
+            "year": dates.year,
+        }
+    )
 
 
 def season_frame(season: str, years: list[int]) -> pd.DataFrame:
@@ -44,6 +46,7 @@ def season_frame(season: str, years: list[int]) -> pd.DataFrame:
 # season_year
 # --------------------------------------------------------------------------- #
 
+
 def test_season_year_ndjf_straddles_calendar_year():
     dates = pd.Series(pd.to_datetime(["2014-11-15", "2014-12-31", "2015-01-01", "2015-02-15"]))
     assert folds.season_year(dates, "NDJF").tolist() == [2015, 2015, 2015, 2015]
@@ -59,6 +62,7 @@ def test_season_year_mamj_jaso_calendar_year():
 # --------------------------------------------------------------------------- #
 # split_train_test
 # --------------------------------------------------------------------------- #
+
 
 def test_split_train_test_last_years_to_test():
     df = season_frame("MAMJ", list(range(2000, 2010)))
@@ -79,12 +83,13 @@ def test_split_train_test_too_few_years():
 # month_folds (LOMO + buffer de 15 días)
 # --------------------------------------------------------------------------- #
 
+
 def test_month_folds_one_per_month_disjoint():
     df = season_frame("MAMJ", [2000, 2001, 2002])
     cv = folds.month_folds(df, "MAMJ")
     assert [f.valid_month for f in cv] == list(SEASONS["MAMJ"])
     for f in cv:
-        assert not (f.train & f.valid).any()          # máscaras disjuntas
+        assert not (f.train & f.valid).any()  # máscaras disjuntas
         assert set(df.loc[f.valid, "month"]) == {f.valid_month}
         assert f.valid_month not in set(df.loc[f.train, "month"])
 
@@ -111,8 +116,7 @@ def test_month_folds_ndjf_all_four_months():
 
 def test_month_folds_global_twelve_months():
     partes = [season_frame(s, [2010, 2011]) for s in SEASONS]
-    df = (pd.concat(partes, ignore_index=True)
-          .sort_values("date").reset_index(drop=True))
+    df = pd.concat(partes, ignore_index=True).sort_values("date").reset_index(drop=True)
     cv = folds.month_folds_global(df)
     assert [f.valid_month for f in cv] == list(range(1, 13))
     for f in cv:
@@ -123,6 +127,7 @@ def test_month_folds_global_twelve_months():
 # --------------------------------------------------------------------------- #
 # imputación
 # --------------------------------------------------------------------------- #
+
 
 def _pred_frame(values: dict[str, list]) -> pd.DataFrame:
     n = len(next(iter(values.values())))
@@ -174,6 +179,7 @@ def test_impute_interior_respects_limit():
 # _check_no_nan
 # --------------------------------------------------------------------------- #
 
+
 def test_check_no_nan_drops_trailing_block():
     df = _pred_frame({"HR_AVE_Tm5": [1.0, 2.0, 3.0, np.nan, np.nan]})
     out = prepare._check_no_nan(df, ["HR_AVE_Tm5"])
@@ -197,12 +203,25 @@ def test_check_no_nan_clean_passthrough():
 # predictoras y metadata
 # --------------------------------------------------------------------------- #
 
+
 def test_predictor_columns_excludes_leakage_and_metadata():
-    df = pd.DataFrame(columns=[
-        "date", "day", "PPT_mm", "month", "season", "year", "season_year",
-        TARGET, "PPT_GE60_T15", "fcast_acc_SMN_T15",
-        "HR_AVE_Tm5", "BLOQUEO_WEST", "SEQ_CALOR",
-    ])
+    df = pd.DataFrame(
+        columns=[
+            "date",
+            "day",
+            "PPT_mm",
+            "month",
+            "season",
+            "year",
+            "season_year",
+            TARGET,
+            "PPT_GE60_T15",
+            "fcast_acc_SMN_T15",
+            "HR_AVE_Tm5",
+            "BLOQUEO_WEST",
+            "SEQ_CALOR",
+        ]
+    )
     assert predictor_columns(df) == ["HR_AVE_Tm5", "BLOQUEO_WEST", "SEQ_CALOR"]
 
 

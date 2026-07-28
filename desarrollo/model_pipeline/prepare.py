@@ -8,14 +8,13 @@ the sha256 of the source CSV.
 from __future__ import annotations
 
 import datetime
+from pathlib import Path
 
 import pandas as pd
 
-from pathlib import Path
-
+from dataset_builder import schema
 from shared.features import add_temporal_metadata, impute_interior
 
-from dataset_builder import schema
 from . import artifacts, config, folds
 from .metrics import DATE_COL, SEASONS, TARGET, predictor_columns
 
@@ -63,7 +62,9 @@ def _check_no_nan(df: pd.DataFrame, predictors: list[str]) -> pd.DataFrame:
         for col in predictors
         if core[col].isna().any()
     }
-    raise ValueError(f"quedaron NaN interiores tras imputar (ampliar límite o revisar fuente): {detail}")
+    raise ValueError(
+        f"quedaron NaN interiores tras imputar (ampliar límite o revisar fuente): {detail}"
+    )
 
 
 def prepare_all(force: bool = False) -> dict:
@@ -103,10 +104,14 @@ def prepare_all(force: bool = False) -> dict:
             "train_rows": len(train),
             "test_rows": len(test),
             "test_years": test_years,
-            "train_range": [train[DATE_COL].min().date().isoformat(),
-                            train[DATE_COL].max().date().isoformat()],
-            "test_range": [test[DATE_COL].min().date().isoformat(),
-                           test[DATE_COL].max().date().isoformat()],
+            "train_range": [
+                train[DATE_COL].min().date().isoformat(),
+                train[DATE_COL].max().date().isoformat(),
+            ],
+            "test_range": [
+                test[DATE_COL].min().date().isoformat(),
+                test[DATE_COL].max().date().isoformat(),
+            ],
             "train_event_rate": round(float(train[TARGET].mean()), 4),
             "test_event_rate": round(float(test[TARGET].mean()), 4),
         }

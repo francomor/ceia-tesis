@@ -16,19 +16,20 @@ import re
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
-import rioxarray  # noqa: F401
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import rioxarray  # noqa: F401
 import xarray as xr
 
 from . import cache, config
 
-
 # --- pure climatology logic ---------------------------------------------------------
 
-def monthly_climatology(series: pd.Series,
-                        ref: tuple[int, int] | None = config.SST_CLIM_REF) -> pd.Series:
+
+def monthly_climatology(
+    series: pd.Series, ref: tuple[int, int] | None = config.SST_CLIM_REF
+) -> pd.Series:
     """12 monthly means over the reference-year window (index 1..12).
 
     ``ref=None`` uses the full series (the client's SST criterion); otherwise restricts
@@ -53,6 +54,7 @@ def monthly_anomaly(series: pd.Series, clim: pd.Series) -> pd.Series:
 
 
 # --- grid I/O -----------------------------------------------------------------------
+
 
 def zone_geometries() -> dict[str, object]:
     """Map each SST column to its polygon geometry (by Name) from the shapefile."""
@@ -139,6 +141,7 @@ def read_zone_sst_series(max_workers: int | None = None) -> pd.DataFrame:
 
 
 # --- build --------------------------------------------------------------------------
+
 
 def build_sst(*, use_cache: bool = True, max_workers: int | None = None) -> pd.DataFrame:
     """Daily ``SST_ANOM_Z{1,2,3}_T0`` columns.

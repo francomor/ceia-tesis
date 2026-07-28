@@ -11,9 +11,9 @@ from pathlib import Path
 
 # --- Paths ---
 _PKG = Path(__file__).resolve().parent
-DEV_ROOT = _PKG.parent                 # desarrollo/
-DATA = DEV_ROOT / "data"               # raw downloads + curated output
-ZONES = _PKG / "zones"                 # vector zone files vendored into the package
+DEV_ROOT = _PKG.parent  # desarrollo/
+DATA = DEV_ROOT / "data"  # raw downloads + curated output
+ZONES = _PKG / "zones"  # vector zone files vendored into the package
 
 RAW = {
     "gfs": DATA / "gfs",
@@ -23,7 +23,7 @@ RAW = {
     "indices": DATA / "indices",
 }
 CACHE = DATA / "cache"
-OUT_CSV = DATA / "curado" / "PRONOSEQ_dataset.csv"   # new name, does not clobber PICO
+OUT_CSV = DATA / "curado" / "PRONOSEQ_dataset.csv"  # new name, does not clobber PICO
 PICO_CSV = DATA / "curado" / "PRONOSEQ_dataset_PICO.csv"  # relleno histórico pre-2021
 
 # Vector zone files (WGS84), copied from docs/ into the package so the builder is
@@ -40,8 +40,8 @@ PICO_POINT = {"lon": -63.7568, "lat": -35.6566}
 
 # --- SST zones: column -> polygon Name in SST_SHP (mapping fixed in DECISIONES.md) ---
 SST_ZONES: dict[str, str] = {
-    "SST_ANOM_Z1_T0": "SACZ",       # north  (lon -40/-30, lat -20/-10)
-    "SST_ANOM_Z2_T0": "BRASIL",     # centre (lon -45/-30, lat -35/-20)
+    "SST_ANOM_Z1_T0": "SACZ",  # north  (lon -40/-30, lat -20/-10)
+    "SST_ANOM_Z2_T0": "BRASIL",  # centre (lon -45/-30, lat -35/-20)
     "SST_ANOM_Z3_T0": "ARGENTINA",  # south  (lon -61/-45, lat -40/-30)
 }
 
@@ -63,22 +63,24 @@ BLOCK_SECTORS: tuple[str, ...] = ("WEST", "CENTRAL", "EAST", "EE")
 BLOCK_BANDS: tuple[str, ...] = ("N", "C", "S")
 
 # --- Temporal windows (days) ---
-LOOKBACK = 20          # longest trailing window (PPT_LE5_Tm20, N_TMAX_GE35_Tm20)
-LOOKAHEAD = 15         # target accumulation window
-HR_WINDOW = 5          # HR_AVE_Tm5
-AAO_WINDOW = 15        # AAO_AVE_Tm15
-TMAX_WINDOW = 20       # N_TMAX_GE35_Tm20
-PPT_DRY_WINDOW = 20    # PPT_LE5_Tm20
-TMAX_RUN = 5           # TMAX_5d_GE35_* : >= 5 días calientes (TMAX>=35) en la ventana
-                       # futura de 15 días (conteo, def. del cliente; no racha consecutiva)
-ENSO_LAG = 6           # ENSO1_2_ANOM_Tm7 (lag real del cliente = 6 días; "Tm7" es un
-                       # misnomer suyo. Con lag 6 + base climatológica del cliente la
-                       # columna reproduce PICO.csv al 100%; con lag 7 baja a 87,7%.)
+LOOKBACK = 20  # longest trailing window (PPT_LE5_Tm20, N_TMAX_GE35_Tm20)
+LOOKAHEAD = 15  # target accumulation window
+HR_WINDOW = 5  # HR_AVE_Tm5
+AAO_WINDOW = 15  # AAO_AVE_Tm15
+TMAX_WINDOW = 20  # N_TMAX_GE35_Tm20
+PPT_DRY_WINDOW = 20  # PPT_LE5_Tm20
+# TMAX_5d_GE35_* : >= 5 días calientes (TMAX>=35) en la ventana futura de 15 días
+# (conteo, def. del cliente; no racha consecutiva).
+TMAX_RUN = 5
+# ENSO1_2_ANOM_Tm7: el lag real del cliente es 6 días; "Tm7" es un misnomer suyo. Con
+# lag 6 + base climatológica del cliente la columna reproduce PICO.csv al 100%; con
+# lag 7 baja a 87,7%.
+ENSO_LAG = 6
 
 # --- Thresholds (clean semantics; see DECISIONES.md) ---
-TMAX_HOT_C = 35.0      # >= 35 C (clean, not the Excel ">34")
-PPT_DRY_MM = 5.0       # prior-drought accumulation threshold
-PPT_TARGET_MM = 30.0   # IS15d target threshold
+TMAX_HOT_C = 35.0  # >= 35 C (clean, not the Excel ">34")
+PPT_DRY_MM = 5.0  # prior-drought accumulation threshold
+PPT_TARGET_MM = 30.0  # IS15d target threshold
 PPT_BINS_MM = {"LE15": 15.0, "GE30": 30.0, "GE60": 60.0, "GE80": 80.0}
 
 # --- Blocking (Tibaldi-Molteni adapted to SH) ---
@@ -94,27 +96,28 @@ PPT_BINS_MM = {"LE15": 15.0, "GE30": 30.0, "GE60": 60.0, "GE80": 80.0}
 # ~2x the PICO rate). The -10 is unreachable in the SH subtropics -> it degenerates every
 # BLOQUEO_* to 0. -1 (client Excel) is preferred for fidelity to the historical dataset
 # the 3 R models train on.
-TIBALDI_DLAT = 6.5      # deg latitude between N/C/S band centres (phi0-phiS = phiN-phi0)
-TIBALDI_GNC_MIN = 0.0   # GHGN = (Z_N - Z_C)/dlat must be > this  (gradient reversal)
+TIBALDI_DLAT = 6.5  # deg latitude between N/C/S band centres (phi0-phiS = phiN-phi0)
+TIBALDI_GNC_MIN = 0.0  # GHGN = (Z_N - Z_C)/dlat must be > this  (gradient reversal)
 TIBALDI_GCS_MAX = -1.0  # GHGS = (Z_C - Z_S)/dlat must be < this  (m/deg lat; client Excel)
-BLOCK_SMOOTH_DAYS = 1   # sin suavizado previo a la detección: el Excel del cliente
-                        # ("Bloqueo subtropical daily_calculo.xlsx") opera sobre Z500 diario
-                        # CRUDO (columnas pegadas, sin fórmula de MA). Una versión previa usaba
-                        # 3 (atribuido al PDF), pero el suavizado aplanaba la cola del gradiente y
-                        # apagaba justo los eventos marginales: WEST p1 de GHGS −2,24 (crudo) →
-                        # +0,01 (suavizado), días GHGS<−1 36→12, BLOQUEO_WEST 1→0. 1 = identidad
-                        # (rolling(1) no toca la serie) → replica el cálculo autoritativo del cliente.
-BLOCK_PERSIST = 3       # consecutive days with the daily flag -> BLOQUEO_*
-CLIM_SMOOTH_DAYS = 5    # 5-day moving average of the daily climatology (PDF, avoid jumps)
+# BLOCK_SMOOTH_DAYS: sin suavizado previo a la detección. El Excel del cliente
+# ("Bloqueo subtropical daily_calculo.xlsx") opera sobre Z500 diario CRUDO (columnas
+# pegadas, sin fórmula de MA). Una versión previa usaba 3 (atribuido al PDF), pero el
+# suavizado aplanaba la cola del gradiente y apagaba justo los eventos marginales:
+# WEST p1 de GHGS −2,24 (crudo) → +0,01 (suavizado), días GHGS<−1 36→12,
+# BLOQUEO_WEST 1→0. 1 = identidad (rolling(1) no toca la serie) → replica el cálculo
+# autoritativo del cliente.
+BLOCK_SMOOTH_DAYS = 1
+BLOCK_PERSIST = 3  # consecutive days with the daily flag -> BLOQUEO_*
+CLIM_SMOOTH_DAYS = 5  # 5-day moving average of the daily climatology (PDF, avoid jumps)
 BLOCK_CLIM_REF = (1980, 2020)  # reference window for the Z500 daily climatology (PDF)
-Z_ANOM_MM = 50.0        # geopotential-height anomaly threshold (m) for area/max branch
-GRAVITY = 9.80665       # m/s^2 (geopotential -> geopotential metres, if ever needed)
+Z_ANOM_MM = 50.0  # geopotential-height anomaly threshold (m) for area/max branch
+GRAVITY = 9.80665  # m/s^2 (geopotential -> geopotential metres, if ever needed)
 
 # --- GPM raster (data/gpm/*.liquid.tif) ---
 # GPM IMERG GIS liquid GeoTIFF: liquid precipitation, raw uint16 in tenths of a mm.
 # Mask the sentinel, divide by the scale to get mm.
-GPM_FILL = 29999       # no-data sentinel in the raw uint16 raster (mm x 10)
-GPM_SCALE = 10.0       # raw / 10 = mm
+GPM_FILL = 29999  # no-data sentinel in the raw uint16 raster (mm x 10)
+GPM_SCALE = 10.0  # raw / 10 = mm
 
 # --- GPM bias correction (Echevarria et al. 2025, docs/VOL50__Echevarria_et_al.pdf) ---
 # El cliente pide GPM corregido, no crudo. El paper ajusta una regresión MENSUAL
@@ -127,8 +130,8 @@ GPM_SCALE = 10.0       # raw / 10 = mm
 # a = N*alpha => intercepto diario alpha = a/N, pendiente igual. La corrección diaria es
 # entonces PPT_corr_d = max(0, (GPM_d - a/N)/b) con N = días/mes promedio; la suma de los
 # diarios reproduce el ajuste mensual y sirve para los acumulados de 15 d / 20 d.
-GPM_FIT_A = 13.26          # intercepto mensual (mm) — Echevarria provincial val
-GPM_FIT_B = 0.80           # pendiente — Echevarria provincial val
+GPM_FIT_A = 13.26  # intercepto mensual (mm) — Echevarria provincial val
+GPM_FIT_B = 0.80  # pendiente — Echevarria provincial val
 GPM_DAYS_PER_MONTH = 30.44  # 365.25/12, para escalar el intercepto mensual a diario
 
 # --- Climatology reference period (explicit, not auto-shifting) ---
@@ -139,7 +142,7 @@ CLIM_REF = (1991, 2020)
 SST_CLIM_REF: tuple[int, int] | None = None
 
 # --- Coverage limits ---
-GFS_MIN_YEAR = 2021    # GFS-S3 historical limit; blocking/V850 start here in the MVP
+GFS_MIN_YEAR = 2021  # GFS-S3 historical limit; blocking/V850 start here in the MVP
 DATA_MIN_DATE = "1982-01-15"  # first day of the reference dataset
 
 # --- Output row window (which rows reach the final CSV) ---

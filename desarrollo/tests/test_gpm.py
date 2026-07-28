@@ -6,12 +6,12 @@ import io
 import zipfile
 from datetime import date
 
-from gpm_downloader import gpm
-
 from conftest import FakeResponse, FakeSession
 
+from gpm_downloader import gpm
 
 # --- Lógica pura ----------------------------------------------------------------
+
 
 def test_resolve_source_final_for_covered_date():
     # today fijo: cutoff = today - 120 días.
@@ -27,9 +27,7 @@ def test_resolve_source_nrt_late_before_final_min():
 
 
 def test_build_units_dedups_and_resolves_auto():
-    units = gpm.build_units(
-        ["20240101", "20240101"], ["auto"], today=date(2024, 12, 31)
-    )
+    units = gpm.build_units(["20240101", "20240101"], ["auto"], today=date(2024, 12, 31))
     assert len(units) == 1
     assert units[0] == gpm.Unit("20240101", "final")
 
@@ -68,6 +66,7 @@ def test_parse_listing_strips_and_filters():
 
 # --- ListingCache ---------------------------------------------------------------
 
+
 async def test_listing_cache_fetches_once(sem):
     url = gpm.listing_url("nrt-late", "20240101")
     sess = FakeSession({url: FakeResponse(200, text="3B-DAY-L.GIS.IMERG.20240101.V07C.zip\n")})
@@ -79,6 +78,7 @@ async def test_listing_cache_fetches_once(sem):
 
 
 # --- download_unit --------------------------------------------------------------
+
 
 def _zip_with_liquid(liquid=b"LIQ", date_str="20240101"):
     """Bundle .zip en memoria con varios .tif; el descargador debe quedarse solo con
@@ -95,10 +95,14 @@ def _routes_happy(date_str="20240101", content=None):
     listing = gpm.listing_url("nrt-late", date_str)
     fname = "3B-DAY-L.GIS.IMERG.20240101.V07C.zip"
     furl = gpm.file_url("nrt-late", fname, date_str)
-    return listing, furl, {
-        listing: FakeResponse(200, text=fname + "\n"),
-        furl: FakeResponse(200, content=content if content is not None else _zip_with_liquid()),
-    }
+    return (
+        listing,
+        furl,
+        {
+            listing: FakeResponse(200, text=fname + "\n"),
+            furl: FakeResponse(200, content=content if content is not None else _zip_with_liquid()),
+        },
+    )
 
 
 async def test_download_unit_happy(tmp_path, sem):

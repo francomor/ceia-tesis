@@ -27,16 +27,16 @@ def season_year(dates: pd.Series, season: str) -> pd.Series:
     return years
 
 
-def split_train_test(df_season: pd.DataFrame,
-                     test_years_n: int = config.TEST_YEARS_N,
-                     ) -> tuple[pd.DataFrame, pd.DataFrame, list[int]]:
+def split_train_test(
+    df_season: pd.DataFrame,
+    test_years_n: int = config.TEST_YEARS_N,
+) -> tuple[pd.DataFrame, pd.DataFrame, list[int]]:
     """Chronological cut by whole season-years: the last ``test_years_n`` go to
     test, the rest is the CV/training pool. No shuffling, no shared rows."""
     uniq = sorted(df_season["season_year"].unique())
     if len(uniq) <= test_years_n:
         raise ValueError(
-            f"muy pocos años de temporada ({len(uniq)}) para reservar "
-            f"{test_years_n} de test"
+            f"muy pocos años de temporada ({len(uniq)}) para reservar {test_years_n} de test"
         )
     test_years = [int(y) for y in uniq[-test_years_n:]]
     is_test = df_season["season_year"].isin(test_years)
@@ -46,14 +46,14 @@ def split_train_test(df_season: pd.DataFrame,
 @dataclass
 class MonthFold:
     """One leave-one-month-out partition, as boolean masks over the train pool."""
+
     fold_id: str
     valid_month: int
     train: np.ndarray
     valid: np.ndarray
 
 
-def _lomo(df_train: pd.DataFrame, months_iter, label: str,
-          buffer_days: int) -> list[MonthFold]:
+def _lomo(df_train: pd.DataFrame, months_iter, label: str, buffer_days: int) -> list[MonthFold]:
     """Leave-one-month-out folds pooling all years.
 
     For each month ``m``: valid = rows of month ``m`` (every year), train = rows
@@ -78,13 +78,15 @@ def _lomo(df_train: pd.DataFrame, months_iter, label: str,
     return folds
 
 
-def month_folds(df_train: pd.DataFrame, season: str,
-                buffer_days: int = config.TARGET_WINDOW_DAYS) -> list[MonthFold]:
+def month_folds(
+    df_train: pd.DataFrame, season: str, buffer_days: int = config.TARGET_WINDOW_DAYS
+) -> list[MonthFold]:
     """LOMO within one season (4 folds), pooling all years."""
     return _lomo(df_train, SEASONS[season], season, buffer_days)
 
 
-def month_folds_global(df_train: pd.DataFrame,
-                       buffer_days: int = config.TARGET_WINDOW_DAYS) -> list[MonthFold]:
+def month_folds_global(
+    df_train: pd.DataFrame, buffer_days: int = config.TARGET_WINDOW_DAYS
+) -> list[MonthFold]:
     """LOMO over the whole year (12 folds) for the global model."""
     return _lomo(df_train, range(1, 13), "global", buffer_days)
