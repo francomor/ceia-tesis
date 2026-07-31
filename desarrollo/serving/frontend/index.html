@@ -82,9 +82,18 @@
         </div>
       </div>
 
+      <!-- divisor arrastrable: achica/agranda el mapa y el panel -->
+      <div
+        class="shrink-0 w-1.5 cursor-col-resize bg-slate-200 hover:bg-blue-400 transition-colors"
+        :class="resizing && 'bg-blue-400'"
+        @mousedown.prevent="startResize()"
+        title="Arrastrá para achicar o agrandar el panel"
+      ></div>
+
       <!-- panel -->
       <aside
-        class="w-[380px] shrink-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-4 space-y-4"
+        class="shrink-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-4 space-y-4"
+        :style="'width:' + panelWidth + 'px'"
       >
         <div
           class="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-[13px] text-blue-900 leading-relaxed"
@@ -120,6 +129,21 @@
               >
                 Probabilidad de lluvia ≥ 30 mm en 15 días
               </p>
+              <p class="text-[12px] text-slate-500 mt-0.5">
+                Pronóstico del
+                <span class="font-medium" x-text="fmtDate(pred.d0)"></span>,
+                válido del
+                <span
+                  class="font-medium"
+                  x-text="fmtDate(pred.window_start)"
+                ></span>
+                al
+                <span
+                  class="font-medium"
+                  x-text="fmtDate(pred.window_end)"
+                ></span
+                >.
+              </p>
               <div
                 class="text-5xl font-bold tabular-nums mt-1"
                 :class="pred.label ? 'text-blue-700' : 'text-slate-500'"
@@ -146,15 +170,62 @@
                 <dt class="text-slate-500">Punto elegido</dt>
                 <dd class="font-mono" x-text="coord"></dd>
               </div>
-              <div
-                class="flex justify-between px-4 py-1.5 bg-slate-50 rounded-b-xl"
-              >
+              <div class="flex justify-between px-4 py-1.5 bg-slate-50">
                 <dt class="text-slate-500">Período pronosticado</dt>
                 <dd
                   x-text="fmtDate(pred.window_start) + ' al ' + fmtDate(pred.window_end)"
                 ></dd>
               </div>
             </dl>
+            <template x-if="activeWindows().length">
+              <div class="border-t border-slate-100 px-4 py-3">
+                <h3 class="text-sm font-semibold">
+                  Pronósticos vigentes para este punto
+                </h3>
+                <p
+                  class="text-[12px] text-slate-500 mt-0.5 mb-2 leading-relaxed"
+                >
+                  Predicciones ya emitidas cuya ventana de 15 días todavía cubre
+                  fechas futuras.
+                </p>
+                <table class="w-full text-[12px]">
+                  <thead>
+                    <tr class="text-slate-400 text-left">
+                      <th class="font-medium py-1 pr-2">Emitido</th>
+                      <th class="font-medium py-1 pr-2">
+                        Período pronosticado
+                      </th>
+                      <th class="font-medium py-1 text-right">Prob.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="w in activeWindows()" :key="w.date">
+                      <tr class="border-t border-slate-100">
+                        <td
+                          class="py-1.5 pr-2 text-slate-500 whitespace-nowrap"
+                          x-text="fmtDate(w.date)"
+                        ></td>
+                        <td class="py-1.5 pr-2 whitespace-nowrap">
+                          <span x-text="fmtDateShort(w.window_start)"></span>
+                          <span class="text-slate-400">al</span>
+                          <span x-text="fmtDateShort(w.window_end)"></span>
+                        </td>
+                        <td
+                          class="py-1.5 text-right font-semibold tabular-nums"
+                          :class="w.label ? 'text-blue-700' : 'text-slate-500'"
+                          x-text="(w.proba * 100).toFixed(0) + ' %'"
+                        ></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+                <p class="text-[11px] text-slate-400 mt-2 leading-snug">
+                  En azul: supera el umbral de «probable» de su época del año.
+                  El último pronóstico (d0) es el más completo; los anteriores
+                  ya transcurrieron parte de su ventana.
+                </p>
+              </div>
+            </template>
           </div>
         </template>
 
@@ -296,6 +367,44 @@
           coord: "",
           mapsReady: false,
           series: [],
+          panelWidth: 380,
+          resizing: false,
+
+          // Arrastre del divisor: el panel está a la derecha, así que su ancho
+          // es (ancho de ventana − X del mouse). Los listeners van en document
+          // para que el arrastre no se corte al salir del divisor; el mapa se
+          // desactiva (pointer-events) mientras dura para que no se trague los
+          // mousemove.
+          startResize() {
+            this.resizing = true;
+            const mapEl = document.getElementById("map");
+            mapEl.style.pointerEvents = "none";
+            document.body.style.userSelect = "none";
+            const min = 280;
+            const onMove = (e) => {
+              const max = Math.round(window.innerWidth * 0.7);
+              this.panelWidth = Math.min(
+                max,
+                Math.max(min, window.innerWidth - e.clientX),
+              );
+            };
+            const onUp = () => {
+              document.removeEventListener("mousemove", onMove);
+              document.removeEventListener("mouseup", onUp);
+              mapEl.style.pointerEvents = "";
+              document.body.style.userSelect = "";
+              this.resizing = false;
+              // Google Maps no siempre detecta el cambio de ancho del div:
+              // se fuerza el resize preservando el centro visible.
+              if (map) {
+                const center = map.getCenter();
+                google.maps.event.trigger(map, "resize");
+                map.setCenter(center);
+              }
+            };
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+          },
 
           // "2026-07-25" → "25 jul 2026" (es-AR); fechas ISO crudas confunden al usuario final.
           fmtDate(iso) {
@@ -306,6 +415,45 @@
               month: "short",
               year: "numeric",
             });
+          },
+
+          // Variante corta para la tabla de vigentes ("25 jul"): con año la fila no entra.
+          fmtDateShort(iso) {
+            if (!iso) return "";
+            const d = new Date(iso + "T00:00:00");
+            return d.toLocaleDateString("es-AR", {
+              day: "numeric",
+              month: "short",
+            });
+          },
+
+          // Predicciones emitidas cuya ventana [d+1, d+15] aún cubre fechas
+          // futuras respecto de d0 (el modelo no puede predecir con d0 futuro:
+          // faltarían las features). Más recientes primero: la de d0 es la que
+          // menos ventana transcurrida tiene.
+          activeWindows() {
+            if (!this.series.length || !this.info?.d0) return [];
+            // Fechas locales, sin toISOString(): esa convierte a UTC y en
+            // Argentina (UTC-3) corre la fecha un día hacia atrás.
+            const isoLocal = (d) =>
+              `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            const d0 = new Date(this.info.d0 + "T00:00:00");
+            return this.series
+              .map((p) => {
+                const d = new Date(p.date + "T00:00:00");
+                const ws = new Date(d);
+                ws.setDate(ws.getDate() + 1);
+                const we = new Date(d);
+                we.setDate(we.getDate() + 15);
+                return {
+                  ...p,
+                  window_start: isoLocal(ws),
+                  window_end: isoLocal(we),
+                  _end: we,
+                };
+              })
+              .filter((p) => p._end > d0)
+              .reverse();
           },
 
           async init() {
