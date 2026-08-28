@@ -1,0 +1,494 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Guía para trabajar en este repositorio. Idioma de trabajo: **español**. Toda la prosa, comentarios, mensajes de commit y contenido del documento se escriben en español argentino, salvo términos técnicos consagrados (Machine Learning, ensamble, dataset, etc.).
+
+## Contexto del proyecto
+
+**Memoria del Trabajo Final** para la **Carrera de Especialización en Inteligencia Artificial (CEIA)** de la FIUBA, materia Taller de Trabajo Final A (TTFA). Es la etapa posterior al plan de proyecto (ya entregado en Gestión de Proyectos; vive en `../plan_trabajo/`). El código del sistema vive en `../desarrollo/` y el material fuente (paper ArgenCon, PDF del cliente, datasets, convenio) en `../docs/`.
+
+**Título:** *Sistema inteligente de pronóstico probabilístico subestacional de eventos de precipitación para el centro de Argentina* (sistema PRONOSEQ).
+
+**Datos confirmados (para `portada.tex` y `memorianueva.tex`):**
+- Autor: Ing. Franco Marcelo Morero.
+- Directora: Dra. Carolina Salto, LISI -- FI-UNLPam.
+- Cliente: Ing. Pablo M. Vázquez, INTA EEA Anguil.
+- Jurados: **pendientes** (pedir al usuario; no inventar).
+- Defensa pública: diciembre de 2026.
+
+**Definición operativa del índice IS15d:** probabilidad de que la precipitación acumulada en los próximos 15 días sea ≥ 30 mm, condicionada a un período previo de 20 días de sequía. Calibrado para el centro de Argentina (noreste de La Pampa, sur de Córdoba, sur de Santa Fe y oeste de Buenos Aires).
+
+**Tres líneas de desarrollo del trabajo:**
+1. Pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA (series ~40 años).
+2. Desarrollo, entrenamiento y validación del modelo IS15d evaluando familias de algoritmos de aprendizaje automático.
+3. Flujo de *MLOps* de reentrenamiento periódico, validación y registro de desempeño.
+
+**Fuera de alcance:** puesta en producción operativa, despliegue nacional, interfaces gráficas/dashboards, otras regiones, otras variables meteorológicas, otros horizontes temporales, mantenimiento posterior a la defensa.
+
+**Fuentes ya citadas en el plan (migrar a `references.bib`):** CREA (2010) sequía 2008-2009; Reuters (2018) pérdidas USD 6 000 millones; Bolsa de Comercio de Rosario (2023) sequía 2022-2023; Castro y Godoy (2024) sesgo GFS/GEFS sobre la región pampeana.
+
+## Estructura del repositorio
+
+Plantilla oficial de la cátedra: https://github.com/TTFA-TTFB/Plantilla-para-memoria (uso obligatorio).
+
+```
+memorianueva.tex           # Documento maestro: preámbulo, resumen, agradecimientos, índices, \include de capítulos y bibliografía
+portada.tex                # Portada: título, autor, carrera, director, jurados, lugar y fecha
+MastersDoctoralThesis.cls  # Clase LaTeX de la cátedra — NO modificar
+references.bib             # Bibliografía BibTeX (biblatex backend=bibtex, style=numeric, sorting=none)
+Chapters/                  # Un archivo .tex por capítulo: Chapter1.tex ... Chapter5.tex (+ ChapterTemplate.tex)
+Appendices/                # Un archivo .tex por apéndice (AppendixA.tex, AppendixTemplate.tex); se incluyen descomentando en memorianueva.tex
+Figures/                   # Figuras finales (.pdf vectorial preferido; .png/.jpg solo para capturas o renders)
+memorianueva.pdf           # Salida compilada (no editar a mano). El PDF distribuido con la plantilla es la guía de estilo de la cátedra
+Estructuras_Memoria_Tecnica.xlsx  # Estructura OBLIGATORIA de la memoria por carrera (hoja "Inteligencia Artificial" aplica)
+Instructivo Overleaf.md    # Guía de la cátedra para compilar en Overleaf
+```
+
+Estado actual: los capítulos contienen todavía el texto de ejemplo de la plantilla (tutorial de LaTeX, código C, lorem ipsum). Ese contenido se reemplaza por completo; solo se conservan `\chapter{...}`, `\label{ChapterN}` y el párrafo introductorio de cada capítulo.
+
+Antes de redactar un capítulo consultar `../docs/` (paper ArgenCon, PDF del cliente, definiciones agroclimáticas, emails de construcción del dataset), `../plan_trabajo/` (objetivos, requerimientos, riesgos, cronograma planificado) y `../desarrollo/` (arquitectura real implementada, para que la memoria describa lo que efectivamente se hizo).
+
+## Compilación
+
+Toolchain local disponible en `/Library/TeX/texbin` (`pdflatex`, `bibtex`, `biber`, `latexmk`). El archivo a compilar es siempre `memorianueva.tex`; compilar un capítulo suelto da error.
+
+```bash
+latexmk -pdf memorianueva.tex   # preferido: resuelve pdflatex + bibtex + pasadas necesarias
+latexmk -c                      # limpiar auxiliares
+```
+
+Manual (orden obligatorio para actualizar citas: pdflatex, bibtex, pdflatex, pdflatex):
+
+```bash
+pdflatex -interaction=nonstopmode memorianueva.tex
+bibtex memorianueva
+pdflatex -interaction=nonstopmode memorianueva.tex
+pdflatex -interaction=nonstopmode memorianueva.tex
+```
+
+Los auxiliares LaTeX (`.aux`, `.bbl`, `.blg`, `.lof`, `.lot`, `.log`, `.out`, `.toc`, `.synctex.gz`, `.fls`, `.fdb_latexmk`, etc.) ya están excluidos por el `.gitignore` de la raíz del repo (`../.gitignore`); no crear otro en esta carpeta. Un `Citation xxx undefined` se resuelve con la secuencia completa de arriba.
+
+## Estructura obligatoria de la memoria (hoja "Inteligencia Artificial" del xlsx)
+
+Cinco capítulos, nombres fijos. Páginas estimadas entre paréntesis. Cada capítulo abre con un párrafo introductorio breve que anticipa su contenido.
+
+**Capítulo 1 — Introducción general (5 p.).** Contextualizar el problema para un lector no experto en IA. No incluir requerimientos.
+- 1.1 Introducción general al tema (1 p.): área del trabajo, explicación introductoria. Figura ilustrativa del concepto.
+- 1.2 Contexto y motivación (1 p.): problema a resolver, por qué la IA es adecuada, motivación. Puede describir brevemente al cliente (INTA EEA Anguil).
+- 1.3 Estado del arte (2 p.): obligatorio. Trabajos previos y técnicas de IA usadas. Tabla comparativa de enfoques (modelo, dataset, métricas).
+- 1.4 Objetivos del trabajo (1 p.): qué se predice y con qué métricas. Concretos y verificables.
+
+**Capítulo 2 — Introducción específica (5 p.).** Todo lo de terceros que se menciona en el capítulo 3 y no fue desarrollado por el autor. No incluir herramientas propias ni requerimientos.
+- 2.1 Frameworks y bibliotecas de IA/ML (1-2 p.): justificar elección.
+- 2.2 Datasets y datos de entrenamiento (1-2 p.): origen, tamaño, características, licencia. Tabla descriptiva del dataset; histogramas de distribución. Indicar claramente qué datos son propios/curados por el INTA.
+- 2.3 Modelos preentrenados y *transfer learning* (1 p.): solo si aplica.
+- 2.4 Infraestructura de cómputo (1 p.): hardware, cómputo aportado por FI-UNLPam, etc.
+
+**Capítulo 3 — Diseño e implementación (15-20 p.).** Pipeline completo. Evitar bloques de código extensos; usar diagramas de flujo.
+- 3.1 Pipeline de datos (3-4 p.): recolección → preprocesamiento. Diagrama del pipeline; ejemplos de preprocesamiento; distribución de clases antes/después del balanceo. Explicar todas las transformaciones.
+- 3.2 Arquitectura del modelo (1-3 p.): capas, parámetros, función de pérdida. Diagrama de arquitectura; tabla de parámetros. Justificar decisiones.
+- 3.3 Entrenamiento y optimización (2-3 p.): hiperparámetros, optimizador, regularización, búsqueda de hiperparámetros. Diagrama de flujo del proceso.
+- 3.4 Integración e implementación del sistema (3-4 p.): cómo se integra el modelo (MLOps, reentrenamiento, registro). Diagrama de arquitectura completa; flujo de inferencia.
+
+**Capítulo 4 — Ensayos y resultados (10-15 p.).** Usar las métricas definidas en el capítulo 1. Comparar con *baseline* o estado del arte. Evitar tablas con información innecesaria.
+- 4.1 Plan de evaluación (1 p.): métricas, conjuntos de test, condiciones. Definir claramente *split* train/validation/test (temporal en este caso).
+- 4.2 Evaluación del modelo (3-4 p.): matriz de confusión, curvas ROC/PR, tablas de métricas, diagramas de confiabilidad para pronóstico probabilístico.
+- 4.3 Análisis de errores (2-3 p.): dónde falla el modelo, patrones, causas, casos límite. Tan importante como las métricas.
+- 4.4 Ensayos de integración del sistema (2-3 p.): pipeline + MLOps funcionando; tiempos; escenarios reales.
+
+**Capítulo 5 — Conclusiones (2 p.).** Sin tablas ni imágenes. No repetir lo ya descrito. Puede usar listado para logros.
+- 5.1 Logros alcanzados (1 p.): planificado vs. logrado; dónde el modelo supera o no al estado del arte. Responder: grado de cumplimiento de requerimientos; fidelidad al cronograma; riesgos que se manifestaron y eficacia de la mitigación; causas y efectos de desvíos; técnicas útiles y no tanto.
+- 5.2 Conocimientos aplicados (0,5 p.): materias de la CEIA aplicadas (ML, estadística, series temporales, MLOps, etc.).
+- 5.3 Trabajo futuro (0,5 p.): más datos, otras arquitecturas, despliegue en producción, otras regiones/horizontes.
+
+**Resumen (`memorianueva.tex`):** uno o dos párrafos. Sin itálicas, negritas, siglas no obvias, referencias ni notas al pie. Debe decir qué se hizo/logró, qué valor tiene, qué encontrará el lector y qué contenidos de la especialización se aplicaron.
+
+**Agradecimientos y dedicatoria:** opcionales. No redactarlos sin pedido del usuario.
+
+## Estilo y convenciones de la cátedra (de memorianueva.pdf, capítulo 2)
+
+### Tiempo verbal y persona
+- Siempre impersonal: "el modelo fue entrenado", "se diseñó el pipeline". Nunca "hice", "hicimos", "nuestro".
+- Lo referido al **proyecto** (lo que se hizo) va en **pasado**: "se entrenó el modelo con validación temporal".
+- Lo referido a la **memoria** (lo que el lector lee) va en **presente**: "En este capítulo se describe el pipeline de datos".
+- Ejemplo de párrafo introductorio: "En el presente capítulo se da una visión global sobre las distintas pruebas realizadas y los resultados obtenidos. Se explica el modo en que fueron llevados a cabo los ensayos".
+
+### Referencias internas
+- Referirse a partes del documento como capítulo, sección o subsección, en minúscula y siempre con `\ref{}`: "En el capítulo \ref{Chapter1} se explica...", "En la sección \ref{sec:pipeline} se presenta...".
+- Lo mismo para figuras, tablas, ecuaciones y fragmentos de código: "como puede observarse en la figura \ref{fig:x}", "la tabla \ref{tab:y}", "la ecuación \ref{eq:z}". Nunca "en la siguiente figura:" ni "la figura de abajo".
+- Convención de labels: `Chapter1`..`Chapter5`, `sec:`, `subsec:`, `fig:`, `tab:`, `eq:`, `cod:`, `AppendixA`.
+
+### Tipografía
+- **No usar negritas ni subrayado** en párrafos. Negritas solo en encabezados de tablas (`\textbf{}` en la fila de títulos).
+- **Itálicas** (`\textit{}`) para palabras en idioma extranjero, al menos la primera vez: *dataset*, *pipeline*, *transfer learning*, *baseline*.
+- "Comillas" (`` ``...'' ``) para términos inventados o citas textuales.
+- Siglas: explicarlas en el cuerpo del texto la primera vez, con la forma extranjera en itálica y la traducción: RTOS (*Real Time Operating System*, sistema operativo de tiempo real). No usar sección de glosario. Alternativa: nota al pie.
+
+### Listas
+- Ítems de `itemize` y `enumerate`: cada ítem comienza con mayúscula y termina con punto.
+
+### Figuras
+- Nunca insertar una figura antes de su primera referencia en el texto.
+- Toda figura lleva `\caption{}` y `\label{fig:...}`; el epígrafe termina con punto.
+- Figura + epígrafe deben entenderse sin leer el cuerpo: epígrafe detallado; si la figura usa abreviaturas, aclararlas en el epígrafe o en la figura.
+- Texto dentro de las figuras siempre en español. Excepción: figura reproducida de una fuente; entonces citar la fuente en el epígrafe con `\protect\footnotemark` y `\footnotetext{Imagen tomada de \url{...}}` inmediatamente después del entorno `figure`.
+- Tipografía claramente legible. Preferir vectorial (`.pdf`) o TikZ inline. Archivos en `Figures/`, incluir con `\includegraphics[width=...]{./Figures/nombre}`.
+- Varias figuras juntas: entorno `subfigure` (paquete `subcaption` ya cargado por la clase); cada subfigura con su `\caption{}` y `\label{}`, referenciables individualmente.
+- Numeración por capítulo (figura 2.1, tabla 2.1); la clase lo resuelve.
+
+Plantilla:
+```latex
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.8\textwidth]{./Figures/pipeline.pdf}
+    \caption{Diagrama del pipeline de datos, desde la ingesta hasta el conjunto de entrenamiento.}
+    \label{fig:pipeline}
+\end{figure}
+```
+
+### Tablas
+- Mismo criterio que figuras (referencia previa, label, epígrafe con punto), pero el **epígrafe va arriba** de la tabla.
+- Usar `booktabs`: `\toprule`, `\midrule`, `\bottomrule`; sin líneas verticales; solo algunas horizontales.
+- Encabezados en `\textbf{}`.
+- `\caption[corto]{largo descriptivo.}` cuando el epígrafe es largo (el corto va a la lista de tablas).
+
+Plantilla:
+```latex
+\begin{table}[htbp]
+    \centering
+    \caption[Métricas del modelo]{Métricas de evaluación del modelo IS15d sobre el conjunto de test.}
+    \begin{tabular}{l c c}
+        \toprule
+        \textbf{Modelo} & \textbf{Brier} & \textbf{AUC} \\
+        \midrule
+        Climatología     & 0,21 & 0,50 \\
+        Ensamble final   & 0,15 & 0,78 \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:metricas}
+\end{table}
+```
+
+### Ecuaciones
+- Entorno `equation` con `\label{eq:...}`; numeración automática; referenciar como "la ecuación \ref{eq:...}".
+
+### Código
+- Evitar bloques de código extensos; preferir diagramas de flujo o pseudocódigo corto.
+- Si es imprescindible: entorno `lstlisting` con `label=cod:...` y `caption=...` (paquete `listings` cargado por la clase). Referenciar como "el fragmento de código \ref{cod:...}". Configurar `language=Python` en el `\lstset` del capítulo (el ejemplo de la plantilla trae `[ANSI]C`).
+
+### Bibliografía y citas
+- Toda referencia va en `references.bib`; citar en el texto con `\citep{clave}`. Nunca poner URLs sueltas en el cuerpo: van como entrada `@MISC` con `url`, `urldate`/`note = {Disponible: AAAA-MM-DD}` y se citan.
+- Formato IEEE numérico (`style=numeric, sorting=none`: se numeran por orden de aparición).
+- Claves descriptivas en minúscula: `castro2024gfs`, `bcr2023sequia`, `crea2010sequia`.
+- Las notas al pie del plan de proyecto se convierten en entradas `.bib`.
+- Borrar las entradas de ejemplo de la plantilla (`ARTICLE:1`, `BOOK:1`, `CIAA`, `lpcopen`, RFCs, etc.) cuando el `.bib` propio esté poblado.
+
+### Otras pautas de la cátedra
+- Resumen sin formato ni siglas no obvias (ver arriba).
+- Capítulo 5 sin figuras ni tablas.
+- No incluir requerimientos en los capítulos 1 y 2.
+- Todo lo de terceros mencionado en el capítulo 3 debe haberse presentado antes en el capítulo 2.
+
+## Reglas de edición para Claude
+
+- **No tocar `MastersDoctoralThesis.cls`.** Es la clase oficial de la cátedra.
+- No modificar la estructura de `memorianueva.tex` más allá de: metadatos de `\hypersetup` (`pdftitle`, `pdfauthor`, `pdfkeywords`), `\posgrado{}`, `\keywords{}`, resumen, agradecimientos, dedicatoria y descomentar apéndices. Cambiar `\degreename` y `\univname` a los valores reales (Carrera de Especialización en Inteligencia Artificial / Universidad de Buenos Aires).
+- Editar un capítulo por vez, en su propio archivo `Chapters/ChapterN.tex`. Mantener los nombres de capítulo y el orden de secciones de la estructura obligatoria.
+- Al reemplazar el texto de ejemplo de un capítulo, eliminar por completo el tutorial de la plantilla (comandos `\newcommand{\keyword}` etc. de `Chapter1.tex`, `\lstset` de C en `Chapter3.tex`, lorem ipsum de `Chapter4.tex`).
+- Antes de redactar, leer los capítulos ya completados para mantener tono, tiempo verbal y formato.
+- Si un capítulo requiere figura nueva, indicar el archivo esperado en `Figures/` y dejar el `\includegraphics` apuntando a él aunque aún no exista; avisar al usuario.
+- No introducir paquetes LaTeX nuevos sin verificar compatibilidad con la clase. Ya cargados por la clase: `babel`, `booktabs`, `listings`, `biblatex`, `csquotes`, `subcaption`, `graphicx`, `hyperref`, `eso-pic`. Para TikZ agregar `\usepackage{tikz}` en `memorianueva.tex` y verificar compilación.
+- Datos de contacto, nombres de jurados, fechas, montos y resultados numéricos: pedirlos al usuario antes de escribirlos. Nunca inventar métricas ni resultados; si faltan, dejar marcador `\textcolor{red}{PENDIENTE: ...}` y avisar.
+- Compilar con `latexmk -pdf memorianueva.tex` después de cada edición sustantiva y reportar errores/warnings relevantes (referencias indefinidas, floats perdidos, overfull hbox graves).
+- Corrector ortográfico: usar diccionario `es_AR` (hunspell) si está disponible.
+- **Siempre usar el skill `humanizer`** sobre toda prosa redactada o reescrita para la memoria (capítulos, resumen, epígrafes) antes de darla por terminada. Objetivo: eliminar marcas de texto generado por IA (vocabulario inflado, enumeraciones de a tres, paralelismos negativos, exceso de guiones largos, atribuciones vagas), manteniendo el registro impersonal y las convenciones de la cátedra descritas arriba.
+
+## Datos disponibles para el proyecto (informativo, no en repo)
+
+- Modelos globales de referencia: GFS, GEFS, ECMWF.
+- Fuentes meteorológicas curadas por el INTA EEA Anguil (acceso vía cliente); datasets en `../docs/` (Pico_HR diaria 1981-2024, índices AAO, SST Atlántico SW, bloqueo subtropical, zonas Niño).
+- Cómputo: aportado por la Facultad de Ingeniería (UNLPam).
+- Código del sistema: `../desarrollo/` (descargadores ERA5/ERA5-Land/GFS/GPM/SST/índices, `dataset_builder`, `model_pipeline`, `flows` Metaflow, `serving`).
+
+## Como escribir correctamente
+
+Pasos para escribir:
+* Elegir el tema.
+* Recopilar, ordenar y clasificar información.
+* Formular el plan general del escrito.
+* Redactar y reformular el borrador.
+* Redactar el trabajo definitivo.
+* Revisarlo antes de la presentación o entrega.
+
+Principios:
+CLARIDAD
+* Correcta sintaxis.
+* Transparencia expositiva.
+* Simplificar lo complejo.
+
+Ejemplo mal:
+“Es por esto que logrando generar las señales que el equipo mide para la toma de decisiones es posible verificar su comportamiento”.
+Ejemplo bien (corregido):
+“El comportamiento se puede verificar con la generación de señales que mide el equipo…”.
+
+CONCISIÓN
+* Menos es más.
+* Precisión en el lenguaje.
+* Evitar lo superfluo y la redundancia.
+
+Ejemplo mal:
+“A continuación, se procede a mencionar algunos instrumentos disponibles a nivel comercial y de uso común en diversas instituciones, para aportar una mejor comprensión del dispositivo en general y tener una noción de sus capacidades”.
+Ejemplo bien (corregido):
+“A continuación, se mencionarán instrumentos disponibles a nivel comercial y de uso común en diversas instituciones, para comprender el dispositivo y sus capacidades”.
+
+SENCILLEZ
+* Expresar ideas sin artificios ni adornos.
+
+Ejemplo mal:
+“El objetivo del proyecto es la elaboración debidamente fundamentada y con un robusto marco teórico de un modelo de inteligencia artificial que mediante el análisis
+
+de vibraciones mecánicas permita predecir fallas en los rodamientos de maquinarias industriales además se espera que dicho modelo sea adaptable a distintos sistemas de
+
+ingesta de datos”.
+Ejemplo bien (corregido):
+“El objetivo del proyecto es elaborar un modelo de inteligencia artificial que permita predecir fallas en los rodamientos de maquinarias industriales mediante el análisis
+
+de vibraciones mecánicas. Además, se espera que dicho modelo se adapte a distintos sistemas de ingesta de datos”.
+
+COHERENCIA
+* Unidad temática: Todo gira en torno a un tema.
+* Relación semántica: Todas las partes se relacionan entre sí.
+* Orden y progresión: Información ordenada y progresión temática.
+
+Ejemplo mal:
+“Me gusta la música clásica y mañana tengo un examen de Lengua. El euro es la moneda de la Unión Europea. La ballena es un mamífero y a mí me encanta la pizza y montar en bicicleta”. 
+Ejemplo bien (corregido):
+“Me gusta la música clásica. Mi compositor favorito es Beethoven. Precisamente el próximo viernes la Orquesta Nacional interpreta la novena sinfonía en el auditorio municipal. Pienso asistir con mi amigo Marcos. Ya tenemos las entradas”. 
+
+ADECUACIÓN
+* Adaptar el texto a la situación comunicativa:
+* Relación informal/formal.
+* Lenguaje coloquial/culto.
+* Intención (informar, persuadir, enseñar, etc.).
+* Canal oral/escrito.
+
+Ejemplo mal:
+“Las mediciones salieron mal porque el osciloscopio mostraba cosas raras en la pantalla”.
+Ejemplo bien (corregido):
+“Las mediciones no fueron confiables porque el osciloscopio presentaba fluctuaciones en la señal mostrada en la pantalla”.
+
+COHESIÓN
+* Mecanismo de conexión: Enlace entre las oraciones a nivel formal.
+* Producto de relaciones: Un texto no es solo la suma de las oraciones que lo componen, sino el producto de las relaciones entre ellas.
+
+Mecanismos de cohesion:
+- Elipsis: Con ella se omiten términos que ya aparecieron.
+Ejemplos:
+¿El multímetro marcaba 5 voltios? Sí, lo hacía. (lo suprimido: el multímetro marcaba 5 voltios).
+El osciloscopio mostró ruido en la señal. Estaba saturado. (lo suprimido: el osciloscopio).
+Se conectó el circuito en la protoboard. Allí aparecieron interferencias. (lo suprimido: en la protoboard).
+
+- Mecanismos léxicos: Consisten en repetir un término o concepto, en forma idéntica o mediante sinónimos, antónimos, hiperónimos, hipónimos.
+* Sinónimos (diferentes palabras con el mismo significado): universidad, casa de altos estudios.
+Ejemplo: “El microcontrolador procesa la señal. Esta unidad de control también gestiona la comunicación.”
+* Antónimos (términos opuestos para marcar contraste): ausente-presente. 
+Ejemplo: “El LED se enciende cuando hay tensión y se apaga cuando el circuito queda abierto.”
+
+- Conectores: Permiten relacionar distintas partes del texto. Facilitan la comprensión. Dan pistas, marcas, señales de conexión.
+* Adición: y, además, de igual forma.
+* Corrección: Mejor dicho, o sea.
+* Cierre discursivo: En fin, por fin, por último.
+* Ejemplificación: por ejemplo, como, tal como.
+* Explicación: es decir, esto es, a saber.
+* Oposición: pero, sin embargo.
+* Consecuencia o causa: luego, por lo tanto, por consiguiente.
+* Ordenadores del discurso: en primer lugar, para terminar, a continuación.
+
+Ejemplo mal:
+«El cliente de este proyecto es el CTO de la empresa, quien espera recibir un desarrollo al terminar la especialización con los requerimientos solicitados. El cliente valora un desarrollo económico pero funcional…».
+Ejemplo bien (corregido):
+«La extracción folicular generalmente no puede realizarse en un entorno de laboratorio, sino que se realiza en campos donde se realiza la crianza de las vacas, los ovocitos deben ser transportados desde el campo al laboratorio».
+
+Ejemplo mal:
+“Se diseñó la etapa de alimentación. El microcontrolador ESP32 hace lecturas de sensores. Los datos van por Wi-Fi. Hubo pruebas en el laboratorio. Se programó el sistema.”
+Ejemplo bien (corregido):
+“En primer lugar, se diseñó la etapa de alimentación para garantizar una tensión estable de 5 V. Luego, se implementó el microcontrolador ESP32 encargado de la lectura de sensores. Además, se programó la transmisión de datos por Wi-Fi hacia la base de datos. Por último, se verificó el funcionamiento del sistema mediante pruebas en laboratorio.”
+
+
+Tips para lograr concision y claridad:
+* Oraciones cortas y claras: mejor dos frases simples que una larga.
+* Párrafos breves: una idea por párrafo, máximo 120 palabras.
+* Economía de palabras: escribir de manera simple y precisa, evitar repeticiones de términos.
+
+Ejemplo mal:
+“El circuito funcionaba correctamente y los resultados fueron presentados claramente en el informe.”
+Ejemplo bien (corregido):
+“El circuito funcionaba correctamente y los resultados se presentaron con claridad en el informe.”
+
+Ejemplo mal:
+“El circuito de control, el cual fue diseñado en KiCad, incluye un microcontrolador ESP32, el cual se conecta a sensores de temperatura, los cuales permiten medir diferentes puntos del sistema”.
+Ejemplo bien (corregido):
+“El circuito de control fue diseñado en KiCad. Incluye un microcontrolador ESP32 conectado a sensores de temperatura que miden diferentes puntos del sistema”.
+
+
+Signos de puntuacion
+Importancia:
+* No son un detalle: hacen al sentido del texto.
+* Marcan pausas y entonación.
+* Estructuran y organizan la información.
+* Dan coherencia y cohesión.
+* Diferencian entre un texto claro y uno confuso.
+
+Dos puntos
+* Introducen una enumeración o lista.
+* Se usan antes de citas textuales.
+* Nunca se usan después de preposiciones.
+* Después de los dos puntos se escribe con minúscula (salvo en nombres propios o citas textuales).
+
+Punto y coma
+* Pausa intermedia entre coma y punto.
+* Une oraciones relacionadas sin separarlas del todo.
+* Separa elementos complejos en una lista.
+
+
+
+Ejemplo bien:
+a. La industria, especialmente en sus yacimientos, tiene grandes deficiencias.
+Ejemplo mal:
+b. La industria, especialmente en sus yacimientos tiene grandes deficiencias.
+Ejemplo mal:
+c. La industria especialmente en sus yacimientos, tiene grandes deficiencias.
+
+
+Ejemplo mal:
+a. Mis amigos, mis hermanos, y yo nos vemos siempre en el café Berlín.
+Ejemplo mal:
+b. La clave de esta solución, se enfoca en su capacidad de resolver problemas.
+Ejemplo bien:
+c. En consecuencia, me tendrá que devolver el dinero.
+
+Ejemplo mal:
+a. Si vienes más tarde; no podremos ir al cine.
+Ejemplo bien:
+b. Se reunieron Pérez, el director; Díaz, el intendente; y Báez, el doctor.
+Ejemplo mal:
+c. Tiene pocas posibilidades; aunque ha presentado toda la documentación.
+
+Ejemplo mal:
+a. El marco jurídico data de 1967. Del cual la República Argentina es miembro.
+Ejemplo mal:
+b. Título: Evaluador de microcontroladores para misiones espaciales.
+Ejemplo bien:
+c. Carlos paseaba por Buzios. El calor era abrasador, pero no se quejaba.
+
+Ejemplo bien:
+a. ¡Ojalá 2022 sea un gran año!
+Ejemplo mal:
+b. ¡Ojalá 2.022 sea un gran año!
+Ejemplo mal:
+c. ¡Ojalá 2 022 sea un gran año!
+
+Ejemplo mal:
+a. ¿Cuántos años tiene usted?.
+Ejemplo mal:
+b. ¡Qué lindo día!.
+Ejemplo mal:
+c. Si no te apuras….
+Ejemplo bien:
+d. ¡Sálvese quien pueda!
+
+Ejemplo mal:
+a. Ella me dijo: “No te quiero ver más”. 
+Ejemplo bien:
+b. El trabajo fue realizado por: Marta, Virginia y Milagros. 
+Ejemplo mal:
+c. Apenas tiene gasolina: no podrá ir muy lejos con ese coche.
+
+
+
+
+Mas ejemplos:
+
+Ejemplo bien:
+a. La Directora General inaugurará la nueva planta eólica.
+Ejemplo mal:
+b. El presidente ha convocado sesiones extraordinarias en el Congreso.
+Ejemplo bien:
+c. Juan Carlos se recibió de Ingeniero el Martes 1 de Junio. 
+
+Ejemplo mal:
+a. Hemos rediseñado la estrategia de ventas logrando el 23% más de ganancias. 
+Ejemplo bien:
+b. Escapó de Alcatraz cavando un túnel.
+Ejemplo bien:
+c. Jaime caminó dando saltitos.
+
+Ejemplo mal:
+a. Me dijo que ésta mañana vendría.
+Ejemplo bien:
+b. Quien no quiera ir que no vaya.
+Ejemplo mal:
+c. Tiene sólo dos horas para estudiar.
+Ejemplo mal:
+d. Preguntó donde debía ir. 
+
+Ejemplo mal:
+a. 25 Gr. de azúcar.
+Ejemplo bien:
+b. 25 g de azúcar.
+Ejemplo mal:
+c. 25g de azúcar. 
+
+
+Tips:
+* Mayúsculas: Nunca usar en cargos, meses, días de la semana (sust. comunes). Solo usarlas en nombres propios. Nunca usarlas luego de dos puntos.
+* El mismo / La misma: Solo usarlo como adjetivo, no con valor anafórico. Reemplazarlo por pronombres demostrativos, posesivos o personales (por ejemplo, «estos», «mi», «él»).
+* El cual / La cual: Siempre que se pueda, utilizar el pronombre relativo «que» en vez de «lo cual/la cual».
+
+Gerundio
+* No usar gerundio de posterioridad
+
+Ejemplo mal:
+“El microcontrolador registró los datos de temperatura, enviándolos después a la nube.”
+Ejemplo bien (corregido):
+“El microcontrolador registró los datos de temperatura y luego los envió a la nube.”
+
+
+Mayúsculas y minúsculas
+* Mantener siempre el mismo criterio en todo el documento.
+Ejemplo: no escribir en una parte “Sistema de Control de Potencia” y en otra “sistema de control de potencia”.
+
+Enumeraciones con ítems
+* Ser consistente: todos con mayúscula inicial y punto final, o todos en minúscula sin punto.
+
+Cursivas
+* Utilizarlas en los términos extranjeros.
+
+Uso de términos
+* Elegir una forma y sostenerla: Wi-Fi o wifi, microcontrolador o uC, pero no ir alternando.
+* Evitar variantes incorrectas o mezclas (descripto/descrito).
+
+Uso de siglas o abreviaturas
+* Explicar siempre la primera vez que aparecen.
+Ejemplo: “Se utilizó un microcontrolador ESP32 (MCU) para la lectura de sensores” (después se puede usar solo “MCU”).
+
+Cifras y símbolos o unidades de medida
+* Siempre dejar un espacio entre número y unidad o símbolo.
+Correcto: 12 V – Incorrecto: 12V.
+
+Persona que narra
+* Usar forma impersonal (se midió, se realizó).
+* Evitar primera persona singular (yo) o plural (nosotros).
+Incorrecto: “Nuestra problemática es la no existencia de un arrancador para el SoC mencionado en párrafos anteriores. Por ende, se plantea desarrollar…”. 
+
+Uso de los términos “proyecto” y “trabajo”
+* Proyecto: está en desarrollo.
+* Trabajo: ya se realizó.
+Incorrecto: “Mi proyecto se basa en utilizar imágenes multiespectrales para detectar el estado fenológico en que se encuentran los cultivos. Este trabajo que voy a realizar viene con una colaboración con el INTA”.
+
+Epígrafes
+* Siempre terminan con punto final.
+
+
+
