@@ -1,3 +1,24 @@
+# Desarrollo — código del sistema PRONOSEQ
+
+Código Python del Trabajo Final CEIA (FIUBA): sistema de pronóstico probabilístico
+subestacional de precipitación para el centro de Argentina (índice IS15d). Se gestiona
+con `uv` (`uv sync` instala todo).
+
+Componentes principales:
+
+- **Descargadores de datos** (CLIs, documentados abajo): `gfs-download`, `gpm-download`,
+  `index-download`, `sst-download`, `tmax-download`, `era5-download`, `era5land-download`.
+  `run_today.sh` corre los diarios en batch.
+- `dataset_builder/` — arma el dataset de entrenamiento a partir de las descargas.
+- `model_pipeline/` — entrenamiento y evaluación de los modelos IS15d.
+- `flows/` — DAG diario de Metaflow (descarga → dataset → inferencia).
+- `serving/` — API FastAPI para consultar el pronóstico.
+- `shared/` — infraestructura común; `tests/` — suite pytest (`uv run pytest`).
+
+Ver `CLAUDE.md` para arquitectura y comandos detallados.
+
+---
+
 # gfs-downloader
 
 Descarga histórica de **GFS 0.25°** desde el bucket público de AWS S3
