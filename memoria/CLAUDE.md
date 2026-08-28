@@ -40,7 +40,8 @@ references.bib             # Bibliografía BibTeX (biblatex backend=bibtex, styl
 Chapters/                  # Un archivo .tex por capítulo: Chapter1.tex ... Chapter5.tex (+ ChapterTemplate.tex)
 Appendices/                # Un archivo .tex por apéndice (AppendixA.tex, AppendixTemplate.tex); se incluyen descomentando en memorianueva.tex
 Figures/                   # Figuras finales (.pdf vectorial preferido; .png/.jpg solo para capturas o renders)
-memorianueva.pdf           # Salida compilada (no editar a mano). El PDF distribuido con la plantilla es la guía de estilo de la cátedra
+memorianueva.pdf           # Salida compilada (no editar a mano)
+memorianueva_original.pdf  # PDF original distribuido con la plantilla: guía de estilo de la cátedra (capítulo 2). No editar ni recompilar
 Estructuras_Memoria_Tecnica.xlsx  # Estructura OBLIGATORIA de la memoria por carrera (hoja "Inteligencia Artificial" aplica)
 Instructivo Overleaf.md    # Guía de la cátedra para compilar en Overleaf
 ```
@@ -106,7 +107,7 @@ Cinco capítulos, nombres fijos. Páginas estimadas entre paréntesis. Cada cap�
 
 **Agradecimientos y dedicatoria:** opcionales. No redactarlos sin pedido del usuario.
 
-## Estilo y convenciones de la cátedra (de memorianueva.pdf, capítulo 2)
+## Estilo y convenciones de la cátedra (de memorianueva_original.pdf, capítulo 2)
 
 ### Tiempo verbal y persona
 - Siempre impersonal: "el modelo fue entrenado", "se diseñó el pipeline". Nunca "hice", "hicimos", "nuestro".
