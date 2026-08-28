@@ -44,6 +44,7 @@ memorianueva.pdf           # Salida compilada (no editar a mano)
 memorianueva_original.pdf  # PDF original distribuido con la plantilla: guía de estilo de la cátedra (capítulo 2). No editar ni recompilar
 Estructuras_Memoria_Tecnica.xlsx  # Estructura OBLIGATORIA de la memoria por carrera (hoja "Inteligencia Artificial" aplica)
 Instructivo Overleaf.md    # Guía de la cátedra para compilar en Overleaf
+presentaciones/            # Clases y material de la cátedra en PDF (TTFA clases 1 y 2, pautas de informe técnico, uso de letra monoespaciada). Solo lectura; consultar ante dudas de estilo o entregables
 ```
 
 Estado actual: los capítulos contienen todavía el texto de ejemplo de la plantilla (tutorial de LaTeX, código C, lorem ipsum). Ese contenido se reemplaza por completo; solo se conservan `\chapter{...}`, `\label{ChapterN}` y el párrafo introductorio de cada capítulo.
