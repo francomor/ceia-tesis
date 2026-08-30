@@ -134,7 +134,8 @@ Cinco capítulos, nombres fijos. Páginas estimadas entre paréntesis. Cada cap�
 - Nunca insertar una figura antes de su primera referencia en el texto.
 - Toda figura lleva `\caption{}` y `\label{fig:...}`; el epígrafe termina con punto.
 - Figura + epígrafe deben entenderse sin leer el cuerpo: epígrafe detallado; si la figura usa abreviaturas, aclararlas en el epígrafe o en la figura.
-- Texto dentro de las figuras siempre en español. Excepción: figura reproducida de una fuente; entonces citar la fuente en el epígrafe con `\protect\footnotemark` y `\footnotetext{Imagen tomada de \url{...}}` inmediatamente después del entorno `figure`.
+- Texto dentro de las figuras siempre en español (traducir lo posible aun en figuras reproducidas). Figura tomada o adaptada de terceros: la fuente va como nota al pie (`\protect\footnotemark` en el epígrafe + `\footnotetext{Fuente: adaptado de \citep{clave}.}` tras el entorno `figure`), **citando una entrada de `references.bib` con la URL, nunca la URL suelta** (rompe el layout).
+- Diagramas propios: limpios, sin fondos de color, flechas de sentido único, tipografía uniforme, dentro de los márgenes. En capturas o fotos, rotular los componentes sobre la imagen.
 - Tipografía claramente legible. Preferir vectorial (`.pdf`) o TikZ inline. Archivos en `Figures/`, incluir con `\includegraphics[width=...]{./Figures/nombre}`.
 - Varias figuras juntas: entorno `subfigure` (paquete `subcaption` ya cargado por la clase); cada subfigura con su `\caption{}` y `\label{}`, referenciables individualmente.
 - Numeración por capítulo (figura 2.1, tabla 2.1); la clase lo resuelve.
@@ -176,8 +177,8 @@ Plantilla:
 - Entorno `equation` con `\label{eq:...}`; numeración automática; referenciar como "la ecuación \ref{eq:...}".
 
 ### Código
-- Evitar bloques de código extensos; preferir diagramas de flujo o pseudocódigo corto.
-- Si es imprescindible: entorno `lstlisting` con `label=cod:...` y `caption=...` (paquete `listings` cargado por la clase). Referenciar como "el fragmento de código \ref{cod:...}". Configurar `language=Python` en el `\lstset` del capítulo (el ejemplo de la plantilla trae `[ANSI]C`).
+- **No incluir código.** La cátedra lo devuelve. Reemplazar por diagramas de flujo, de secuencia, de estado o de arquitectura (draw.io, PlantUML, TikZ) que expliquen lo que hace el código.
+- Solo excepcionalmente, si es imprescindible: entorno `lstlisting` con `label=cod:...` y `caption=...` (paquete `listings` cargado por la clase). Referenciar como "el fragmento de código \ref{cod:...}". Configurar `language=Python` en el `\lstset` del capítulo (el ejemplo de la plantilla trae `[ANSI]C`).
 
 ### Bibliografía y citas
 - Toda referencia va en `references.bib`; citar en el texto con `\citep{clave}`. Nunca poner URLs sueltas en el cuerpo: van como entrada `@MISC` con `url`, `urldate`/`note = {Disponible: AAAA-MM-DD}` y se citan.
@@ -205,6 +206,49 @@ Plantilla:
 - Compilar con `latexmk -pdf memorianueva.tex` después de cada edición sustantiva y reportar errores/warnings relevantes (referencias indefinidas, floats perdidos, overfull hbox graves).
 - Corrector ortográfico: usar diccionario `es_AR` (hunspell) si está disponible.
 - **Siempre usar el skill `humanizer`** sobre toda prosa redactada o reescrita para la memoria (capítulos, resumen, epígrafes) antes de darla por terminada. Objetivo: eliminar marcas de texto generado por IA (vocabulario inflado, enumeraciones de a tres, paralelismos negativos, exceso de guiones largos, atribuciones vagas), manteniendo el registro impersonal y las convenciones de la cátedra descritas arriba.
+
+## Reglas de la cátedra TTFA (de `presentaciones/` y notas de clase)
+
+### Entregas y evaluación
+- Cronograma 2026 (clases los viernes; entrega ideal el viernes, **máximo el lunes siguiente**): cap. 1 + resumen → lun 07/09; cap. 2 + correcciones cap. 1 → lun 14/09; cap. 3 (1/3) + correcciones + **informe de avance** → lun 21/09; cap. 3 (2/3) → lun 28/09; cap. 3 completo → lun 05/10; avance cap. 4 → lun 12/10 (cierre 16/10). Mínimo para aprobar: hasta el cap. 3; la meta es terminar la escritura.
+- Se avanza por gate: resumen y estructura aprobados en clase (15 min por alumno) habilitan las entregas de capítulos. Cada entrega incluye siempre las correcciones de la anterior.
+- Entrega por el formulario de la cátedra: PDF hecho con LaTeX **más un PDF comparador antes/después** (Draftable https://www.draftable.com/compare o `diffpdf`). Por eso: **guardar cada PDF entregado** (p. ej. `entregas/memorianueva_YYYY-MM-DD.pdf`, o tag git) antes de recompilar; no reescribir todo entre entregas, un diff enorme dificulta la corrección.
+- Nota semanal +1 / 0 / -1 / -2; se aprueban al menos tres capítulos con nota mínima 4. Un capítulo se aprueba tras pasar revisión, no al entregarlo. Se puede entregar parcial.
+- Orden de corrección del revisor: 1) ortografía y formato, 2) coherencia (prueba de lectura en voz alta), 3) distribución de contenidos, 4) explicación. Un fallo en un nivel devuelve el documento sin revisar los siguientes y solo marca ejemplos: corregir el resto en todo el documento. Antes de entregar, releer en voz alta y pasar por la directora.
+- Informe de avance: indicar explícitamente qué se salió del plan o cambió, para que los jurados lo sepan.
+- Jurados: se envían a direccion.posgrado.lse@fi.uba.ar (CV solo si no son docentes/egresados/jurados habituales del LSE). Dudas de jurados/cátedra: ccorominas@fi.uba.ar.
+
+### Contenido por capítulo (complementa la estructura obligatoria)
+- Nombres, orden y títulos de capítulos son inamovibles.
+- Enfoque práctico, no teórico: nombrar el algoritmo/técnica usado y remitir con cita a dónde ampliar. Los capítulos 1 y 2 llevan citas en cada párrafo de contexto o estado del arte; un párrafo sin referencias se marca como error. Verificar que ninguna referencia sea inventada.
+- Cap. 1: contexto de la problemática para lector no experto. Estado del arte: sistemas comerciales similares y/o investigaciones afines.
+- Cap. 2: listado de todo lo usado y no desarrollado por el autor (herramientas, algoritmos, datos, hardware).
+- Cap. 3: el sistema en detalle, con muchos diagramas; sin código.
+- Cap. 4: cómo se probó, con qué configuración, qué métricas. Si los requerimientos son fundamentales, van como anexo y el cap. 4 incluye su validación; si no, no se mencionan.
+- Cap. 5: resumen general de lo hecho.
+- Cada capítulo abre con un resumen de dos a tres líneas, sin título propio, justo después de `\chapter{}`; su ausencia es motivo de devolución.
+- Nunca abrir una sección ni introducir un listado, tabla o figura sin un párrafo previo que lo presente.
+
+### Elementos flotantes
+- Figuras, tablas y fragmentos van **siempre después** de su primera mención y no pueden partir un párrafo ni un listado. Configurar LaTeX para eso (`[htbp]` sin `h` solo, `\FloatBarrier` de `placeins` al final de sección si hace falta, o `\clearpage` con criterio); no dejar figuras huérfanas: el texto que las explica debe rodearlas.
+- Tablas: sin colores de fondo ni relleno (aun si vienen del plan), solo `booktabs`; las celdas pueden tener varias líneas, no recortar contenido.
+
+### Letra monoespaciada (`\texttt{}`)
+- Test: ¿el término aparece exactamente igual en el código, un archivo, una configuración o una base de datos propia? Sí → `\texttt{}`. Nombra una tecnología, producto, biblioteca, algoritmo, modelo, métrica o dataset externo → redonda, con referencia.
+- Sí: variables, funciones, clases, módulos propios (`\texttt{model\_pipeline}`, `\texttt{dataset\_builder}`), archivos y rutas (`\texttt{run\_today.sh}`, `\texttt{config.yaml}`), comandos, variables de entorno, columnas y etiquetas (`\texttt{IS15d}` como variable), hiperparámetros (`\texttt{learning\_rate}`), endpoints (`\texttt{POST /predict}`), artefactos (`\texttt{modelo\_final.pkl}`), particiones (`\texttt{train}`).
+- No: Python, Metaflow, FastAPI, XGBoost, ERA5, GFS, GEFS, GPM, ECMWF, INTA, Brier, AUC, nombres oficiales de datasets, ni el nombre propio del sistema (PRONOSEQ va en redonda; su identificador en código sí en `\texttt{}`).
+- Biblioteca en redonda, su función en monoespaciada: pandas vs. `\texttt{pandas.read\_csv()}`. Dataset en redonda, su archivo en monoespaciada.
+- Nunca como énfasis ni por ser palabra en inglés. Un mismo identificador conserva el formato en toda la memoria.
+
+### Redacción: precisiones adicionales
+- Itálicas solo para extranjerismos sin traducción y para la expansión de siglas extranjeras; preferir el término en español cuando existe (conjunto de datos, flujo de trabajo, referencia). Nombres de productos y tecnologías en redonda.
+- No usar raya ni guion largo como inciso en texto académico: comas, paréntesis u oración aparte.
+- Nunca separar sujeto y predicado con coma; el inciso explicativo va entre dos comas. No encadenar "y… y… y…" con comas. Punto y coma seguido de minúscula; nunca antes de "si"/"aunque". Dos puntos también introducen explicación o consecuencia; no abren listas de oraciones sueltas. Títulos sin punto final y sin capitalizar cada palabra.
+- Gerundio: solo modifica al verbo, nunca a un sustantivo; prohibidos "siendo" y los gerundios de resultado ("logrando", "lográndose"). Ante la duda, evitarlo.
+- Tildes: "solo" y los demostrativos sin tilde; "aun" sin tilde cuando es "incluso"; interrogativos indirectos con tilde ("dónde debía ir"). No poner punto tras `?` o `!`.
+- Unidades: espacio entre número y símbolo, sin punto ni plural (25 g), respetar mayúsculas del símbolo (kHz, V). Años sin separador de miles. Criterio único para cifras en letras vs. números.
+- Léxico técnico preciso en vez de vago ("presentó fallas", no "se rompió"). Evitar "el cual", dos adverbios en -mente en una oración y "el mismo" anafórico. Conectores formales (asimismo, no obstante, por ende, en cambio) sin abusar.
+- Marcas de IA a eliminar: "en resumen", "en conclusión", "en síntesis", "en contraste", "en conjunto", abuso de gerundios, negritas y guiones, mayúscula tras dos puntos, primera persona, referencias falsas. Pasar `humanizer` y luego validar a mano: la responsabilidad final es del autor.
 
 ## Datos disponibles para el proyecto (informativo, no en repo)
 
