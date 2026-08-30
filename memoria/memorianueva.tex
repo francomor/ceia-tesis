@@ -24,12 +24,20 @@
 \usepackage{graphicx}       % Manejo de gráficos
 \usepackage{eso-pic}        % Permite agregar fondos
 \usepackage{hyperref}       % Manejo de hipervínculos y marcadores
+\usepackage{tikz}           % Figuras esquemáticas vectoriales
+\usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing, calc, babel}
+\usepackage{array}       % columnas p{} alineadas a la izquierda en tablas
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{etoolbox}
+\AtBeginBibliography{\setlength{\emergencystretch}{3em}} % evita cajas desbordadas por DOI y URL largos
+
+% Flotantes: permitir tablas/figuras altas en el tope de página con texto debajo
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
 
 % Redefinición de caracteres problemáticos en marcadores
 \hypersetup{
-    pdftitle={Título del Documento},
-    pdfauthor={Autor del Documento},
-    pdfkeywords={Sistemas Embebidos, Internet de las Cosas, Inteligencia Artificial},
     pdfstartview={FitH},
     unicode=true,
     colorlinks=true,
@@ -50,25 +58,24 @@
 }
 
 
-% Definir comandos requeridos por la clase
-\newcommand{\degreename}{Maestría en Ciencias} % Cambia según tu título
-\newcommand{\univname}{Universidad Nacional de Ejemplo} % Cambia según tu universidad
-\newcommand{\keywordnames}{Palabras clave:}
+% Metadatos del trabajo (los consume el \AtBeginDocument de la clase)
+\thesistitle{Sistema inteligente de pronóstico probabilístico subestacional de eventos de precipitación para el centro de Argentina}
+\author{Ing. Franco Marcelo Morero}
+\posgrado{Carrera de Especialización en Inteligencia Artificial}
+\keywords{pronóstico subestacional, precipitación, sequía, aprendizaje automático, MLOps}
 %----------------------------------------------------------------------------------------
 % Documento Principal
 %----------------------------------------------------------------------------------------
 
 \begin{document}
 
-% Configuración de la portada
-\posgrado{Carrera / Maestría}
-\keywords{Sistemas Embebidos, Internet de las Cosas, Inteligencia Artificial}
-
 % Incluir la portada desde un archivo separado
+\hypersetup{pageanchor=false} % la portada no lleva ancla de página (evita destino duplicado page.1)
 \include{portada}
 
 % Configuración del contenido preliminar
 \frontmatter % Usar numeración romana para las páginas preliminares
+\hypersetup{pageanchor=true}
 \pagestyle{plain} % Estilo de encabezado simple
 
 %----------------------------------------------------------------------------------------
@@ -77,7 +84,10 @@
 
 \begin{abstract}
 \addchaptertocentry{\abstractname} % Agregar resumen al índice
-El resumen debe escribirse en uno o dos párrafos. Debe ser breve y conciso, sin ningún elemento de formato en el texto como itálicas o negritas. Tampoco se deben usar siglas ni acrónimos que no resulten obvios para un lector promedio de la memoria, ni referencias bibliográficas o notas al pie de página. No debe faltar qué es lo que se hizo/logró, qué importancia/valor tiene el proyecto/resultado, qué va a encontrar el lector en la memoria y qué contenidos de la especialización/maestría se aplicaron en el proyecto.
+En la presente memoria se describe el diseño, la implementación y la validación de un sistema de pronóstico probabilístico de precipitación a quince días para el centro de Argentina, desarrollado con técnicas de aprendizaje automático para la Estación Experimental Agropecuaria Anguil del Instituto Nacional de Tecnología Agropecuaria. El sistema estima la probabilidad de que la lluvia acumulada en las dos semanas siguientes supere un umbral agrícolamente significativo, con especial interés en los períodos de sequía, información que los modelos meteorológicos globales resuelven mal en la región. 
+
+El trabajo automatizó la obtención de los datos meteorológicos desde fuentes públicas, el entrenamiento y la evaluación periódica del modelo, y comprobó su desempeño sobre un período de prueba independiente y posterior al de entrenamiento. Para su implementación fueron fundamentales los conocimientos adquiridos en la especialización en análisis de datos, probabilidad y estadística, aprendizaje de máquina, operaciones de aprendizaje de máquina y gestión de proyectos.
+
 \end{abstract}
 
 %----------------------------------------------------------------------------------------
@@ -86,7 +96,13 @@ El resumen debe escribirse en uno o dos párrafos. Debe ser breve y conciso, sin
 
 \begin{acknowledgements}
 \vspace{1.5cm}
-Esta sección es para agradecimientos personales y es totalmente \textbf{OPCIONAL}.
+A mi novia, Martina, por su apoyo en todo momento, por su motivación en los días difíciles y por ser la inspiración detrás de cada cosa que hago en la vida.
+
+A mi familia, por su paciencia y comprensión.
+
+A mi directora, la Dra. Carolina Salto, por la orientación durante la realización de este trabajo.
+
+A la Universidad de Buenos Aires, por la excelente oferta académica y por la calidad de sus profesores y contenidos.
 \end{acknowledgements}
 
 %----------------------------------------------------------------------------------------
@@ -101,7 +117,7 @@ Esta sección es para agradecimientos personales y es totalmente \textbf{OPCIONA
 % Dedicatoria
 %----------------------------------------------------------------------------------------
 
-\dedicatory{\textbf{Dedicado a... [OPCIONAL]}}
+%\dedicatory{Dedicado a...}
 
 %----------------------------------------------------------------------------------------
 % Capítulos
