@@ -17,7 +17,7 @@ Guía para trabajar en este repositorio. Idioma de trabajo: **español**. Toda l
 - Jurados: **pendientes** (pedir al usuario; no inventar).
 - Defensa pública: diciembre de 2026.
 
-**Definición operativa del índice IS15d:** probabilidad de que la precipitación acumulada en los 15 días posteriores al día de emisión (d0+1..d0+15) sea ≥ 30 mm. Se evalúa operativamente tras un período previo de 20 días con acumulado ≤ 5 mm; en el pipeline implementado esa condición (`PPT_LE5_Tm20`) es una **variable predictora, no un filtro del target** (`dataset_builder/DECISIONES.md`, decisión 4). Redactar siempre así; no decir "condicionada" a secas. Entrenado y validado sobre la media de área de `PICO_BOX` (lon −65,9/−61,9, lat −36,8/−34,1; punto de referencia General Pico 35,66°S 63,76°O), en el **norte** de La Pampa (el PDF del cliente dice "norte", no "noreste"); el INTA extiende la interpretación al centro de Argentina (norte de La Pampa, sur de Córdoba, sur de Santa Fe y oeste de Buenos Aires) por el mapa de correlación SPI. Redactar siempre esa distinción: calibración en Pico, interpretación regional. El modelo predice **todos los días** (la inferencia del nb 10 se hizo con `PPT_LE5_Tm20 = 0`); nunca escribir que "se evalúa en situaciones de sequía".
+**Definición operativa del índice IS15d:** probabilidad de que la precipitación acumulada en los 15 días posteriores al día de emisión (d0+1..d0+15) sea ≥ 30 mm. Se evalúa operativamente tras un período previo de 20 días con acumulado ≤ 5 mm; en el pipeline implementado esa condición (`PPT_LE5_Tm20`) es una **variable predictora, no un filtro del target** (`dataset_builder/DECISIONES.md`, decisión 4). Redactar siempre así; no decir "condicionada" a secas. **Escribir siempre**: el índice se calcula para cualquier día y la sequía previa entra como variable predictora, nunca como filtro de los casos evaluados. Entrenado y validado sobre la media de área de `PICO_BOX` (lon −65,9/−61,9, lat −36,8/−34,1; punto de referencia General Pico 35,66°S 63,76°O), en el **norte** de La Pampa (el PDF del cliente dice "norte", no "noreste"); el INTA extiende la interpretación al centro de Argentina (norte de La Pampa, sur de Córdoba, sur de Santa Fe y oeste de Buenos Aires) por el mapa de correlación SPI. Redactar siempre esa distinción: calibración en Pico, interpretación regional. El modelo predice **todos los días** (la inferencia del nb 10 se hizo con `PPT_LE5_Tm20 = 0`); nunca escribir que "se evalúa en situaciones de sequía".
 
 **Tres líneas de desarrollo del trabajo:**
 1. Pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA (series ~40 años).
@@ -50,7 +50,7 @@ entregas/                  # PDF de cada entrega (memorianueva_YYYY-MM-DD.pdf), 
 informe_de_avance_notas.txt  # Desvíos respecto del plan y resultados parciales, insumo del informe de avance (21/09/2026). Actualizar al cambiar algo del plan
 ```
 
-Estado actual (2026-08-30): portada, preámbulo, resumen, agradecimientos, capítulo 1 y `references.bib` **redactados y entregados** (`entregas/memorianueva_2026-09-07.pdf`, base para el comparador Draftable de la próxima entrega). Capítulos 2 a 5 son esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo). Al redactar cada capítulo conservar `\chapter{...}` y `\label{ChapterN}` y mantener las referencias cruzadas ya usadas en el cap. 1 (`\ref{Chapter2}`..`\ref{Chapter5}`, `fig:is15d`, `tab:estadoArte`, `sec:introTema`, `sec:contexto`, `sec:estadoArte`, `sec:objetivos`). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
+Estado actual (2026-08-30): portada, preámbulo, resumen, agradecimientos, capítulo 1 y `references.bib` **redactados y entregados** (`entregas/memorianueva_2026-09-07.pdf`, base del comparador Draftable de la próxima entrega). El capítulo 1 tiene 6 páginas, una figura TikZ (`fig:is15d`) y **ninguna tabla**; `\listoftables` quedó comentado en `memorianueva.tex` hasta que el capítulo 2 o 3 incluya la primera tabla. Los capítulos 2 a 5 son esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo) y el capítulo 1 **no los referencia** (decisión del autor: sin `\ref` a capítulos no escritos; reponerlas al redactar cada capítulo). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). En el preámbulo hay además `\usepackage{tikz}` con la librería `babel` (obligatoria: sin ella la opción `>={Stealth}` rompe con babel español), `array` con la columna `L{}`, `\AtBeginBibliography{\emergencystretch=3em}` y `pageanchor=false` en la portada. `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
 
 Antes de redactar un capítulo consultar `../docs/` (paper ArgenCon, PDF del cliente, definiciones agroclimáticas, emails de construcción del dataset), `../plan_trabajo/` (objetivos, requerimientos, riesgos, cronograma planificado) y `../desarrollo/` (arquitectura real implementada, para que la memoria describa lo que efectivamente se hizo).
 
@@ -208,6 +208,10 @@ Plantilla:
 - Si un capítulo requiere figura nueva, indicar el archivo esperado en `Figures/` y dejar el `\includegraphics` apuntando a él aunque aún no exista; avisar al usuario.
 - No introducir paquetes LaTeX nuevos sin verificar compatibilidad con la clase. Ya cargados por la clase: `babel`, `booktabs`, `listings`, `biblatex`, `csquotes`, `subcaption`, `graphicx`, `hyperref`, `eso-pic`. Para TikZ agregar `\usepackage{tikz}` en `memorianueva.tex` y verificar compilación.
 - Datos de contacto, nombres de jurados, fechas, montos y resultados numéricos: pedirlos al usuario antes de escribirlos. Nunca inventar métricas ni resultados; si faltan, dejar marcador `\textcolor{red}{PENDIENTE: ...}` y avisar.
+- **Verificar toda referencia antes de escribirla** con `WebFetch`/Crossref, incluidas las que vengan de documentos del cliente o del charter. Comprobar que la fuente respalde la afirmación exacta y que la URL resuelva (los `hdl.handle.net` del SMN dan 500: usar la URL del repositorio).
+- **Mirar el PDF renderizado**, no solo el log: `pdftoppm -r 60 -png -f N -l N memorianueva.pdf salida`. Así se detectan figuras con rótulos superpuestos, tablas que parten listados y párrafos duplicados.
+- **Releer el archivo antes de cada edición**: el autor edita en paralelo mientras se trabaja.
+- Cuando el autor pregunta cómo escribir algo, ofrecer dos o tres opciones con una recomendación en vez de aplicar directo.
 - Compilar con `latexmk -pdf memorianueva.tex` después de cada edición sustantiva y reportar errores/warnings relevantes (referencias indefinidas, floats perdidos, overfull hbox graves).
 - Corrector ortográfico: usar diccionario `es_AR` (hunspell) si está disponible.
 - **Siempre usar el skill `humanizer`** sobre toda prosa redactada o reescrita para la memoria (capítulos, resumen, epígrafes) antes de darla por terminada. Objetivo: eliminar marcas de texto generado por IA (vocabulario inflado, enumeraciones de a tres, paralelismos negativos, exceso de guiones largos, atribuciones vagas), manteniendo el registro impersonal y las convenciones de la cátedra descritas arriba.
@@ -291,13 +295,92 @@ Resultado de 26 subagentes sobre `../docs/`, `../desarrollo/`, `../plan_trabajo/
 
 **Estado del arte y bibliografía (para los caps. 2 y 4):**
 - No existe trabajo publicado de ML para pronóstico subestacional probabilístico de precipitación específico de la región pampeana: argumento de originalidad defendible con Klingaman 2021 y Castro y Godoy 2024.
+- Métricas: el pipeline **sí calcula** HSS (`model_pipeline/metrics.py:70`, y es el 45 % del score con el que se elige el umbral por estación) y Brier (`train.py:182`), además de AUC, sensibilidad, especificidad, precisión y matriz de confusión; todo queda en `results_global.json`. Lo que **no** está implementado: diagrama de confiabilidad, BSS, baseline climatológico y benchmark SMN sobre el modelo final.
 - Referencias ML/S2S verificadas: `vitart2022challenge` (RPSS), `weyn2021dlwp`, `horat2024postprocessing`, `mouatadid2023abc` (Nat Comm) y `mouatadid2023usa` (NeurIPS). Regionales: `klingaman2021sudamerica`, `osman2017predictability`, `aldeco2025analogos` (SMN análogos, año a confirmar). Métricas: `brier1950verification`, `murphy1973partition`, `mason2002roc`, `wilks2011stats`; agregar si hace falta Bröcker & Smith 2007 (WAF 22:651, barras de consistencia del reliability diagram) y Jolliffe & Stephenson 2012.
 - El umbral de 30 mm no tiene respaldo bibliográfico externo ni justificación agronómica escrita en el PDF del cliente (solo "precipitación agrícola significativa"): es definición operativa del cliente, no escribir "porque recompone las reservas del suelo"; apoyarlo en `vazquez2025pronoseq` y, como marco de índices de umbral fijo, en Zhang et al. 2011 (WIREs Clim Change 2:851, ETCCDI) si se cita.
 - Herramientas a citar en el cap. 2: `chen2016xgboost`, `akiba2019optuna`, `breiman2001rf`, `hersbach2020era5`, `huffman2020imerg`, `huang2021doisst`, `fan2008cpctemp`, `wheeler2004rmm`, `gong1999aao`, `cpc2026aao`, `cpc2026wksst`, `bom2026rmm`, `aws2026gfs`; falta agregar Metaflow, FastAPI, scikit-learn, pandas/xarray/cfgrib (buscar cita oficial de cada uno).
 
 **Estilo del autor (charter.tex) a sostener:** oraciones de 20-35 palabras; punto y coma para casos paralelos; "En primer lugar… En segundo lugar… Por último" en prosa, anunciando la cantidad antes; dos puntos + minúscula para aposición; `32\,\%`, `USD 6\,000 millones`, `$\geq$\,30\,mm`; sigla = nombre extranjero en itálica + (SIGLA); "Formalmente, X se define como"; "En la figura~\ref{} se presenta… Se observa que…"; consecuencia con "lo que", nunca gerundio; tríada fija "siembra, logística de cosecha y contratación de seguros". `hunspell -d ../plan_trabajo/es_AR -t -l archivo.tex` está disponible (instalado 2026-08-30).
 
-**Decisiones del usuario ya tomadas (no reabrir):** portada CABA diciembre 2026; agradecimientos con texto propio, sin dedicatoria; objetivos sin cota numérica; cifras económicas del plan citadas vía el documento del cliente.
+**Decisiones del usuario ya tomadas (no reabrir):** portada CABA diciembre 2026; agradecimientos con texto propio, sin dedicatoria; objetivos sin cota numérica; sin tabla comparativa en 1.3; sin referencias a capítulos no escritos; el servicio web y la interfaz de consulta **sí** son objetivo del trabajo (objetivo específico 6) y salieron de las exclusiones. Cifras económicas: 2008-09 con `necco2021sequias`; 2018 corregida a la sequía 2017-2018 (−31 % soja, −20 % maíz, USD 3400 M, `nasa2018sequia`) porque los USD 6000 M del charter no se pudieron verificar; 2022-23 con `crea2023sequia`, `reuters2023investing` y `bcr2023sequia`. La entrada del documento del cliente (`vazquez2025pronoseq`) fue **eliminada** del `.bib` por el autor: ninguna cifra debe depender de ella.
+
+## Criterios de escritura del autor (de las correcciones del cap. 1, 2026-08-30)
+
+Reglas destiladas de una sesión completa de revisión con el autor. **Aplicarlas al redactar; evitan la mayor parte de las devoluciones.**
+
+### 1. Explicar el término, no nombrarlo
+
+Cada término técnico se explica en palabras comunes la primera vez. Si no se puede explicar en media línea, va al capítulo 2.
+
+- Mal: `Las herramientas son los modelos globales de circulación corridos en modo de conjunto o ensamble.`
+- Bien: `Las herramientas son los modelos numéricos globales, los mismos programas que simulan la atmósfera de todo el planeta para el pronóstico del tiempo. Para llegar más allá de la primera semana se los ejecuta en modo de conjunto o ensamble.`
+
+- Mal: `Ese trabajo comparó seis estrategias de validación temporal y encontró que la validación por año excluido es la de mejor desempeño.`
+- Bien: `Ese trabajo probó seis formas de separar los datos en el tiempo para entrenar y validar, y la mejor resultó ser dejar un año entero afuera en cada prueba.`
+
+- Mal: `El esquema semanal por análogos del SMN se construye sobre repronósticos del GEFS.`
+- Bien: `El SMN emite además un pronóstico semanal por análogos, que busca en el pasado situaciones parecidas a la actual y estima la lluvia a partir de lo que ocurrió entonces.`
+
+Términos que el autor rechazó por jerga: *posprocesar*, *corrección adaptativa de sesgo*, *predicción por terciles*, *estado hídrico antecedente*, *habilidad probabilística*, *variables agregadas por región*, *el techo de calidad de la variable objetivo*, *estado de la circulación regional*, *destreza* (usar siempre **habilidad**), *potenciación de gradiente* (usar `árboles potenciados por gradiente (\textit{gradient boosting})`).
+
+### 2. Una idea por oración; cortar antes que subordinar
+
+- Mal (63 palabras, tres ideas): `Una evaluación de cuatro modelos S2S mostró desempeño útil hasta la tercera semana en el sudeste del continente, que incluye la región pampeana, y de apenas una semana sobre la Amazonia sur y los Andes, con sesgos sustanciales y una fuerte dependencia de la fase de la MJO y del estado de El Niño.`
+- Bien: `Una evaluación de cuatro modelos S2S mostró desempeño útil hasta la tercera semana en el sudeste del continente, que incluye la región pampeana, y de apenas una semana sobre la Amazonia sur y los Andes. Los sesgos son grandes y el desempeño depende de la fase de la oscilación de Madden-Julian y del estado de El Niño.`
+
+Nunca encadenar con punto y coma tres ítems que pueden ser tres oraciones. Párrafos de 120 palabras como techo: si se pasa, partir.
+
+### 3. Sin cifras de adorno
+
+El autor saca números que no sostienen una decisión del lector. En la introducción va el hallazgo cualitativo; las cifras van al capítulo 4.
+
+- Mal: `Sobre 11\,544 casos del período 2017-2023 detectó lluvias que el SMN no anticipó, con un puntaje de habilidad de Heidke de 0,19 frente a 0,00 y un área de 0,75 bajo la curva ROC.`
+- Bien: `Sobre el período 2017-2023 detectó lluvias que el pronóstico del SMN no anticipó.`
+
+Tampoco ejemplos numéricos inventados para explicar un concepto (`si 30 de 50 simulaciones pronostican lluvia...`): describir el mecanismo y listo.
+
+### 4. Cada afirmación con su fuente, y la fuente tiene que decir eso
+
+Verificar **toda** URL y DOI antes de escribirlos (`WebFetch`), y que la fuente cubra la afirmación exacta. Errores reales cometidos en esta sesión:
+
+- Una cita de 2023 (CREA, investing.com) respaldando cifras de 2008-09 y 2018. Cada cifra lleva la fuente de su propio año.
+- `hdl.handle.net` devuelve HTTP 500: usar la URL directa del repositorio (`http://repositorio.smn.gob.ar/handle/...`).
+- "Garreaud et al. 2021, Subtropical blocking" **no existe**: verificar en Crossref antes de citar algo que aparezca en un documento del cliente.
+- Afirmar "con minutos de cómputo" sin decir de qué (era el tiempo de generar el pronóstico, no de entrenar).
+
+### 5. Nada de causalidad inventada ni de repetir lo ya dicho
+
+- Mal: `Sobre esa base los sistemas operativos extendieron sus horizontes: la versión 12 del GEFS corre 31 simulaciones hasta 35 días...` (la base de datos S2S no causó la extensión, y los horizontes ya se dieron en 1.1).
+- Bien: `Entre esos centros están los dos sistemas ya mencionados: el GEFS aporta 31 simulaciones por corrida y el rango extendido del ECMWF, 101.`
+
+### 6. Enlazar párrafos, no dejarlos sueltos
+
+Si una oración presenta algo, el párrafo siguiente lo retoma con esas palabras.
+
+- `...ni aprovecha las señales de gran escala que anticipan la lluvia en la región.` → párrafo siguiente: `La literatura regional identificó cuáles son esas señales.`
+
+Las aclaraciones van dentro del elemento que aclaran, no en el párrafo siguiente: la nota sobre para qué sirve la interfaz web se puso dentro del objetivo 6, no antes de las exclusiones.
+
+### 7. Preferencias de formato explícitas del autor
+
+- **Sin dos puntos** cuando puede ser punto seguido (`la salida útil es una probabilidad. La pregunta ya no es...`).
+- **Sin tablas** si no aportan: eliminó la tabla comparativa del estado del arte (el xlsx la sugiere, pero 3 de las 4 memorias CEIA aprobadas no la tienen). Si no hay ninguna tabla en el documento, **comentar `\listoftables`** para que no quede un índice vacío.
+- **Sin referencias a capítulos que aún no existen**: nada de `\ref{Chapter2}`..`\ref{Chapter5}` mientras esos capítulos sean esqueletos, ni párrafo de recorrido al final del capítulo.
+- La palabra **miembro** (de un ensamble) le desagrada: usar **simulaciones**.
+- Etiqueta de eje en TikZ: separarla de la última marca (`\node[anchor=north east] at (17.5,-0.62)`), no dejarla pisando el número.
+
+### 8. Alcance: decir lo que se hizo, no lo que se planeó
+
+Si algo se construyó, va como objetivo aunque el charter lo excluyera (caso del servicio web y la interfaz de consulta), y el desvío se declara en `informe_de_avance_notas.txt`. A la inversa: no prometer lo que no se midió (comparación contra GFS/GEFS/ECMWF) ni métricas no implementadas (diagrama de confiabilidad).
+
+Antes de escribir un objetivo, cruzar tres fuentes: **el alcance del charter** (`../plan_trabajo/charter.tex`, sección 4), **lo que el código hace** (`../desarrollo/`) y **lo que el capítulo 4 podrá reportar** (`results_global.json`). Huecos detectados así en esta sesión: faltaba el control de calidad e imputación, la definición del umbral por estación y la verificación del dataset reconstruido contra el del cliente.
+
+### 9. Método de trabajo que funcionó
+
+1. Escribir, compilar y **mirar el PDF renderizado** (`pdftoppm -r 60 -png -f N -l N`), no solo el log: así se detectaron la figura con rótulos superpuestos, la tabla que partía el listado y un párrafo duplicado al final del archivo.
+2. Verificar siempre: `Overfull`, `Citation undefined`, `Reference undefined`, y `pdftotext memorianueva.pdf - | grep -c '??'` (debe dar 0).
+3. Releer el archivo antes de cada edición: el autor edita en paralelo y hay que respetar sus cambios.
+4. Cuando el autor pregunta "¿cómo puedo escribir esto?", responder con dos o tres opciones y una recomendación, no aplicar directo.
 
 ## Como escribir correctamente
 
