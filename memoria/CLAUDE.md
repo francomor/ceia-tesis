@@ -17,7 +17,7 @@ Guía para trabajar en este repositorio. Idioma de trabajo: **español**. Toda l
 - Jurados: **pendientes** (pedir al usuario; no inventar).
 - Defensa pública: diciembre de 2026.
 
-**Definición operativa del índice IS15d:** probabilidad de que la precipitación acumulada en los próximos 15 días sea ≥ 30 mm, condicionada a un período previo de 20 días de sequía. Calibrado para el centro de Argentina (noreste de La Pampa, sur de Córdoba, sur de Santa Fe y oeste de Buenos Aires).
+**Definición operativa del índice IS15d:** probabilidad de que la precipitación acumulada en los 15 días posteriores al día de emisión (d0+1..d0+15) sea ≥ 30 mm. Se evalúa operativamente tras un período previo de 20 días con acumulado ≤ 5 mm; en el pipeline implementado esa condición (`PPT_LE5_Tm20`) es una **variable predictora, no un filtro del target** (`dataset_builder/DECISIONES.md`, decisión 4). Redactar siempre así; no decir "condicionada" a secas. Entrenado y validado sobre la media de área de `PICO_BOX` (lon −65,9/−61,9, lat −36,8/−34,1; punto de referencia General Pico 35,66°S 63,76°O), en el **norte** de La Pampa (el PDF del cliente dice "norte", no "noreste"); el INTA extiende la interpretación al centro de Argentina (norte de La Pampa, sur de Córdoba, sur de Santa Fe y oeste de Buenos Aires) por el mapa de correlación SPI. Redactar siempre esa distinción: calibración en Pico, interpretación regional. El modelo predice **todos los días** (la inferencia del nb 10 se hizo con `PPT_LE5_Tm20 = 0`); nunca escribir que "se evalúa en situaciones de sequía".
 
 **Tres líneas de desarrollo del trabajo:**
 1. Pipeline automatizado de ingesta y preprocesamiento de datos meteorológicos sobre las fuentes curadas por el INTA (series ~40 años).
@@ -26,7 +26,7 @@ Guía para trabajar en este repositorio. Idioma de trabajo: **español**. Toda l
 
 **Fuera de alcance:** puesta en producción operativa, despliegue nacional, interfaces gráficas/dashboards, otras regiones, otras variables meteorológicas, otros horizontes temporales, mantenimiento posterior a la defensa.
 
-**Fuentes ya citadas en el plan (migrar a `references.bib`):** CREA (2010) sequía 2008-2009; Reuters (2018) pérdidas USD 6 000 millones; Bolsa de Comercio de Rosario (2023) sequía 2022-2023; Castro y Godoy (2024) sesgo GFS/GEFS sobre la región pampeana.
+**Fuentes del plan, estado tras verificación (2026-08-30):** CREA (2010) y Reuters (2018) **no son verificables** en la web; las cifras 2008-09 y 2018 se citan vía el documento del cliente (`vazquez2025pronoseq`) y las URLs que este provee (`crea2023sequia`, `reuters2023investing`). BCR 2023 verificada (`bcr2023sequia`, `necco2021sequias`). Castro y Godoy (2024) = Nota Técnica SMN 2024-168, evalúa **solo GFS** (no GEFS) a dos semanas sobre Argentina (`castro2024gfs`). "Garreaud et al. 2021, Subtropical blocking" citado por el cliente **no existe**: usar `rodrigues2017blocking` y `tibaldi1990blocking`. Ver `references.bib` (55 entradas verificadas en Crossref) antes de agregar una referencia nueva.
 
 ## Estructura del repositorio
 
@@ -46,9 +46,11 @@ Estructuras_Memoria_Tecnica.xlsx  # Estructura OBLIGATORIA de la memoria por car
 Instructivo Overleaf.md    # Guía de la cátedra para compilar en Overleaf
 presentaciones/            # Clases y material de la cátedra en PDF (TTFA clases 1 y 2, pautas de informe técnico, uso de letra monoespaciada). Solo lectura; consultar ante dudas de estilo o entregables
 documentos_de_ejemplo/     # Memorias de Trabajo Final CEIA ya aprobadas (LSE-FIUBA, 2025) en PDF. Solo lectura; consultar como referencia de estructura, extensión, tono y formato
+entregas/                  # PDF de cada entrega (memorianueva_YYYY-MM-DD.pdf), base del comparador Draftable. Guardar antes de recompilar. Ignorado por git (`memoria/.gitignore`), respaldo solo local
+informe_de_avance_notas.txt  # Desvíos respecto del plan y resultados parciales, insumo del informe de avance (21/09/2026). Actualizar al cambiar algo del plan
 ```
 
-Estado actual: los capítulos contienen todavía el texto de ejemplo de la plantilla (tutorial de LaTeX, código C, lorem ipsum). Ese contenido se reemplaza por completo; solo se conservan `\chapter{...}`, `\label{ChapterN}` y el párrafo introductorio de cada capítulo.
+Estado actual (2026-08-30): portada, preámbulo, resumen, agradecimientos, capítulo 1 y `references.bib` **redactados y entregados** (`entregas/memorianueva_2026-09-07.pdf`, base para el comparador Draftable de la próxima entrega). Capítulos 2 a 5 son esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo). Al redactar cada capítulo conservar `\chapter{...}` y `\label{ChapterN}` y mantener las referencias cruzadas ya usadas en el cap. 1 (`\ref{Chapter2}`..`\ref{Chapter5}`, `fig:is15d`, `tab:estadoArte`, `sec:introTema`, `sec:contexto`, `sec:estadoArte`, `sec:objetivos`). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
 
 Antes de redactar un capítulo consultar `../docs/` (paper ArgenCon, PDF del cliente, definiciones agroclimáticas, emails de construcción del dataset), `../plan_trabajo/` (objetivos, requerimientos, riesgos, cronograma planificado) y `../desarrollo/` (arquitectura real implementada, para que la memoria describa lo que efectivamente se hizo).
 
@@ -61,6 +63,8 @@ latexmk -pdf memorianueva.tex   # preferido: resuelve pdflatex + bibtex + pasada
 latexmk -c                      # limpiar auxiliares
 ```
 
+Nota: tras `latexmk -c`/`-C` la primera corrida de `latexmk -pdf` puede terminar con código 12 y un PDF con `??` (bibtex se dispara antes de que el `.aux` tenga las `\citation`). Correr la secuencia manual de abajo o `latexmk -pdf` una segunda vez; verificar siempre con `pdftotext memorianueva.pdf - | grep -c '??'` (debe dar 0).
+
 Manual (orden obligatorio para actualizar citas: pdflatex, bibtex, pdflatex, pdflatex):
 
 ```bash
@@ -70,7 +74,7 @@ pdflatex -interaction=nonstopmode memorianueva.tex
 pdflatex -interaction=nonstopmode memorianueva.tex
 ```
 
-Los auxiliares LaTeX (`.aux`, `.bbl`, `.blg`, `.lof`, `.lot`, `.log`, `.out`, `.toc`, `.synctex.gz`, `.fls`, `.fdb_latexmk`, etc.) ya están excluidos por el `.gitignore` de la raíz del repo (`../.gitignore`); no crear otro en esta carpeta. Un `Citation xxx undefined` se resuelve con la secuencia completa de arriba.
+Los auxiliares LaTeX (`.aux`, `.bbl`, `.blg`, `.lof`, `.lot`, `.log`, `.out`, `.toc`, `.synctex.gz`, `.fls`, `.fdb_latexmk`, etc.) ya están excluidos por el `.gitignore` de la raíz del repo (`../.gitignore`). El `.gitignore` de esta carpeta solo excluye `entregas/`; no agregarle auxiliares LaTeX. Un `Citation xxx undefined` se resuelve con la secuencia completa de arriba.
 
 ## Estructura obligatoria de la memoria (hoja "Inteligencia Artificial" del xlsx)
 
@@ -257,6 +261,43 @@ Plantilla:
 - Fuentes meteorológicas curadas por el INTA EEA Anguil (acceso vía cliente); datasets en `../docs/` (Pico_HR diaria 1981-2024, índices AAO, SST Atlántico SW, bloqueo subtropical, zonas Niño).
 - Cómputo: aportado por la Facultad de Ingeniería (UNLPam).
 - Código del sistema: `../desarrollo/` (descargadores ERA5/ERA5-Land/GFS/GPM/SST/índices, `dataset_builder`, `model_pipeline`, `flows` Metaflow, `serving`).
+
+## Hallazgos del relevamiento (2026-08-30) para los capítulos 2 a 5
+
+Resultado de 26 subagentes sobre `../docs/`, `../desarrollo/`, `../plan_trabajo/`, la cátedra y bibliografía web. Verificar contra el código antes de escribir cifras; lo que sigue es el estado al 2026-08-30.
+
+**Sistema implementado (`../desarrollo/`, fuente de verdad para el cap. 3):**
+- Monorepo Python 3.12 (uv), 12 paquetes, 200 tests sin red. Descargadores CLI: `gfs-download` (AWS S3 `noaa-gfs-bdp-pds`, GRIB2 0,25°, z500/RH, desde 2021), `gpm-download` (IMERG GIS diario NASA PPS, 0,1°), `sst-download` (NOAA OISST v2.1, desde 1981-09), `tmax-download` (CPC Global Daily Temperature, 0,5°, desde 1979), `index-download` (MJO RMM BoM, ENSO semanal `wksst9120.for`, AAO diario CPC), `era5-download`/`era5land-download` (CDS, backfill pre-2021). Infra común en `shared/` (curl_cffi, escritura atómica, resume).
+- `dataset_builder` produce `data/curado/PRONOSEQ_dataset.csv`: 40 columnas del esquema de 52 del cliente (12 opcionales excluidas: `GPCC_DI_T0`, `fcast_SMN_*`, `V850_T0`, `ADVEC_*`). Sufijos: `_T0` día 0, `_TmN` ventana trailing incluye d0, `_T15` ventana futura d0+1..d0+15 (nunca predictor). GPM corregido por sesgo con la regresión de Echevarría et al. 2025 (`obs = (GPM − 13,26/30,44)/0,80`). Bloqueos Tibaldi–Molteni adaptados al HS sobre z500 GFS: 4 sectores (WEST/CENTRAL/EAST/EE) × 3 bandas, `GHGN>0 y GHGS<−1 m/°lat`, 3 días consecutivos, sin suavizado; anomalías >50 m → `Z_ANOM_MAX_*` (4) y `AREA_PERC_ANOM_*` (12). SST: 3 zonas (SACZ/BRASIL/ARGENTINA) con climatología mensual sobre toda la serie. `ENSO1_2_ANOM_Tm7` tiene lag real 6 días (el "Tm7" es nombre heredado del cliente). Dataset híbrido: PICO del INTA para <2021 + reconstrucción propia 2021+; 16 244 filas en el CSV (16 241 tras `prepare`, 28 de cola descartadas) 1982-01-15 → 2026-07-31. Validación vs INTA (nb 05, 763 días solapados): índices corr 1,000; SST 0,77-0,88; `PPT_GE30_T15` coincide 83,9 % (corrimiento de 1 día por convención exclude-d0).
+- `model_pipeline` v3: **un XGBoost global** (3 estaciones juntas, `binary:logistic`, `tree_method=hist`, seed 42), 38 features (30 predictores del dataset + 3 interacciones V5 `SEQ_CALOR/SEQ_HUMEDAD/CALOR_HUMEDAD` + `month_sin/cos` + one-hot estación). Optuna TPE 50 trials maximiza AUC medio de CV **leave-one-month-out (12 folds) con purga** de ventanas `[d+1,d+15]` que pisan el mes de validación. Test = últimos 3 años de temporada (2024-2026). Umbral por estación con el score V5 `0,45·HSS + 0,35·Sens + 0,20·Spec` (piso sens 0,20) sobre predicciones out-of-fold. Hindcast rolling desde 2018. Imputación solo interior (≤10 días). `best_params` (2026-07-31): n_estimators 273, max_depth 3, lr 0,0262, subsample 0,769, colsample 0,742, min_child_weight 7, reg_alpha 0,243, reg_lambda 0,940, scale_pos_weight 1,088. No hay regresión logística, LightGBM ni ensambles. No hay BSS, reliability diagram, baseline climatológico ni benchmark SMN calculados para el XGBoost final (el benchmark SMN existe solo en nb 01 sobre el RF; `calibration_curve` solo en notebooks RF): **pendientes a implementar antes del cap. 4**, porque el objetivo 4 del cap. 1 los promete. La CV LOMO agrupa todos los años (un fold de enero entrena con años posteriores): no decir que "evita información futura"; solo el test es cronológico.
+- `flows/daily_flow.py` (Metaflow): start → 5 descargas en paralelo → `join_downloads` con gate de cobertura (`--max-missing` 3 sobre gfs/hr/gpm/sst) → `build_dataset` → `prepare` → `train` (`--reuse-params` por defecto) → `publish` (copia atómica a `data/modelos/serving/`, `xgb_global.json`, `model_card.json`). `serving/`: FastAPI (`GET /health`, `/info`, `/series`, `POST /predict` con lon/lat/fecha, `/reload`) + frontend Alpine/Tailwind/Google Maps en un HTML. **El frontend excede el alcance del charter** (que excluía interfaces): presentarlo como demo interna.
+
+**Resultados registrados (cap. 4; fuente `data/modelos/results_global.json`, 2026-07-31):**
+- Test 2024-2026: NDJF AUC 0,523 / HSS 0,000 / sens 1,000 / spec 0,000 (colapsa a "siempre llueve", tasa de evento 0,84); MAMJ AUC 0,903 / HSS 0,702 / Brier 0,130; JASO AUC 0,839 / HSS 0,510 / Brier 0,168; global 0,867 / 0,635 (inflado por mezcla de tasas base: no comparar con los estacionales). CV LOMO AUC medio 0,582. Hindcast: MAMJ 0,66-0,97, JASO 0,76-0,99 (JASO 2026 n=11 sin AUC), NDJF 0,22-0,71. Importancia por ganancia: `month_cos` 254, `season_NDJF` 248, `N_TMAX_GE35_Tm20` 139, `season_MAMJ` 77, `PPT_LE5_Tm20` 76; los 4 `BLOQUEO_*` binarios = 0.
+- Hallazgo metodológico central (nb 07): el split aleatorio 70/30 del R original infla el AUC (NDJF 0,805 vs 0,546 temporal; JASO 0,890 vs 0,494). El "AUC≈0,95, HSS≈0,66-0,77" del RF base (nb 01) y la frase de `desarrollo/CLAUDE.md` que dice que supera al SMN con esos valores **no deben citarse sin esa salvedad**. Benchmark SMN sobre 1862 filas 2017-12→2023-02: sens 0,237, spec 0,933, HSS 0,189.
+- Experimentos nb 08: E1 costura 2021 no es la causa; E2 test fijo de 3 años es ruidoso → adoptar hindcast; E3 evaluar solo en sequía no concluyente (NDJF n=0); E4 modelo global > estacionales → migración.
+- Inferencia (nb 09/10, 2026-07-28): d0 real atrasa 3 días respecto de hoy; P = 0,198 para 2026-07-26→08-09.
+- Dos corridas del global conviven en notebooks (2026-07-28, umbrales 0,66/0,59/0,56) y en el JSON vigente (2026-07-31, umbrales 0,53/0,44/0,40): usar el JSON.
+
+**Datos del cliente (`../docs/`, cap. 2):**
+- `PRONOSEQ_dataset_PICO.xlsx`: hoja `xlsx` 16 829×55 (1980-2024) y hoja `csv` 14 994×52 (1982-01-15→2023-02-02, ventana común de todas las fuentes; es la que usan los R). Trampa: `PPT_mm` de la hoja `csv` es el acumulado 15 d, no lluvia diaria (la diaria es `PPT` en la hoja `xlsx`). Flags `PPT_GE*_T15` del Excel difieren 5-9 % del recálculo desde `PPT`. `fcast_SMN_*` solo 2017-12→2024 (~2500 días).
+- Estadísticas General Pico (`PPT` 1982-2024): media 2,22 mm/día ≈ 812 mm/año; 21,5 % días con lluvia; P99 39 mm; máx 138 mm. Evento ≥30 mm/15 d: frecuencia 40,7 % global, fuertemente estacional (jun 0,05 → ene 0,66). `PPT_LE5_Tm20` 22,3 %. Ciclo anual: máx marzo 114 mm, mín junio 14 mm.
+- Otras planillas: HR diaria 1981-2024 (mínimo 0,00 % sospechoso), TSMAX 1981-2025 (umbral efectivo ≥35 vía `>34`; leakage 15d+ incluía d0, corregido), AAO 1979-2025 (fecha en 3 columnas), SST AS 1981-10→2023-02 (semanal interpolada a diaria, 3 zonas; corte 2023-02 es la restricción más severa), Niños (hoja semanal con orden 1+2/3/3.4/4 distinto de la mensual; TSAI con −99,99 centinela), Bloqueo 32 MB (Z500 por bloque, 48 sub-bloques, hoja de cálculo del índice TM).
+- Scripts R del cliente: V1 (RF 800 árboles, split 70/30 aleatorio, umbral optimizado **en test** → inválido), V4.1.1 (10 esquemas de split temporal, grid 150 configs, criterio especificidad → modelo conservador), V5 (39 predictores con interacciones y niveles 850/500, score 0,45/0,35/0,20, vuelve a holdout único). El pipeline Python replica el set de 30 predictores V4 + 3 interacciones V5; pendientes T850-T500, HR500, V850.
+- Paper propio ArgenCon 2026 (Vazquez, Alfonso, Minetti, Salto, Echevarría, Carreño; `vazquez2026rf`, venue no impreso en el PDF): RF, 6 estrategias de validación, LOYO la mejor (AUC ~0,97 JASO/NDJF, HSS >0,55 JASO); vs SMN 11 544 casos 2017-2023: HSS 0,19 vs 0,00, AUC 0,749, Brier 0,204, sens 0,304. Sin comparación GFS/GEFS/ECMWF. No usa el nombre IS15d.
+- PDF cliente V2.0: figura reproducible de pérdidas (2008 5,0 / 2012 3,2 / 2018 6,0 / 2023 24,7 USD mil M), mapa de correlación SPI (r>0,7 centrado en NE La Pampa, GPCC 1980-2024, TerrSet), alerta operativa si p ≥ 0,60, grilla 0,25°, 12 celdas de bloqueo (WEST 75-65°O, CENTRAL 65-55, EAST 55-45, ATL_EAST 45-35; bandas 20-27/27-33/33-40°S). Inconsistencias internas (umbral GHGS −10 vs 0 vs −1; Tmax >35 vs >32; hindcast 2000-2024 vs 2018-2024): usar los valores del código.
+- Convenio FI-UNLPam–INTA (no firmado, 2026): cláusula NOVENA obliga a mencionar la colaboración de ambas partes en toda publicación; SÉPTIMA: datos y resultados confidenciales, publicar con conformidad de ambas partes. Responsables: Pablo Vázquez (INTA), Gabriela Minetti (Facultad); Salto figura como participante.
+- INTA EEA Anguil "Ing. Agr. Guillermo Covas": RN 5 km 580, región semiárida, línea de agrometeorología (`inta2025anguil`). Cifras institucionales del INTA (52 EEA, etc.) no verificadas en página oficial vigente: no publicarlas.
+
+**Estado del arte y bibliografía (para los caps. 2 y 4):**
+- No existe trabajo publicado de ML para pronóstico subestacional probabilístico de precipitación específico de la región pampeana: argumento de originalidad defendible con Klingaman 2021 y Castro y Godoy 2024.
+- Referencias ML/S2S verificadas: `vitart2022challenge` (RPSS), `weyn2021dlwp`, `horat2024postprocessing`, `mouatadid2023abc` (Nat Comm) y `mouatadid2023usa` (NeurIPS). Regionales: `klingaman2021sudamerica`, `osman2017predictability`, `aldeco2025analogos` (SMN análogos, año a confirmar). Métricas: `brier1950verification`, `murphy1973partition`, `mason2002roc`, `wilks2011stats`; agregar si hace falta Bröcker & Smith 2007 (WAF 22:651, barras de consistencia del reliability diagram) y Jolliffe & Stephenson 2012.
+- El umbral de 30 mm no tiene respaldo bibliográfico externo ni justificación agronómica escrita en el PDF del cliente (solo "precipitación agrícola significativa"): es definición operativa del cliente, no escribir "porque recompone las reservas del suelo"; apoyarlo en `vazquez2025pronoseq` y, como marco de índices de umbral fijo, en Zhang et al. 2011 (WIREs Clim Change 2:851, ETCCDI) si se cita.
+- Herramientas a citar en el cap. 2: `chen2016xgboost`, `akiba2019optuna`, `breiman2001rf`, `hersbach2020era5`, `huffman2020imerg`, `huang2021doisst`, `fan2008cpctemp`, `wheeler2004rmm`, `gong1999aao`, `cpc2026aao`, `cpc2026wksst`, `bom2026rmm`, `aws2026gfs`; falta agregar Metaflow, FastAPI, scikit-learn, pandas/xarray/cfgrib (buscar cita oficial de cada uno).
+
+**Estilo del autor (charter.tex) a sostener:** oraciones de 20-35 palabras; punto y coma para casos paralelos; "En primer lugar… En segundo lugar… Por último" en prosa, anunciando la cantidad antes; dos puntos + minúscula para aposición; `32\,\%`, `USD 6\,000 millones`, `$\geq$\,30\,mm`; sigla = nombre extranjero en itálica + (SIGLA); "Formalmente, X se define como"; "En la figura~\ref{} se presenta… Se observa que…"; consecuencia con "lo que", nunca gerundio; tríada fija "siembra, logística de cosecha y contratación de seguros". `hunspell -d ../plan_trabajo/es_AR -t -l archivo.tex` está disponible (instalado 2026-08-30).
+
+**Decisiones del usuario ya tomadas (no reabrir):** portada CABA diciembre 2026; agradecimientos con texto propio, sin dedicatoria; objetivos sin cota numérica; cifras económicas del plan citadas vía el documento del cliente.
 
 ## Como escribir correctamente
 
