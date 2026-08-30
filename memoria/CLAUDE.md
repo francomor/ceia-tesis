@@ -45,6 +45,7 @@ memorianueva_original.pdf  # PDF original distribuido con la plantilla: guía de
 Estructuras_Memoria_Tecnica.xlsx  # Estructura OBLIGATORIA de la memoria por carrera (hoja "Inteligencia Artificial" aplica)
 Instructivo Overleaf.md    # Guía de la cátedra para compilar en Overleaf
 presentaciones/            # Clases y material de la cátedra en PDF (TTFA clases 1 y 2, pautas de informe técnico, uso de letra monoespaciada). Solo lectura; consultar ante dudas de estilo o entregables
+documentos_de_ejemplo/     # Memorias de Trabajo Final CEIA ya aprobadas (LSE-FIUBA, 2025) en PDF. Solo lectura; consultar como referencia de estructura, extensión, tono y formato
 ```
 
 Estado actual: los capítulos contienen todavía el texto de ejemplo de la plantilla (tutorial de LaTeX, código C, lorem ipsum). Ese contenido se reemplaza por completo; solo se conservan `\chapter{...}`, `\label{ChapterN}` y el párrafo introductorio de cada capítulo.
