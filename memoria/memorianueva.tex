@@ -29,7 +29,13 @@
 \usepackage{array}       % columnas p{} alineadas a la izquierda en tablas
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{etoolbox}
-\AtBeginBibliography{\setlength{\emergencystretch}{3em}} % evita cajas desbordadas por DOI y URL largos
+\makeatletter
+% biblatex con backend bibtex pide un rerun de BibTeX que nunca se satisface
+% (falso positivo por la opcion natbib de la clase); se desactiva ese pedido.
+\let\blx@logreq@active\@gobble
+\makeatother
+
+\AtBeginBibliography{\setlength{\emergencystretch}{3em}\raggedright} % evita cajas desbordadas y renglones flojos por DOI y URL largos
 
 % Flotantes: permitir tablas/figuras altas en el tope de página con texto debajo
 \renewcommand{\topfraction}{0.9}
