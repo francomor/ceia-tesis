@@ -3,4 +3,125 @@
 \chapter{Introducción específica}
 \label{Chapter2}
 
-\textcolor{red}{PENDIENTE: capítulo por redactar.}
+En este capítulo se presentan las fuentes de datos y las variables del modelo, las técnicas de aprendizaje automático aplicadas y las herramientas y la infraestructura de cómputo sobre las que se construyó el sistema.
+
+%----------------------------------------------------------------------------------------
+\section{Datos y variables}
+\label{sec:datos}
+
+El sistema se construyó sobre fuentes de datos públicas y de acceso gratuito, algunas con registro previo sin costo, complementadas con un conjunto histórico curado por el INTA para el área de referencia de General Pico. El aporte del cliente cubre los años en los que el repositorio público del GFS no tiene registro; el resto de las series se descargó directamente desde los servidores de los organismos que las publican. Todas las fuentes públicas se distribuyen con licencias que permiten su uso en investigación, y el conjunto del INTA se emplea con conformidad del cliente. En la tabla~\ref{tab:fuentes} se presentan las fuentes utilizadas, con la variable que aporta cada una, su resolución espacial, el inicio del registro disponible y el formato de descarga.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Fuentes de datos del sistema]{Fuentes de datos utilizadas por el sistema, con la variable aportada, la resolución espacial, el inicio del registro y el formato de descarga. CPC: \textit{Climate Prediction Center}; OISST: \textit{Optimum Interpolation Sea Surface Temperature}; BoM: \textit{Bureau of Meteorology}; RMM: \textit{Real-time Multivariate MJO}; MJO: oscilación de Madden-Julian; AAO: Oscilación Antártica.}
+    \label{tab:fuentes}
+    \begin{tabular}{L{2.6cm} L{4.2cm} L{1.9cm} c L{2.2cm}}
+        \toprule
+        \textbf{Fuente} & \textbf{Variable} & \textbf{Resolución} & \textbf{Inicio} & \textbf{Formato} \\
+        \midrule
+        GPM IMERG & Precipitación diaria & 0,1° & 2000 & GeoTIFF \\
+        GFS (análisis) & Altura geopotencial en 500\,hPa y humedad relativa en 1000\,hPa & 0,25° & 2021 & GRIB2 \\
+        CPC (temperatura) & Temperatura máxima diaria & 0,5° & 1979 & NetCDF \\
+        OISST v2.1 & Temperatura superficial del mar & 0,25° & 1981 & NetCDF \\
+        BoM (RMM) & Fase y amplitud de la MJO & No aplica & 1974 & Texto \\
+        CPC (Niño 1+2) & Anomalía semanal de temperatura del mar & No aplica & 1981 & Texto \\
+        CPC (AAO) & Oscilación Antártica diaria & No aplica & 1979 & Texto \\
+        INTA & Serie histórica curada del área de referencia & Media de área & 1982 & Planilla de cálculo \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La precipitación provino del producto IMERG (\textit{Integrated Multi-satellite Retrievals for GPM}) de la misión GPM, en archivos GeoTIFF diarios de 0,1° de resolución, disponibles desde junio de 2000 en el servidor del \textit{Precipitation Processing System} (PPS) de la NASA \citep{huffman2020imerg}. De cada archivo se extrajo la media de área sobre la caja de referencia de General Pico, que se presenta en la figura~\ref{fig:areaPico}. La lluvia estimada por el satélite difiere de la que registran los pluviómetros en tierra, por lo que, siguiendo el criterio del cliente, antes de calcular los acumulados se la corrigió con la regresión lineal de un estudio que comparó los valores de IMERG contra 26 estaciones pluviométricas de La Pampa \citep{echevarria2025satelites}. El valor diario corregido se obtiene con la ecuación~\ref{eq:correccionGPM},
+
+\begin{equation}
+    v_{\mathrm{corr}} = \max\!\left(0,\ \frac{v - a/30{,}44}{b}\right),
+    \label{eq:correccionGPM}
+\end{equation}
+
+donde $v$ es el valor satelital y $a = 13{,}26$\,mm/mes y $b = 0{,}80$ son los coeficientes de la regresión, que corresponden al período de validación 2020-2025 del estudio citado. Como la regresión se ajustó a escala mensual, el coeficiente $a$ se divide por 30,44, la cantidad media de días por mes, para llevarlo al dato diario.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./Figures/area_pico.png}
+    \caption[Caja de referencia de General Pico]{Caja de referencia de General Pico (recuadro celeste), sobre el norte de La Pampa y las zonas vecinas del sur de Córdoba y el oeste de Buenos Aires. La precipitación y la humedad relativa entran al modelo como media de área sobre este recuadro. Elaborada con Google Earth \citep{google2026earth}.}
+    \label{fig:areaPico}
+\end{figure}
+
+Las variables atmosféricas se tomaron del análisis del GFS a 0,25°, en formato GRIB2, disponible desde 2021 en el repositorio público de NOAA alojado en Amazon S3 \citep{ncei2026gfs, aws2026gfs}. Un análisis es el estado de la atmósfera que el modelo numérico reconstruye para un instante ya ocurrido, a partir de las observaciones y de una simulación previa, y sirve como registro histórico coherente. Con la altura geopotencial en 500\,hPa se calculan los indicadores de bloqueo; con la humedad relativa en 1000\,hPa, la media móvil local de 5 días.
+
+La temperatura máxima diaria provino del producto global del \textit{Climate Prediction Center} (CPC) de NOAA, en archivos NetCDF anuales a 0,5° desde 1979 \citep{fan2008cpctemp, psl2026cpctemp}. La temperatura superficial del mar se tomó del producto \textit{Optimum Interpolation Sea Surface Temperature} (OISST) v2.1 de NOAA, en archivos NetCDF diarios a 0,25° desde septiembre de 1981 \citep{huang2021doisst}. Sobre esa serie se calcularon anomalías, la diferencia entre cada valor y el promedio histórico del mismo mes, en tres zonas del Atlántico Sur definidas por el INTA: el sector de la zona de convergencia del Atlántico Sur, la costa sur de Brasil y la plataforma argentina. En la figura~\ref{fig:zonasSST} se presentan las tres zonas sobre el mapa.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{./Figures/zonas_sst.png}
+    \caption[Zonas de temperatura del mar en el Atlántico Sur]{Zonas del Atlántico Sur donde se promedian las anomalías de temperatura superficial del mar. De norte a sur: el sector de la zona de convergencia del Atlántico Sur (magenta), la costa sur de Brasil (verde) y la plataforma argentina (violeta). Elaborada con Google Earth \citep{google2026earth}.}
+    \label{fig:zonasSST}
+\end{figure}
+
+Los índices climáticos se descargaron como archivos de texto que traen la serie completa desde su inicio. La fase y la amplitud diarias de la oscilación de Madden-Julian (MJO) se obtuvieron del índice \textit{Real-time Multivariate MJO} (RMM) del \textit{Bureau of Meteorology} (BoM) de Australia \citep{wheeler2004rmm, bom2026rmm}. La anomalía semanal de temperatura del mar en la región Niño 1+2, el sector del Pacífico ecuatorial frente a las costas de Perú y Ecuador, provino del CPC \citep{cpc2026wksst}. La Oscilación Antártica (AAO) diaria también se obtuvo del CPC \citep{gong1999aao, cpc2026aao}.
+
+El conjunto histórico del INTA fue armado a mano por el cliente para el área de referencia de General Pico y comienza el 15/01/1982 \citep{vazquez2026rf}. Aporta los años previos a 2021, período que el repositorio público del GFS no cubre. El conjunto de datos final combina ese aporte curado con la reconstrucción desde las fuentes públicas. Reúne 16\,269 filas diarias entre 1982 y 2026, con 40 columnas. La corrección satelital de la ecuación~\ref{eq:correccionGPM} y la acumulación de lluvia contada desde el día siguiente al de emisión se aplican solo al tramo reconstruido. El tramo histórico conserva los valores y las convenciones originales del cliente.
+
+La variable objetivo es \texttt{PPT\_GE30\_T15}. Es binaria y vale 1 cuando la lluvia acumulada en los 15 días posteriores al día de emisión, sin incluirlo, alcanza los 30\,mm. El evento ocurre en el 40,7\,\% de los días de la serie histórica. La frecuencia cambia mucho con la época del año, del 5\,\% en junio al 66\,\% en enero. La condición de sequía previa se registra en el 22,3\,\% de los días.
+
+Las predictoras se organizan en cuatro grupos \citep{vazquez2026rf}:
+
+\begin{enumerate}
+    \item Variables locales. La sequía previa \texttt{PPT\_LE5\_Tm20}, la cantidad de días con temperatura máxima mayor o igual a 35\,°C en los 20 días anteriores y la humedad relativa media de 5 días.
+    \item Índices de teleconexión. La anomalía Niño 1+2 de la semana previa, la fase y la amplitud de la MJO, y la Oscilación Antártica promediada en 15 días.
+    \item Temperatura del mar. Las anomalías de las tres zonas del Atlántico Sur ya descritas.
+    \item Bloqueo atmosférico. Se detecta sobre la altura geopotencial en 500\,hPa con el método de Tibaldi y Molteni, creado para el hemisferio norte y adaptado al hemisferio sur en el modelo previo del INTA y la UNLPam \citep{tibaldi1990blocking, vazquez2026rf}. Cada sector de longitud aporta dos variables, el bloqueo persistente (tres días seguidos de detección) y la anomalía máxima de geopotencial. Cada una de las doce celdas aporta el porcentaje de píxeles con anomalía mayor a 50\,m.
+\end{enumerate}
+
+Las doce celdas de bloqueo se presentan en la figura~\ref{fig:sectoresBloqueo}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./Figures/sectores_bloqueo.png}
+    \caption[Celdas de detección de bloqueo atmosférico]{Celdas de detección de bloqueo atmosférico sobre la altura geopotencial en 500\,hPa: cuatro sectores de longitud, entre 75°O y 35°O, por tres bandas de latitud, entre 20°S y 40°S. Los colores solo distinguen celdas vecinas. Elaborada con Google Earth \citep{google2026earth}.}
+    \label{fig:sectoresBloqueo}
+\end{figure}
+
+%----------------------------------------------------------------------------------------
+\section{Técnicas y modelos utilizados}
+\label{sec:tecnicas}
+
+Esta sección reúne las técnicas sobre las que se apoya el sistema. El problema que enfrentan es de clasificación binaria probabilística. A partir de series meteorológicas diarias de unas cuatro décadas, se estima la probabilidad de que la lluvia acumulada en 15 días alcance o supere los 30\,mm, valor que define el índice IS15d.
+
+El sistema evalúa dos familias de métodos basados en árboles de decisión. Un árbol de decisión separa los casos con evento de los casos sin evento mediante preguntas sucesivas sobre los predictores. Un único árbol memoriza los detalles de los datos con los que se entrenó y falla frente a datos nuevos. Los bosques aleatorios (\textit{random forest}) corrigen ese defecto. Entrenan muchos árboles, cada uno con una muestra distinta de los datos y un subconjunto distinto de predictores, y promedian sus salidas \citep{breiman2001rf}. Es la técnica del antecedente directo de este trabajo, aplicada a la misma región y al mismo índice \citep{vazquez2026rf}.
+
+La segunda familia son los árboles potenciados por gradiente (\textit{gradient boosting}). Los árboles se entrenan en secuencia y cada uno corrige los errores del anterior. La implementación adoptada es XGBoost. Agrega penalizaciones que evitan árboles demasiado complejos y un manejo propio de los datos faltantes, frecuentes en registros meteorológicos largos \citep{chen2016xgboost}.
+
+Estas familias de algoritmos se eligieron por la naturaleza del problema. Las relaciones entre la lluvia y sus predictores no son lineales y cambian con la estación del año. Los predictores además son de tipos y escalas distintas, desde temperaturas hasta índices sin unidad. Los métodos basados en árboles aceptan esa mezcla sin normalización previa ni una fórmula supuesta de antemano, y devuelven directamente una probabilidad, que es la salida que el índice necesita. Los modelos se ajustaron desde cero sobre la serie histórica de la región, sin partir de modelos preentrenados.
+
+El desempeño de estos modelos depende de valores que no se aprenden de los datos, como la profundidad de los árboles. Esos valores se llaman hiperparámetros. Para buscarlos se usa Optuna, una biblioteca de optimización basada en el algoritmo TPE (\textit{tree-structured Parzen estimator}) \citep{akiba2019optuna}. En vez de recorrer una grilla fija, el algoritmo aprende qué combinaciones funcionaron mejor y concentra las pruebas siguientes en esas zonas.
+
+La evaluación merece un cuidado particular. En una serie meteorológica los días vecinos se parecen mucho entre sí. Si los días se reparten al azar entre entrenamiento y prueba, muchos días de prueba quedan pegados a días de entrenamiento casi iguales. El modelo acierta por haber visto esos vecinos y el desempeño medido resulta mejor que el real \citep{roberts2017crossvalidation}. La alternativa es separar por tiempo. Se entrena con el pasado y se prueba con períodos posteriores, o se dejan afuera bloques enteros de tiempo en cada prueba \citep{bergmeir2012crossvalidation, roberts2017crossvalidation}. Además se descartan del entrenamiento los días cuya ventana de 15 días se superpone con el período de prueba, porque comparten la misma lluvia.
+
+La calidad del pronóstico probabilístico se mide con el puntaje de Brier \citep{brier1950verification}. Compara cada probabilidad emitida con lo que después ocurrió, donde el evento vale 1 si sucedió y 0 si no, y promedia las diferencias al cuadrado. Un pronóstico perfecto da 0; cuanto más bajo el puntaje, mejor. El puntaje se puede descomponer en partes que responden dos preguntas distintas \citep{murphy1973partition}. La primera es si las probabilidades emitidas coinciden con la frecuencia real del evento. La segunda, si el modelo separa los días con evento de los días sin evento.
+
+El área bajo la curva ROC resume esa segunda pregunta en un solo número \citep{mason2002roc}. Para emitir una alerta, la probabilidad se compara con un umbral. Sobre esa alerta se calculan tres métricas más. La sensibilidad es la proporción de eventos detectados. La especificidad es la proporción de días sin evento acertados. El puntaje de habilidad de Heidke (HSS, \textit{Heidke skill score}) mide los aciertos y descuenta los que se lograrían por azar \citep{wilks2011stats}. Hacen falta métricas sobre la probabilidad y métricas sobre la alerta, porque el usuario recibe una probabilidad pero decide con un umbral.
+
+%----------------------------------------------------------------------------------------
+\section{Entorno tecnológico e infraestructura}
+\label{sec:entorno}
+
+El sistema se implementó en Python 3.12 \citep{psf2023python}. Se lo eligió porque reúne las bibliotecas más usadas de cómputo científico y de aprendizaje automático, que cubren tanto la lectura de los formatos meteorológicos como el entrenamiento de modelos. Las dependencias y los entornos se administraron con uv \citep{astral2026uv}. Esta herramienta instala los paquetes y anota sus versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina.
+
+Cada formato de datos requiere su biblioteca. Se utilizaron las siguientes:
+
+\begin{itemize}
+    \item Los archivos NetCDF se leyeron con xarray y netCDF4. xarray representa los datos como arreglos con coordenadas de tiempo, latitud y longitud \citep{hoyer2017xarray}.
+    \item Los GRIB2 del GFS se llevaron a esa misma representación con cfgrib \citep{cfgrib2026}.
+    \item Los GeoTIFF se abrieron con rioxarray y rasterio \citep{rioxarray2026, rasterio2026}.
+    \item Los polígonos de las zonas y los recortes espaciales se manejaron con geopandas \citep{geopandas2026}.
+    \item Las series tabulares se trabajaron con pandas y NumPy \citep{mckinney2010pandas, harris2020numpy}.
+\end{itemize}
+
+El modelado usó scikit-learn para las métricas de evaluación \citep{pedregosa2011sklearn}, XGBoost para el modelo final y Optuna para la búsqueda de hiperparámetros, presentados en la sección~\ref{sec:tecnicas}.
+
+La corrida diaria se organizó con Metaflow, un marco de trabajo de código abierto creado por Netflix \citep{netflix2026metaflow}. Describe el proceso como una secuencia de pasos, reintenta los que fallan, corre ramas en paralelo y guarda los resultados de cada corrida. Además permite ejecutar el mismo flujo en la computadora local o en la nube sin cambiar el código. La predicción más reciente se publica como servicio web con \mbox{FastAPI} sobre el servidor uvicorn \citep{ramirez2026fastapi}. \mbox{FastAPI} valida los datos de cada consulta y genera la documentación del servicio. La interfaz de consulta sobre el mapa usa Alpine.js para la interactividad \citep{alpine2026}, Tailwind CSS para el estilo \citep{tailwind2026} y el servicio de mapas de Google \citep{googlemaps2026}.
+
+La calidad del código se controló con tres herramientas. pytest corre las pruebas automáticas sin acceso a la red \citep{pytest2026}. ruff revisa el estilo \citep{astral2026ruff}. mypy verifica los tipos en modo estricto \citep{mypy2026}.
+
+El desarrollo y el entrenamiento se hicieron en una computadora personal. Es una MacBook Pro con procesador Apple M1 Pro y 16\,GB de memoria, sin unidad de procesamiento gráfico (GPU) dedicada. No se usaron servicios de nube pagos. El modelo se entrena sin hardware especializado. La Facultad de Ingeniería de la UNLPam había comprometido recursos de cómputo para el trabajo, que en esta etapa no hizo falta usar.

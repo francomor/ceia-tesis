@@ -50,7 +50,7 @@ entregas/                  # PDF de cada entrega (memorianueva_YYYY-MM-DD.pdf), 
 informe_de_avance_notas.txt  # Desvíos respecto del plan y resultados parciales, insumo del informe de avance (21/09/2026). Actualizar al cambiar algo del plan
 ```
 
-Estado actual (2026-08-30): portada, preámbulo, resumen, agradecimientos, capítulo 1 y `references.bib` **redactados y entregados** (`entregas/memorianueva_2026-09-07.pdf`, base del comparador Draftable de la próxima entrega). El capítulo 1 tiene 6 páginas, una figura TikZ (`fig:is15d`) y **ninguna tabla**; `\listoftables` quedó comentado en `memorianueva.tex` hasta que el capítulo 2 o 3 incluya la primera tabla. Los capítulos 2 a 5 son esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo) y el capítulo 1 **no los referencia** (decisión del autor: sin `\ref` a capítulos no escritos; reponerlas al redactar cada capítulo). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). En el preámbulo hay además `\usepackage{tikz}` con la librería `babel` (obligatoria: sin ella la opción `>={Stealth}` rompe con babel español), `array` con la columna `L{}`, `\AtBeginBibliography{\emergencystretch=3em}` y `pageanchor=false` en la portada. `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
+Estado actual (2026-08-31): portada, preámbulo, resumen, agradecimientos, capítulos 1 y 2 y `references.bib` **redactados** (cap. 1 entregado en `entregas/memorianueva_2026-09-07.pdf`, base del comparador Draftable de la próxima entrega). El capítulo 1 tiene 6 páginas y una figura TikZ (`fig:is15d`). El **capítulo 2 está completo** (2026-08-31): secciones 2.1 Datos y variables / 2.2 Técnicas y modelos utilizados / 2.3 Entorno tecnológico e infraestructura (estructura adaptada, **sin requerimientos**, confirmada por las notas TTFA del autor), con la tabla 2.1 (fuentes de datos), la ecuación 2.1 (corrección GPM) y las figuras 2.1-2.3 (mapas de Google Earth retocados, ver criterios del cap. 2 abajo); `\listoftables` está **activo**. Los capítulos 3 a 5 son esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo) y los capítulos escritos **no los referencian** (decisión del autor: sin `\ref` a capítulos no escritos; reponerlas al redactar cada capítulo). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). En el preámbulo hay además `\usepackage{tikz}` con la librería `babel` (obligatoria: sin ella la opción `>={Stealth}` rompe con babel español), `array` con la columna `L{}`, `\AtBeginBibliography{\emergencystretch=3em}` y `pageanchor=false` en la portada. `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
 
 Antes de redactar un capítulo consultar `../docs/` (paper ArgenCon, PDF del cliente, definiciones agroclimáticas, emails de construcción del dataset), `../plan_trabajo/` (objetivos, requerimientos, riesgos, cronograma planificado) y `../desarrollo/` (arquitectura real implementada, para que la memoria describa lo que efectivamente se hizo).
 
@@ -304,6 +304,8 @@ Resultado de 26 subagentes sobre `../docs/`, `../desarrollo/`, `../plan_trabajo/
 
 **Decisiones del usuario ya tomadas (no reabrir):** portada CABA diciembre 2026; agradecimientos con texto propio, sin dedicatoria; objetivos sin cota numérica; sin tabla comparativa en 1.3; sin referencias a capítulos no escritos; el servicio web y la interfaz de consulta **sí** son objetivo del trabajo (objetivo específico 6) y salieron de las exclusiones. Cifras económicas: 2008-09 con `necco2021sequias`; 2018 corregida a la sequía 2017-2018 (−31 % soja, −20 % maíz, USD 3400 M, `nasa2018sequia`) porque los USD 6000 M del charter no se pudieron verificar; 2022-23 con `crea2023sequia`, `reuters2023investing` y `bcr2023sequia`. La entrada del documento del cliente (`vazquez2025pronoseq`) fue **eliminada** del `.bib` por el autor: ninguna cifra debe depender de ella.
 
+**Decisiones del cap. 2 (2026-08-31, no reabrir):** sin sección de requerimientos (regla de la cátedra confirmada por las notas TTFA del autor; si se consideran fundamentales van como anexo + validación en el cap. 4). **ERA5/ERA5-Land no se mencionan en la memoria ni en el `.bib`** (los descargadores existen pero los datos no integran el dataset; lo no integrado no se cuenta, criterio a sostener en el cap. 3). *Transfer learning* no se menciona; solo "sin partir de modelos preentrenados". Las figuras 2.1-2.3 citan su fuente al final del epígrafe ("Elaborada con Google Earth \citep{google2026earth}."), **nunca** con `\footnotemark`/`\footnotetext` (las notas caen en otra página o arriba del flotante y el autor lo rechazó). Hardware real de 2.3: MacBook Pro, Apple M1 Pro, 16 GB, "sin GPU **dedicada**" (el M1 trae GPU integrada). Inicio de la serie ENSO `wksst9120.for` = septiembre de 1981 (el "9120" es la base climatológica). `fan2008cpctemp` se cita en par con `psl2026cpctemp` (el paper es mensual, el producto diario se cita aparte). `bergmeir2012crossvalidation` respalda la validación por bloques, no la premisa del sobreajuste (esa va con `roberts2017crossvalidation`).
+
 ## Criterios de escritura del autor (de las correcciones del cap. 1, 2026-08-30)
 
 Reglas destiladas de una sesión completa de revisión con el autor. **Aplicarlas al redactar; evitan la mayor parte de las devoluciones.**
@@ -381,6 +383,67 @@ Antes de escribir un objetivo, cruzar tres fuentes: **el alcance del charter** (
 2. Verificar siempre: `Overfull`, `Citation undefined`, `Reference undefined`, y `pdftotext memorianueva.pdf - | grep -c '??'` (debe dar 0).
 3. Releer el archivo antes de cada edición: el autor edita en paralelo y hay que respetar sus cambios.
 4. Cuando el autor pregunta "¿cómo puedo escribir esto?", responder con dos o tres opciones y una recomendación, no aplicar directo.
+
+## Criterios de escritura del autor (de las correcciones del cap. 2, 2026-08-31)
+
+Sesión completa de revisión frase por frase. El patrón dominante: el autor pidió "escribir más simple" sobre casi todo párrafo con subordinadas, aposiciones o jerga. **Escribir simple de entrada**; todos los ejemplos son reales.
+
+### 10. Oraciones cortas; la definición va en oración aparte
+
+- Mal: `La variable objetivo es \texttt{PPT\_GE30\_T15}, binaria, con valor 1 cuando la lluvia acumulada en los 15 días posteriores al día de emisión, sin incluirlo, alcanza los 30\,mm.`
+- Bien: `La variable objetivo es \texttt{PPT\_GE30\_T15}. Es binaria y vale 1 cuando la lluvia acumulada en los 15 días posteriores al día de emisión, sin incluirlo, alcanza los 30\,mm.`
+
+- Mal: `un árbol único se ajusta demasiado a las particularidades de la muestra con la que se entrenó` (y la versión corta "Un árbol solo se ajusta demasiado" es ambigua: se lee "solo se ajusta").
+- Bien: `Un único árbol memoriza los detalles de los datos con los que se entrenó y falla frente a datos nuevos.`
+
+### 11. Sin dos puntos ni etiqueta conceptual antes del hecho
+
+El autor saca sistemáticamente el patrón "X es <etiqueta>: <explicación>". Decir el hecho directo.
+
+- Mal: `El conjunto de datos final es híbrido: combina ese aporte curado con la reconstrucción desde las fuentes públicas y reúne 16\,269 filas...`
+- Bien: `El conjunto de datos final combina ese aporte curado con la reconstrucción desde las fuentes públicas. Reúne 16\,269 filas diarias entre 1982 y 2026, con 40 columnas.`
+
+También sacó el punto y coma aun donde era válido ("...la operación del flujo; en esta etapa..." → punto seguido). Ante la duda, punto.
+
+### 12. Contar el mecanismo, no nombrar la técnica
+
+Si el concepto se puede contar como una pequeña historia causal, eso reemplaza al término técnico. Los nombres de esquemas quedan para el cap. 3.
+
+- Mal: `Sortear al azar los días no sirve con series autocorrelacionadas... Las alternativas respetan el orden temporal: particiones cronológicas, validación cruzada por bloques y exclusión de períodos completos, junto con la purga de las ventanas de acumulación que pisan el período reservado para evaluar.`
+- Bien: `Si los días se reparten al azar entre entrenamiento y prueba, muchos días de prueba quedan pegados a días de entrenamiento casi iguales. El modelo acierta por haber visto esos vecinos y el desempeño medido resulta mejor que el real. La alternativa es separar por tiempo. Se entrena con el pasado y se prueba con períodos posteriores, o se dejan afuera bloques enteros de tiempo en cada prueba.`
+
+- Mal: `el puntaje de Brier, error cuadrático medio entre la probabilidad emitida y la ocurrencia observada... Su descomposición separa la confiabilidad de la capacidad de discriminar situaciones.`
+- Bien: `Compara cada probabilidad emitida con lo que después ocurrió, donde el evento vale 1 si sucedió y 0 si no, y promedia las diferencias al cuadrado. Un pronóstico perfecto da 0. El puntaje se puede descomponer en partes que responden dos preguntas distintas. La primera es si las probabilidades emitidas coinciden con la frecuencia real del evento. La segunda, si el modelo separa los días con evento de los días sin evento.`
+
+### 13. Léxico rechazado en el cap. 2 (además de la lista del cap. 1)
+
+`apartamiento` (→ "la diferencia entre cada valor y el promedio"), `sortear` (→ "repartir al azar"), `intercepto` (→ "el coeficiente $a$"), `alimenta` (→ "con X se calculan Y"), `medido en superficie` (→ "los pluviómetros en tierra"), `híbrido`, `estacionalidad marcada`, `series autocorrelacionadas`, `purga`, `muestrea el espacio de hiperparámetros`, `heterogéneos en tipo y en escala` (→ "de tipos y escalas distintas"), `índices de circulación adimensionales` (→ "índices sin unidad"), `elementos/técnicas de terceros` en la prosa (la palabra "terceros" no le gusta en el texto; queda para la consigna de la cátedra), `predicción vigente` (→ "la predicción más reciente").
+
+### 14. Nada que dependa de algo definido después, ni deícticos vagos
+
+- Mal: `la convención de ventanas que excluye el día de emisión` (la ventana se define recién en el párrafo siguiente).
+- Bien: `la acumulación de lluvia contada desde el día siguiente al de emisión` (se explica sola).
+- Mal: `adaptada al hemisferio sur en el antecedente directo del trabajo` ("¿qué trabajo?").
+- Bien: `adaptada al hemisferio sur en el modelo previo del INTA y la UNLPam`.
+- Mal: cerrar con `Los dos tipos de métrica hacen falta...` después de listar **tres** métricas.
+- Bien: `Hacen falta métricas sobre la probabilidad y métricas sobre la alerta, porque el usuario recibe una probabilidad pero decide con un umbral.`
+
+### 15. Atribuciones: decisiones sí, autores no
+
+No poner apellidos de autores en la prosa (van solo en la cita) ni escribir "las definió el cliente" sobre elementos técnicos; la decisión metodológica sí se atribuye ("siguiendo el criterio del cliente").
+
+- Mal: `se corrigió con la regresión lineal ajustada por Echevarría y colaboradores, que... y obtuvieron la relación entre ambas mediciones.`
+- Bien: `siguiendo el criterio del cliente, ... se la corrigió con la regresión lineal de un estudio que comparó los valores de IMERG contra 26 estaciones pluviométricas de La Pampa \citep{echevarria2025satelites}.`
+
+Cuidado con las citas falsas al reasignar: el autor pidió "cambiar Echevarría por Vázquez" y la respuesta correcta fue atribuir la **decisión** al cliente manteniendo la cita al estudio real (Vázquez no firma esa regresión).
+
+### 16. Listas para elementos paralelos
+
+Prefiere `enumerate`/`itemize` a los párrafos "En primer lugar... En segundo lugar..." cuando hay 3+ elementos comparables (lo pidió para las predictoras y para las bibliotecas). Reglas: reformular el ítem para que empiece con mayúscula cuando el nombre va en minúscula (`Los GeoTIFF se abrieron con rioxarray y rasterio.`, no `rioxarray y rasterio abren...`); sin oración de cierre que repita la presentación de la lista; el detalle largo (bloqueos) cabe como un ítem más, no como párrafo aparte.
+
+### 17. Figuras de mapas (Google Earth)
+
+Flujo asentado con las figuras 2.1-2.3: partir de los originales de `../desarrollo/notebooks/images/`, recortar el panel de UI y el limbo terrestre ("aro de luz"), y redibujar los rótulos ilegibles con PIL (Arial Bold, amarillo `(255,228,80)` con borde oscuro, tamaño ~22 px por cada 1000 px de ancho), en español (Brasil, Perú). Para borrar rótulos sobre celdas de color: relleno por columna; degradé vertical solo si la franja no pisa un límite entre celdas (si lo pisa, color plano de la celda que contiene el texto). Sobre fondo satelital no se borra: se dibuja encima centrado en el rótulo viejo. La fuente va al final del epígrafe (`Elaborada con Google Earth \citep{google2026earth}.`); nunca `\footnotemark`/`\footnotetext` (quedan en otra página o arriba del flotante `[b]`). `\mbox{}` para nombres que no deben cortarse con guion (FastAPI).
 
 ## Como escribir correctamente
 
