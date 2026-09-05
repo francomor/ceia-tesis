@@ -477,6 +477,8 @@ Primera devolución externa. Todos los comentarios fueron de **forma**, no de co
 - Frases de mecanismo (`La precipitación y la humedad relativa entran al modelo como media de área sobre este recuadro`) se sacan del epígrafe ("esto quitalo") y, si hacen falta, van al párrafo previo.
 - Fuente de figuras propias con herramienta externa: `Figura elaborada con Google Earth \citep{...}.`
 - Esto **reemplaza** la pauta vieja de "epígrafe detallado, entendible sin el cuerpo": prevalece la corrección de la cátedra.
+- **Caso resuelto con la tabla 2.1 (2026-09-05).** Epígrafe final: `\caption{Fuentes de datos utilizadas por el sistema.}`, sin `\caption[corto]{largo}` porque ya es corto. Las siglas que aparecen en las celdas (CPC, OISST, RMM, BoM) se definen en el párrafo que presenta la tabla, en una oración que enumera las fuentes (`Las fuentes utilizadas son el producto satelital IMERG (...), el análisis del GFS, ...`), y las que ya se definieron en el cap. 1 (GPM, MJO, AAO) no se redefinen. Después de esa oración, las expansiones repetidas más abajo en el capítulo se sacan. El autor rechazó separar esa enumeración en un párrafo aparte (repetía "fuentes públicas") y el conector "En concreto": la oración va pegada al párrafo, sin conector.
+- Tablas del cuerpo: `\small` dentro del entorno `table` es aceptable y ayuda a que entren en la página de su párrafo (ver regla 25).
 
 ### 22. Nombrar el tema concreto, no la categoría
 
@@ -500,6 +502,8 @@ Primera devolución externa. Todos los comentarios fueron de **forma**, no de co
 - Con `[htbp]` LaTeX puede dejar un párrafo de cuatro líneas entre una tabla y una figura ("cuidado que te quedó este párrafo en medio de la imagen y tabla... lo importante que no queden párrafos en medio de figura y/o tablas"). Al mirar el PDF renderizado (regla 9), controlar que cada flotante quede pegado al texto que lo presenta y que entre dos flotantes haya o bien nada o bien un bloque de texto completo.
 - Soluciones en orden de preferencia: reordenar los párrafos para que la mención al flotante quede justo antes; `\FloatBarrier`; achicar la imagen (`width=.7\textwidth`) para que entre en la misma página que su párrafo ("fijate si podés subir esto arriba así no queda tan lejos del texto, sino achicá un poquito la imagen"); `\clearpage` solo como último recurso.
 - Cuando se saca texto de un epígrafe (regla 21), la tabla se achica y puede subir: recompilar y volver a mirar la página.
+- **Caso resuelto con la tabla 2.1 (2026-09-05).** Con el epígrafe corto la tabla seguía cayendo arriba de la página siguiente y partía el párrafo de la ecuación. Lo que funcionó, en este orden: `\begin{table}[!htbp]` (el `!` relaja los límites de tamaño), `\small` antes del `tabular` y una columna 3 mm más angosta para que entre en el espacio libre, y `\FloatBarrier` después de `\end{table}` (paquete `placeins`, ya cargado en `memorianueva.tex`) para que nunca pase de su párrafo. Si el flotante no entra, `\FloatBarrier` solo deja un hueco al pie de página: primero achicar, después barrera.
+- **Ancho de las figuras de mapa**: `width=\textwidth`, no 0.85. El autor pidió agrandar la 2.2 "para que vaya acorde al ancho del texto"; todas las figuras de página completa se alinean con los márgenes del texto.
 
 ### 26. Resumen: sin párrafo de "qué se hizo"
 
