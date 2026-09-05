@@ -12,7 +12,7 @@ Guía para trabajar en este repositorio. Idioma de trabajo: **español**. Toda l
 
 **Datos confirmados (para `portada.tex` y `memorianueva.tex`):**
 - Autor: Ing. Franco Marcelo Morero.
-- Directora: Dra. Carolina Salto, LISI -- FI-UNLPam.
+- Directora: Dra. Carolina Salto, LISI -- FI-UNLPam. En la portada va solo `(UNLPam)` (corrección de la cátedra); la pertenencia completa puede ir en el cuerpo del cap. 1.
 - Cliente: Ing. Pablo M. Vázquez, INTA EEA Anguil.
 - Jurados: **pendientes** (pedir al usuario; no inventar).
 - Defensa pública: diciembre de 2026.
@@ -129,8 +129,8 @@ Cinco capítulos, nombres fijos. Páginas estimadas entre paréntesis. Cada cap�
 ### Tipografía
 - **No usar negritas ni subrayado** en párrafos. Negritas solo en encabezados de tablas (`\textbf{}` en la fila de títulos).
 - **Itálicas** (`\textit{}`) para palabras en idioma extranjero, al menos la primera vez: *dataset*, *pipeline*, *transfer learning*, *baseline*.
-- "Comillas" (`` ``...'' ``) para términos inventados o citas textuales.
-- Siglas: explicarlas en el cuerpo del texto la primera vez, con la forma extranjera en itálica y la traducción: RTOS (*Real Time Operating System*, sistema operativo de tiempo real). No usar sección de glosario. Alternativa: nota al pie.
+- "Comillas" (`` ``...'' ``) **solo para citas textuales**. Un término acuñado por otro autor (`desierto de predictibilidad`) va sin comillas y sin itálica: la cátedra las marcó como error.
+- Siglas: explicarlas en el cuerpo del texto la primera vez, **siempre con el mismo orden: sigla y luego la expansión entre paréntesis**, la extranjera en itálica: `S2S (\textit{Subseasonal to Seasonal})`, `RPSS (\textit{ranked probability skill score})`. Nunca al revés (`\textit{National Oceanic and Atmospheric Administration} (NOAA)` fue marcado por la cátedra). Después de definida, usar solo la sigla; no volver a expandirla. No usar sección de glosario. Ver la regla 18.
 
 ### Listas
 - Ítems de `itemize` y `enumerate`: cada ítem comienza con mayúscula y termina con punto.
@@ -138,7 +138,7 @@ Cinco capítulos, nombres fijos. Páginas estimadas entre paréntesis. Cada cap�
 ### Figuras
 - Nunca insertar una figura antes de su primera referencia en el texto.
 - Toda figura lleva `\caption{}` y `\label{fig:...}`; el epígrafe termina con punto.
-- Figura + epígrafe deben entenderse sin leer el cuerpo: epígrafe detallado; si la figura usa abreviaturas, aclararlas en el epígrafe o en la figura.
+- **Epígrafe corto** (una o dos líneas): qué muestra la figura y la fuente. La explicación del mecanismo, las leyendas de siglas y el detalle de las variables van en el párrafo que presenta la figura, **nunca en el epígrafe** (la cátedra devolvió los epígrafes de la figura 1.1 y la tabla 2.1 por largos). Si la figura usa abreviaturas, se aclaran en el texto antes de la figura.
 - Texto dentro de las figuras siempre en español (traducir lo posible aun en figuras reproducidas). Figura tomada o adaptada de terceros: la fuente va como nota al pie (`\protect\footnotemark` en el epígrafe + `\footnotetext{Fuente: adaptado de \citep{clave}.}` tras el entorno `figure`), **citando una entrada de `references.bib` con la URL, nunca la URL suelta** (rompe el layout).
 - Diagramas propios: limpios, sin fondos de color, flechas de sentido único, tipografía uniforme, dentro de los márgenes. En capturas o fotos, rotular los componentes sobre la imagen.
 - Tipografía claramente legible. Preferir vectorial (`.pdf`) o TikZ inline. Archivos en `Figures/`, incluir con `\includegraphics[width=...]{./Figures/nombre}`.
@@ -304,7 +304,7 @@ Resultado de 26 subagentes sobre `../docs/`, `../desarrollo/`, `../plan_trabajo/
 
 **Decisiones del usuario ya tomadas (no reabrir):** portada CABA diciembre 2026; agradecimientos con texto propio, sin dedicatoria; objetivos sin cota numérica; sin tabla comparativa en 1.3; sin referencias a capítulos no escritos; el servicio web y la interfaz de consulta **sí** son objetivo del trabajo (objetivo específico 6) y salieron de las exclusiones. Cifras económicas: 2008-09 con `necco2021sequias`; 2018 corregida a la sequía 2017-2018 (−31 % soja, −20 % maíz, USD 3400 M, `nasa2018sequia`) porque los USD 6000 M del charter no se pudieron verificar; 2022-23 con `crea2023sequia`, `reuters2023investing` y `bcr2023sequia`. La entrada del documento del cliente (`vazquez2025pronoseq`) fue **eliminada** del `.bib` por el autor: ninguna cifra debe depender de ella.
 
-**Decisiones del cap. 2 (2026-08-31, no reabrir):** sin sección de requerimientos (regla de la cátedra confirmada por las notas TTFA del autor; si se consideran fundamentales van como anexo + validación en el cap. 4). **ERA5/ERA5-Land no se mencionan en la memoria ni en el `.bib`** (los descargadores existen pero los datos no integran el dataset; lo no integrado no se cuenta, criterio a sostener en el cap. 3). *Transfer learning* no se menciona; solo "sin partir de modelos preentrenados". Las figuras 2.1-2.3 citan su fuente al final del epígrafe ("Elaborada con Google Earth \citep{google2026earth}."), **nunca** con `\footnotemark`/`\footnotetext` (las notas caen en otra página o arriba del flotante y el autor lo rechazó). Hardware real de 2.3: MacBook Pro, Apple M1 Pro, 16 GB, "sin GPU **dedicada**" (el M1 trae GPU integrada). Inicio de la serie ENSO `wksst9120.for` = septiembre de 1981 (el "9120" es la base climatológica). `fan2008cpctemp` se cita en par con `psl2026cpctemp` (el paper es mensual, el producto diario se cita aparte). `bergmeir2012crossvalidation` respalda la validación por bloques, no la premisa del sobreajuste (esa va con `roberts2017crossvalidation`).
+**Decisiones del cap. 2 (2026-08-31, no reabrir):** sin sección de requerimientos (regla de la cátedra confirmada por las notas TTFA del autor; si se consideran fundamentales van como anexo + validación en el cap. 4). **ERA5/ERA5-Land no se mencionan en la memoria ni en el `.bib`** (los descargadores existen pero los datos no integran el dataset; lo no integrado no se cuenta, criterio a sostener en el cap. 3). *Transfer learning* no se menciona; solo "sin partir de modelos preentrenados". Las figuras 2.1-2.3 citan su fuente al final del epígrafe ("Figura elaborada con Google Earth \citep{google2026earth}."), **nunca** con `\footnotemark`/`\footnotetext` (las notas caen en otra página o arriba del flotante y el autor lo rechazó). Hardware real de 2.3: MacBook Pro, Apple M1 Pro, 16 GB, "sin GPU **dedicada**" (el M1 trae GPU integrada). Inicio de la serie ENSO `wksst9120.for` = septiembre de 1981 (el "9120" es la base climatológica). `fan2008cpctemp` se cita en par con `psl2026cpctemp` (el paper es mensual, el producto diario se cita aparte). `bergmeir2012crossvalidation` respalda la validación por bloques, no la premisa del sobreajuste (esa va con `roberts2017crossvalidation`).
 
 ## Criterios de escritura del autor (de las correcciones del cap. 1, 2026-08-30)
 
@@ -349,11 +349,12 @@ Verificar **toda** URL y DOI antes de escribirlos (`WebFetch`), y que la fuente 
 - `hdl.handle.net` devuelve HTTP 500: usar la URL directa del repositorio (`http://repositorio.smn.gob.ar/handle/...`).
 - "Garreaud et al. 2021, Subtropical blocking" **no existe**: verificar en Crossref antes de citar algo que aparezca en un documento del cliente.
 - Afirmar "con minutos de cómputo" sin decir de qué (era el tiempo de generar el pronóstico, no de entrenar).
+- **Antes de resumir un paper en una oración, leerlo (subagente con WebFetch al texto completo) y citar solo lo que afirma**; lo que "todo el mundo sabe" de un método no se le atribuye a una cita que no lo dice.
 
 ### 5. Nada de causalidad inventada ni de repetir lo ya dicho
 
 - Mal: `Sobre esa base los sistemas operativos extendieron sus horizontes: la versión 12 del GEFS corre 31 simulaciones hasta 35 días...` (la base de datos S2S no causó la extensión, y los horizontes ya se dieron en 1.1).
-- Bien: `Entre esos centros están los dos sistemas ya mencionados: el GEFS aporta 31 simulaciones por corrida y el rango extendido del ECMWF, 101.`
+- Bien: `Entre esos centros están los dos sistemas ya mencionados: el GEFS, con 31 miembros por corrida, y el sistema de pronóstico extendido del ECMWF, con un ensamble de 101 miembros.` (la versión con el "101" suelto al final la devolvió la cátedra: una cifra nunca queda colgada por elipsis; se repite el sustantivo).
 
 ### 6. Enlazar párrafos, no dejarlos sueltos
 
@@ -368,7 +369,7 @@ Las aclaraciones van dentro del elemento que aclaran, no en el párrafo siguient
 - **Sin dos puntos** cuando puede ser punto seguido (`la salida útil es una probabilidad. La pregunta ya no es...`).
 - **Sin tablas** si no aportan: eliminó la tabla comparativa del estado del arte (el xlsx la sugiere, pero 3 de las 4 memorias CEIA aprobadas no la tienen). Si no hay ninguna tabla en el documento, **comentar `\listoftables`** para que no quede un índice vacío.
 - **Sin referencias a capítulos que aún no existen**: nada de `\ref{Chapter2}`..`\ref{Chapter5}` mientras esos capítulos sean esqueletos, ni párrafo de recorrido al final del capítulo.
-- La palabra **miembro** (de un ensamble) le desagrada: usar **simulaciones**.
+- **Miembro** vs. **simulaciones** (de un ensamble): el autor prefería "simulaciones", pero aceptó "miembros" en la redacción que propuso la cátedra para el estado del arte. Usar la que ya esté en el párrafo; no mezclar las dos en la misma oración.
 - Etiqueta de eje en TikZ: separarla de la última marca (`\node[anchor=north east] at (17.5,-0.62)`), no dejarla pisando el número.
 
 ### 8. Alcance: decir lo que se hizo, no lo que se planeó
@@ -443,7 +444,70 @@ Prefiere `enumerate`/`itemize` a los párrafos "En primer lugar... En segundo lu
 
 ### 17. Figuras de mapas (Google Earth)
 
-Flujo asentado con las figuras 2.1-2.3: partir de los originales de `../desarrollo/notebooks/images/`, recortar el panel de UI y el limbo terrestre ("aro de luz"), y redibujar los rótulos ilegibles con PIL (Arial Bold, amarillo `(255,228,80)` con borde oscuro, tamaño ~22 px por cada 1000 px de ancho), en español (Brasil, Perú). Para borrar rótulos sobre celdas de color: relleno por columna; degradé vertical solo si la franja no pisa un límite entre celdas (si lo pisa, color plano de la celda que contiene el texto). Sobre fondo satelital no se borra: se dibuja encima centrado en el rótulo viejo. La fuente va al final del epígrafe (`Elaborada con Google Earth \citep{google2026earth}.`); nunca `\footnotemark`/`\footnotetext` (quedan en otra página o arriba del flotante `[b]`). `\mbox{}` para nombres que no deben cortarse con guion (FastAPI).
+Flujo asentado con las figuras 2.1-2.3: partir de los originales de `../desarrollo/notebooks/images/`, recortar el panel de UI y el limbo terrestre ("aro de luz"), y redibujar los rótulos ilegibles con PIL (Arial Bold, amarillo `(255,228,80)` con borde oscuro, tamaño ~22 px por cada 1000 px de ancho), en español (Brasil, Perú). Para borrar rótulos sobre celdas de color: relleno por columna; degradé vertical solo si la franja no pisa un límite entre celdas (si lo pisa, color plano de la celda que contiene el texto). Sobre fondo satelital no se borra: se dibuja encima centrado en el rótulo viejo. La fuente va al final del epígrafe, con la fórmula `Figura elaborada con Google Earth \citep{google2026earth}.` (la cátedra corrigió "Elaborada" por "Figura elaborada"); nunca `\footnotemark`/`\footnotetext` (quedan en otra página o arriba del flotante `[b]`). `\mbox{}` para nombres que no deben cortarse con guion (FastAPI).
+
+## Correcciones de la cátedra sobre los caps. 1 y 2 (revisión del 2026-09-04, Lionel Gutiérrez)
+
+Primera devolución externa. Todos los comentarios fueron de **forma**, no de contenido: el texto se entiende, pero la cátedra marca cada desvío de un criterio único. El autor aplicó los del cap. 1 (portada, resumen y `Chapter1.tex`); los del cap. 2 siguen pendientes (ver lista al final). **Estas reglas se aplican en todo capítulo nuevo antes de mostrarlo.**
+
+### 18. Siglas: sigla primero, expansión entre paréntesis, una sola vez
+
+- Formato único en toda la memoria: `INTA (Instituto Nacional de Tecnología Agropecuaria)`, `GFS (\textit{Global Forecast System})`. La cátedra marcó como error el orden inverso (`\textit{Global Forecast System} (GFS)`) y pidió "unificar criterios y controlar todos los casos".
+- Una vez definida, la sigla se usa siempre sola. Volver a escribir "Organización Meteorológica Mundial" después de haber definido OMM fue marcado ("ya la mencionaste antes, usaría la sigla directamente").
+- Si la sigla es de otro capítulo pero el lector la va a leer en este, igual vale la definición previa: no se redefine.
+- Antes de entregar: `grep -o '\\textit{[^}]*} ([A-Z][A-Za-z0-9+]*)' Chapters/*.tex` debe dar vacío (expansión-primero), y cada sigla debe aparecer expandida una sola vez en todo el documento.
+
+### 19. Nada de símbolos matemáticos ni fechas numéricas en la prosa
+
+- `$\geq$\,30\,mm` en un párrafo → `mayor o igual a 30 mm`. `$\leq$\,5\,mm` → `menor o igual a 5 mm`. Los símbolos quedan para ecuaciones y figuras (en la figura 1.1 se aceptaron).
+- Fechas en letras: `15 de enero de 1982`, nunca `15/01/1982` ("queda más prolijo").
+- Ecuaciones: sin coma ni punto dentro del entorno `equation` después del paréntesis de cierre (`\right),` fue marcado "quitar"). La puntuación va en el texto siguiente ("donde...") o se omite.
+
+### 20. Puntuación que la cátedra corrige sistemáticamente
+
+- **Coma antes de "y"**: no va cuando une dos oraciones o cierra una enumeración simple (`El índice se calcula para cualquier día y la sequía previa es...`; `su uso en investigación y el conjunto del INTA`: la cátedra marcó "sin coma"). Sí va cuando la enumeración tiene ítems que ya contienen "y" y hace falta separar el último (`las fuentes de datos y las variables del modelo, las técnicas de aprendizaje automático aplicadas, y las herramientas y la infraestructura`: la cátedra la agregó). Criterio: coma antes de "y" solo para desambiguar.
+- **Sin punto y coma** en prosa: `no tiene registro; el resto` → la cátedra puso coma; si las dos partes son oraciones completas, punto seguido. Coincide con la regla 11.
+- **Inciso entre dos comas**: `Los predictores son, además, de distinto tipo`, no `son además de distinto tipo`.
+- **Sin comillas** salvo cita textual (regla en Tipografía).
+
+### 21. Epígrafes cortos; la explicación va en el texto
+
+- El epígrafe dice qué se ve y de dónde salió, en una o dos líneas. La cátedra devolvió el de la figura 1.1 ("todo esto no va en el epígrafe, que quede explicado en el texto y el epígrafe sea algo corto") y el de la tabla 2.1 ("podés explicar estas referencias antes en el texto cuando presentas la figura así el lector tiene la referencia").
+- Las leyendas de siglas (`CPC: Climate Prediction Center; OISST: ...`) se resuelven definiendo las siglas en el párrafo que presenta la tabla, con el formato de la regla 18. Si eso ya está hecho, el epígrafe no las repite.
+- Frases de mecanismo (`La precipitación y la humedad relativa entran al modelo como media de área sobre este recuadro`) se sacan del epígrafe ("esto quitalo") y, si hacen falta, van al párrafo previo.
+- Fuente de figuras propias con herramienta externa: `Figura elaborada con Google Earth \citep{...}.`
+- Esto **reemplaza** la pauta vieja de "epígrafe detallado, entendible sin el cuerpo": prevalece la corrección de la cátedra.
+
+### 22. Nombrar el tema concreto, no la categoría
+
+- Título de sección: `Introducción general al pronóstico meteorológico`, no `Introducción general al tema` ("acá poné al pronóstico meteorológico o a qué tema específico se hace la introducción"). Vale para toda sección: el título dice de qué habla.
+- Lugares y fenómenos con su sustantivo la primera vez: `el norte de la provincia de La Pampa`, `el fenómeno El Niño-Oscilación del Sur`, `el estado del fenómeno del Niño`, `la sequía de los años 2008-2009`. Las siguientes menciones pueden ir cortas.
+- Cifras nunca por elipsis (`..., 101`): repetir el sustantivo (`con un ensamble de 101 miembros`).
+
+### 23. Deícticos y verbos que la cátedra rechaza
+
+- `Este escenario justifica un enfoque...`: "Este" al inicio de párrafo refiriendo a todo lo anterior fue marcado, y `justifica` también ("reemplazar por otra palabra más correcta"). Alternativas: `Por esas razones se eligió un enfoque...`, `Ese conjunto de limitaciones llevó a...`.
+- Párrafo que introduce el enfoque propio: "falta introducir un poco más al lector". Antes de decir "se usa aprendizaje automático" hay que decir que existen varios métodos que mejoran a los modelos dinámicos y por qué se elige uno. Una oración puente alcanza.
+- Conectores de enumeración cortos: `mientras que los estudios...` en vez de `y los estudios...` cuando la segunda parte contrasta con la primera.
+
+### 24. Listas: mismo formato en todos los ítems
+
+- Ítem con nombre y desarrollo: `Variables locales: la sequía previa ..., la cantidad de días ... y la humedad relativa media de 5 días.` Dos puntos y minúscula tras el nombre, no `Variables locales. La sequía previa...`. La cátedra pidió "igual formato en puntos siguientes": una vez elegido, todos los ítems de la lista lo siguen.
+- Sigue valiendo la regla de la cátedra original: cada ítem empieza con mayúscula y termina en punto.
+
+### 25. Flotantes: nunca un párrafo aislado entre dos flotantes
+
+- Con `[htbp]` LaTeX puede dejar un párrafo de cuatro líneas entre una tabla y una figura ("cuidado que te quedó este párrafo en medio de la imagen y tabla... lo importante que no queden párrafos en medio de figura y/o tablas"). Al mirar el PDF renderizado (regla 9), controlar que cada flotante quede pegado al texto que lo presenta y que entre dos flotantes haya o bien nada o bien un bloque de texto completo.
+- Soluciones en orden de preferencia: reordenar los párrafos para que la mención al flotante quede justo antes; `\FloatBarrier`; achicar la imagen (`width=.7\textwidth`) para que entre en la misma página que su párrafo ("fijate si podés subir esto arriba así no queda tan lejos del texto, sino achicá un poquito la imagen"); `\clearpage` solo como último recurso.
+- Cuando se saca texto de un epígrafe (regla 21), la tabla se achica y puede subir: recompilar y volver a mirar la página.
+
+### 26. Resumen: sin párrafo de "qué se hizo"
+
+La cátedra quitó del resumen el párrafo que enumeraba lo automatizado y la validación ("quitar esto"). El resumen queda en dos partes: qué es el sistema y para quién, y qué conocimientos de la especialización se aplicaron. Redacción fijada: `Para su implementación fueron fundamentales los conocimientos adquiridos durante la especialización en...` ("durante" evita "en... en").
+
+### 27. Portada
+
+Pertenencia de la directora solo con la sigla de la universidad: `Dra. Carolina Salto (UNLPam)`, sin laboratorio ni facultad ("dejarías solo UNLPam que es la sigla de la Universidad").
 
 ## Como escribir correctamente
 
