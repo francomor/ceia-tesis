@@ -6,6 +6,7 @@ import datetime
 
 from flows.gates import (
     evaluate_coverage,
+    notify_reload,
     resolve_build_days,
     results_to_dicts,
     summarize_results,
@@ -85,3 +86,15 @@ def test_evaluate_coverage_old_holes_only_warn() -> None:
     errors, warnings = evaluate_coverage(missing, WINDOW_START, max_missing=3)
     assert errors == []
     assert len(warnings) == 1 and "histórico" in warnings[0]
+
+
+def test_notify_reload_ok() -> None:
+    assert notify_reload("http://localhost:8000/reload", lambda _url: 200) == "API recargada (200)"
+
+
+def test_notify_reload_no_propaga_excepcion() -> None:
+    def _post(_url: str) -> int:
+        raise OSError("Connection refused")
+
+    msg = notify_reload("http://localhost:8000/reload", _post)
+    assert msg == "API no disponible: OSError: Connection refused"

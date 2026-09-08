@@ -111,3 +111,18 @@ def evaluate_coverage(
         else:
             warnings.append(msg)
     return errors, warnings
+
+
+def notify_reload(url: str, post: Callable[[str], int]) -> str:
+    """Avisa a la API que hay un modelo nuevo. Best-effort: nunca lanza.
+
+    ``post(url)`` hace el POST y devuelve el código HTTP; el flow inyecta un
+    cliente de ``urllib.request``. Un ``url`` vacío desactiva el aviso.
+    """
+    if not url:
+        return "recarga de la API desactivada"
+    try:
+        code = post(url)
+    except Exception as exc:  # noqa: BLE001 - aviso best-effort, el flow no debe fallar
+        return f"API no disponible: {type(exc).__name__}: {exc}"
+    return "API recargada (200)" if code == 200 else f"API respondió {code}"

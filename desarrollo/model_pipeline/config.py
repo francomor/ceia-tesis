@@ -50,6 +50,17 @@ XGB_FIXED = {
 }
 
 
+# Random Forest de comparación (`train_rf`): receta fija del notebook 03 (V1 del
+# cliente, 800 árboles y peso 2:1 al evento), sin búsqueda de hiperparámetros. Solo
+# cambia el estimador: el protocolo (folds, umbral, test, hindcast) es el del global.
+RF_PARAMS: dict[str, Any] = {
+    "n_estimators": 800,
+    "class_weight": {0: 1, 1: 2},
+    "random_state": SEED,
+    "n_jobs": -1,
+}
+
+
 def suggest_params(trial: Any) -> dict[str, Any]:
     """Optuna search space. ``scale_pos_weight`` replaces the client's V5
     ``classwt_pos`` grid {1.5, 2, 3}, tuned continuously instead."""

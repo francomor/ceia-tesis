@@ -18,8 +18,10 @@ re-exported by ``shared/__init__.py`` on purpose: the downloaders keep importing
 
 from __future__ import annotations
 
+import csv
 import datetime
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -138,6 +140,7 @@ def publish_artifacts(
 
     serving = Path(serving_dir) if serving_dir is not None else config.MODELS_DIR / SERVING_SUBDIR
     serving.mkdir(parents=True, exist_ok=True)
+    _archive_previous(serving)
 
     atomic_write(serving / MODEL_JOBLIB, model_path.read_bytes())
 
@@ -151,7 +154,74 @@ def publish_artifacts(
     if flow_run_id is not None:
         card["flow_run_id"] = flow_run_id
     mp_artifacts.save_json(serving / MODEL_CARD, card)
+    _append_history(serving, card)
     return serving
+
+
+# --------------------------------------------------------------------------- #
+# Versionado de la publicación: la versión anterior se conserva y cada corrida
+# deja una fila de desempeño en un CSV legible. Rollback = copiar la carpeta de
+# ``versiones/`` sobre ``serving/`` y ``POST /reload``.
+# --------------------------------------------------------------------------- #
+VERSIONS_SUBDIR = "versiones"
+HISTORY_CSV = "historial.csv"
+_HISTORY_COLS = (
+    "published_at", "created", "dataset_hash", "flow_run_id", "model", "pipeline_version",
+    "n_train", "n_test", "cv_auc", "thr_NDJF", "thr_MAMJ", "thr_JASO",
+    "test_AUC", "test_HSS", "test_Brier", "test_sensitivity", "test_specificity",
+)  # fmt: skip
+
+
+def _archive_previous(serving: Path) -> Path | None:
+    """Copy the currently served artifacts to ``versiones/<created>_<hash8>/``.
+
+    No-op if nothing is published yet or that version is already archived.
+    """
+    card = mp_artifacts.load_json(serving / MODEL_CARD)
+    if card is None:
+        return None
+    stamp = str(card.get("created", "sin-fecha")).replace(":", "-")
+    dest = serving.parent / VERSIONS_SUBDIR / f"{stamp}_{str(card.get('dataset_hash', ''))[:8]}"
+    if dest.exists():
+        return dest
+    dest.mkdir(parents=True)
+    for name in (MODEL_JOBLIB, MODEL_JSON, MODEL_CARD):
+        if (serving / name).exists():
+            shutil.copy2(serving / name, dest / name)
+    return dest
+
+
+def _append_history(serving: Path, card: dict[str, Any]) -> Path:
+    """Append one row per publish to ``historial.csv`` (header on first write)."""
+    path = serving.parent / HISTORY_CSV
+    overall = card.get("test", {}).get("overall", {})
+    thr = card.get("thresholds", {})
+    row = {
+        "published_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "created": card.get("created"),
+        "dataset_hash": str(card.get("dataset_hash", ""))[:8],
+        "flow_run_id": card.get("flow_run_id", ""),
+        "model": card.get("model", ""),
+        "pipeline_version": card.get("pipeline_version", ""),
+        "n_train": card.get("n_train", ""),
+        "n_test": card.get("n_test", ""),
+        "cv_auc": card.get("cv_auc", ""),
+        "thr_NDJF": thr.get("NDJF", ""),
+        "thr_MAMJ": thr.get("MAMJ", ""),
+        "thr_JASO": thr.get("JASO", ""),
+        "test_AUC": overall.get("AUC", ""),
+        "test_HSS": overall.get("HSS", ""),
+        "test_Brier": overall.get("Brier", ""),
+        "test_sensitivity": overall.get("sensitivity", ""),
+        "test_specificity": overall.get("specificity", ""),
+    }
+    new_file = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=_HISTORY_COLS)
+        if new_file:
+            writer.writeheader()
+        writer.writerow(row)
+    return path
 
 
 def load_feature_frame(dataset_csv: Path | None = None) -> pd.DataFrame:

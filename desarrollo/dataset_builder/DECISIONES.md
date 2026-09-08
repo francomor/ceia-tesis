@@ -282,3 +282,20 @@ nuevo; no se reutilizan los `.joblib` existentes. La salida se nombra `PRONOSEQ_
    PICO; (b) si la PPT de `PRONOSEQ_dataset_PICO.csv` viene **cruda o ya corregida** — esto afecta
    solo qué tan buena es la costura en el corte, no la estrategia.
 5. HR: ¿área-media (asumido) o punto General Pico? Validar contra los scripts R.
+
+## Aclaraciones de auditoría (2026-09-05)
+
+- **Climatología de Z500 para las anomalías es efectivamente 2021+.** `config.BLOCK_CLIM_REF =
+  (1980, 2020)` fija la ventana de referencia, pero GFS (fuente de z500) arranca en 2021: no hay
+  filas dentro de esa ventana y `pixel_climatology` cae al fallback `ref = cube` (todo el cubo
+  disponible, `blocking.py:165-166`). La climatología usada en la práctica es la de 2021 en
+  adelante, no la de 1980-2020.
+- **`TIBALDI_DLAT=6.5` no coincide con la separación real de los centros de banda.** Los bordes de
+  `BLOCK_LAT` (`config.py:57-61`) ubican los centros N/C/S cada 6,667° de latitud, no 6,5°.
+- **`BUILD_LOOKBACK_MONTHS` está en `None` por default.** Con eso, `BUILD_MIN_DATE` (`"2021-01-01"`)
+  es el que manda el corte de la ventana de salida; `BUILD_LOOKBACK_MONTHS` solo se usaría si
+  `BUILD_MIN_DATE` se vaciara.
+- **HR es solo 2021+ (fuente GFS), no ~40 años.** Corrige la decisión 1 de la tabla de arriba: esa
+  fila agrupaba tmax/HR entre las variables con "histórico completo", pero `HR_AVE_Tm5` viene de
+  GFS `sfc-rh` (ver "Decisiones del correo del cliente", punto 4) y por lo tanto está limitada al
+  mismo período 2021+ que bloqueos, `V850_T0` y `ADVEC_Tm5`.

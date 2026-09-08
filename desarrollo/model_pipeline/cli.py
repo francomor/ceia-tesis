@@ -1,6 +1,8 @@
-"""CLI ``model-pipeline``: subcomandos ``prepare`` y ``train``."""
+"""CLI ``model-pipeline``: subcomandos ``prepare``, ``train`` y ``train-rf``."""
 
 from __future__ import annotations
+
+from typing import Any
 
 import typer
 from rich.console import Console
@@ -77,7 +79,28 @@ def train(
     res = trn.train_global(
         force=force, n_trials=n_trials, hindcast=hindcast, reuse_params=reuse_params
     )
+    _report(res, "XGBoost global PRONOSEQ — test por estación")
 
+
+@app.command("train-rf")
+def train_rf(
+    force: bool = typer.Option(False, "--force", help="Re-entrenar aunque el cache esté vigente."),
+    hindcast: bool = typer.Option(
+        True,
+        "--hindcast/--no-hindcast",
+        help="Incluir la tabla de hindcast rolling (métrica robusta).",
+    ),
+) -> None:
+    """Entrena el Random Forest de comparación con el mismo protocolo que ``train``."""
+    from . import train_rf as trf
+
+    console.print("[bold]Random Forest de comparación[/bold]: entrenando…")
+    res = trf.train_rf_global(force=force, hindcast=hindcast)
+    _report(res, "Random Forest de comparación PRONOSEQ — test por estación")
+
+
+def _report(res: dict[str, Any], title: str) -> None:
+    """Salida por consola común a ``train`` y ``train-rf``."""
     estado = (
         "cache"
         if res.get("cached")
@@ -88,7 +111,7 @@ def train(
         f"| train: {res['n_train']} filas"
     )
 
-    table = Table(title="XGBoost global PRONOSEQ — test por estación")
+    table = Table(title=title)
     columns = (
         "Estación",
         "AUC test",

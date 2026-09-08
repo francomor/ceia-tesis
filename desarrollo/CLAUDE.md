@@ -416,13 +416,14 @@ bloquea).
 
 Etapa de modelado que corre **después** de `dataset-build`: consume
 `data/curado/PRONOSEQ_dataset.csv` y entrena el **XGBoost global** del IS15d (las 3
-estaciones juntas). Dos subcomandos: `model-pipeline prepare` (corte estacional +
-imputación + splits) y `model-pipeline train` (Optuna + CV mensual + test + hindcast).
+estaciones juntas). Tres subcomandos: `model-pipeline prepare` (corte estacional +
+imputación + splits), `model-pipeline train` (Optuna + CV mensual + test + hindcast) y
+`model-pipeline train-rf` (Random Forest de comparación, mismo protocolo).
 El notebook `06_entrenamiento_xgboost.ipynb` es el driver interactivo (solo llama al
 paquete y grafica desde el JSON). Módulos: `config.py` (paths, política de splits,
 espacio Optuna), `metrics.py` (copia documentada de las funciones puras de
 `pronoseq_ml.py`: HSS, umbrales, predictoras por exclusión), `folds.py` (lógica pura
-de splits), `prepare.py`, `train.py`, `artifacts.py` (escritura atómica + cache),
+de splits), `prepare.py`, `train.py`, `train_rf.py`, `artifacts.py` (escritura atómica + cache),
 `cli.py`.
 
 Decisiones no obvias:
@@ -460,9 +461,20 @@ Decisiones no obvias:
    `PIPELINE_VERSION`. El storage sqlite de Optuna lleva el hash en el nombre del
    estudio: mismos datos → retoma trials; datos nuevos → estudio fresco. `--force`
    rehace; `--n-trials` amplía.
+8. **Random Forest de comparación (`train_rf.py`, CLI `model-pipeline train-rf`).** Segunda
+   familia de algoritmos bajo el **mismo** protocolo que el global: mismos splits, mismos 38
+   features, misma CV LOMO con purga, mismo umbral V5 por estación sobre las OOF, mismo test
+   y mismo hindcast. Solo cambia el estimador: `RandomForestClassifier` con la receta fija
+   del notebook `03` (`config.RF_PARAMS`: 800 árboles, `class_weight={0:1,1:2}`), sin Optuna
+   (`cv_auc` = media de AUC de los 12 folds OOF). Todo el protocolo se reutiliza de `train.py`
+   pasándole la fábrica del modelo (`_oof_predictions`/`_hindcast_rolling` aceptan `make_model`).
+   Escribe `results_rf.json` con el mismo esquema de claves que `results_global.json`
+   (`model="rf"`, `n_trials=0`; `importance_gain` guarda la importancia por impureza) y
+   `rf_global.joblib`. No entra al flow diario.
 
 Salidas: `data/curado/splits/` ({estación}_{train,test}.csv + manifest) y
-`data/modelos/` (`xgb_global.joblib`, `results_global.json`, `optuna_global.db`).
+`data/modelos/` (`xgb_global.joblib`, `results_global.json`, `optuna_global.db`,
+`rf_global.joblib`, `results_rf.json`).
 Los `results_{estación}.json` / `xgb_{estación}.joblib` viejos (v1, modelos
 estacionales) quedan en disco como referencia histórica: los notebooks `07`/`08` los
 leen. Tests puros en `tests/test_model_pipeline.py`.
@@ -500,7 +512,13 @@ Decisiones no obvias:
    la tabla de cobertura. Huecos históricos fuera de la ventana solo avisan.
 3. **Parámetros**: `--dias` (default 7), `--reuse-params` (default true), `--n-trials`,
    `--force-train`, `--rebuild` + `--include-history` (rebuild completo vs
-   `append_last()`), `--max-missing`. GPM: env `PPS_EMAIL`.
+   `append_last()`), `--max-missing`, `--api-url` (default `http://localhost:8000`,
+   vacío desactiva). GPM: env `PPS_EMAIL`.
+   **Recarga automática de la API**: tras `publish_artifacts` el step hace un POST vacío
+   a `<api-url>/reload` con `urllib.request` (timeout 5 s, sin dependencias nuevas) a
+   través de `gates.notify_reload` (pura, con el cliente HTTP inyectado). Es best-effort:
+   nunca lanza y el mensaje queda en el artefacto `reload_status` (`API recargada (200)`,
+   `API no disponible: ...`); sin ella la API sigue sirviendo el modelo viejo.
 4. **publish = contrato de serving, definido junto al lector.** El step delega en
    `shared.inference.publish_artifacts` (testeable sin Metaflow): copia atómica de
    `xgb_global.joblib` a `data/modelos/serving/`, export portable `xgb_global.json`
@@ -515,13 +533,17 @@ Decisiones no obvias:
    este bloquea la lectura de rutas `**/secrets` y Metaflow trae
    `metaflow/plugins/secrets/`. Correr el flow requiere `dangerouslyDisableSandbox`
    (además de la red para las descargas).
+7. **Disparo automático**: el flow lleva `@schedule(daily=True)` (solo actúa al desplegar en Argo/Step Functions; local inerte). Para una máquina propia está `flows/com.pronoseq.daily.plist` (launchd, 06:30), no instalado por defecto; ver README "Disparo automático".
+8. **Versionado de la publicación**: `publish_artifacts` archiva la versión anterior en `data/modelos/versiones/<created>_<hash8>/` y agrega una fila a `data/modelos/historial.csv` (`_archive_previous`, `_append_history` en `shared/inference.py`). Rollback manual = copiar la carpeta sobre `serving/` + `POST /reload`.
 
 ## `serving/` (API FastAPI)
 
 `serving/app.py` + `serving/schemas.py`:
-`GET /` (info), `GET /health`, `POST /predict` (`lon`/`lat`/`fecha` opcional; coordenada
-fuera de la región Pico → 422 con los límites; fecha sin features completas → 404; sin
-modelo publicado → 503), `POST /reload` (recarga artefactos tras el flow). Carga los
+`GET /` (frontend, alias `/app`), `GET /info` (metadatos del modelo), `GET /health`,
+`GET /series` (serie de 90 días para el gráfico), `POST /predict` (`lon`/`lat`/`fecha`
+opcional; coordenada fuera de la región Pico → 422 con los límites; fecha sin features
+completas → 404; sin modelo publicado → 503), `POST /reload` (recarga artefactos tras el
+flow). Carga los
 artefactos y el feature frame en el `lifespan`; si faltan, arranca igual en
 `not_ready`. Env: `PRONOSEQ_MODEL_DIR`, `PORT`.
 
@@ -571,13 +593,13 @@ Decisiones no obvias (validadas empíricamente contra los servidores, 2026-06):
      pluviómetros, ~1998 → hoy−~3.5 meses → serie histórica homogénea.
    - `nrt-late` (jsimpsonhttps, `/imerg/gis/{Y}/{M}/`): IMERG Late near real-time → llena
      el tramo reciente que Final aún no procesó.
-   - `--source auto` (default) elige Final si `FINAL_MIN ≤ fecha ≤ hoy−FINAL_LAG_DAYS`,
-     si no `nrt-late` (`resolve_source`). Cuando el primario es Final, la `Unit` lleva
-     `fallbacks=("nrt-late",)`: si Final da unavailable (p. ej. el `404 (listado)` de
-     arthurhou desde AR), `download_unit` **reintenta solo `nrt-late`** y guarda
-     `imerg.nrt-late.{fecha}.liquid.tif` (verificado 2026-06). El resume chequea todos los
-     candidatos, así que un Final ya cubierto por el fallback no se re-descarga. Con VPN US
-     Final responde y se usa el primario → near-real-time se reemplaza luego por el calibrado.
+   - `--source auto` (default) resuelve la fuente **al planificar la unidad**, una sola vez:
+     Final si `FINAL_MIN ≤ fecha ≤ hoy−FINAL_LAG_DAYS`, si no `nrt-late` (`resolve_source`).
+     La `Unit` solo lleva `date`/`source`, sin lista de fallbacks; si el listado de Final da
+     `404` desde Argentina (p. ej. arthurhou), `download_unit` **no reintenta con otra
+     fuente**: el resultado queda `unavailable` y hay que forzar `--source nrt-late` a mano.
+     Con VPN US Final responde y se usa directo → near-real-time se reemplaza luego por el
+     calibrado.
    - GES DISC descartado: requiere token Earthdata (`.netrc`/OAuth), más complejo.
 
 3. **No hardcodear nombres: crawl + regex.** El nombre exacto varía por versión y servidor.

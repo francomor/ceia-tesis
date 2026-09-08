@@ -20,8 +20,9 @@ def enso_anom_lag(nino12_weekly: pd.Series, lag: int = config.ENSO_LAG) -> pd.Se
     the next observation (forward-fill) to get a daily series. Then ``shift(lag)`` moves
     every value ``lag`` rows forward, so each day carries the anomaly from ``lag`` days
     earlier (the ENSO effect on regional rainfall arrives with a delay). With the default
-    ``lag=7`` (``Tm7``), today's row holds the anomaly of one week ago; the first ``lag``
-    rows are NaN because no value exists that far back.
+    ``lag=6`` (``config.ENSO_LAG``), today's row holds the anomaly from 6 days ago; the
+    column is still named ``Tm7`` for historical reasons (client's own misnomer). The
+    first ``lag`` rows are NaN because no value exists that far back.
     """
     daily = nino12_weekly.resample("D").ffill()  # weekly -> daily (hold each value)
     return daily.shift(lag)  # each day = anomaly from `lag` days ago

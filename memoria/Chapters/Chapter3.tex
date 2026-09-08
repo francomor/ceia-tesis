@@ -3,4 +3,343 @@
 \chapter{Diseño e implementación}
 \label{Chapter3}
 
-\textcolor{red}{PENDIENTE: capítulo por redactar.}
+En este capítulo se presenta el diseño y la implementación del sistema PRONOSEQ. Primero se describe la arquitectura general y la función de cada bloque. Después se detallan el \textit{pipeline} de datos, la arquitectura del modelo y su entrenamiento. Por último se describen la orquestación de la corrida diaria y el servicio web con la interfaz de consulta.
+
+
+%----------------------------------------------------------------------------------------
+\section{Arquitectura general del sistema}
+\label{sec:arquitectura}
+
+En esta sección se describe la arquitectura del sistema. Todos los días el sistema descarga los datos, construye el conjunto curado, reentrena el modelo y publica la predicción. El resultado de cada corrida queda guardado junto con los datos y los parámetros que lo produjeron, de modo que un pronóstico se puede reproducir y verificar más tarde.
+
+El sistema se organizó en cuatro bloques, tres de procesamiento y uno de orquestación. Los descargadores y el paquete \texttt{dataset\_builder} arman el conjunto de datos y lo verifican contra el conjunto histórico del INTA. El paquete \texttt{model\_pipeline} compara familias de algoritmos, fija los umbrales de alerta y evalúa el modelo. El paquete \texttt{flows} ejecuta la corrida diaria sin intervención. El paquete \texttt{serving} expone el servicio web y la interfaz de consulta sobre el mapa.
+
+En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que siguen los datos entre ellos. Se observa que los datos avanzan en una sola dirección, desde las fuentes públicas hacia el servicio web y que la orquestación atraviesa los tres bloques de procesamiento sin formar parte de ninguno.
+
+\begin{figure}[!ht]
+    \centering
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2mm]},
+        caja/.style={draw=black!60, fill=white, rounded corners=1pt, align=center, inner sep=3pt},
+        dato/.style={caja, fill=black!12},
+        rotulo/.style={anchor=west, black!70},
+        flecha/.style={->, draw=black!60},
+        punteada/.style={dotted, thick, draw=black!60}]
+
+    % fondos de las tres bandas y de la franja de orquestación
+    \fill[black!5, rounded corners=3pt] (2.0,0.4) rectangle (17.45,-4.0);
+    \fill[black!5, rounded corners=3pt] (2.0,-4.4) rectangle (17.45,-9.6);
+    \fill[black!5, rounded corners=3pt] (2.0,-10.4) rectangle (17.45,-12.6);
+    \fill[black!5, rounded corners=3pt] (0,0.4) rectangle (1.6,-9.6);
+
+    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,0.05) {ingesta de datos};
+    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,-4.75) {preparación y modelado};
+    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,-10.75) {servicio};
+
+    % franja transversal de orquestación diaria
+    \node[align=center, rotate=90, text width=8.6cm] at (0.8,-4.6)
+        {orquestación diaria \texttt{flows/daily\_flow.py}};
+    \draw[decorate, decoration={brace, mirror, amplitude=4pt}, draw=black!60]
+        (1.75,0.35) -- (1.75,-9.55);
+
+    % banda 1: los cinco descargadores sobre la infraestructura común
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl1) at (6.2,-1.5) {GFS\\ \texttt{gfs-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl2) at (8.65,-1.5) {GPM IMERG\\ \texttt{gpm-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl3) at (11.1,-1.5) {OISST\\ \texttt{sst-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl4) at (13.55,-1.5) {temperatura máxima\\ \texttt{tmax-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl5) at (16.0,-1.5) {índices\\ \texttt{index-download}};
+    \node[caja, text width=2.1cm, minimum height=1.35cm, font=\scriptsize, dash pattern=on 2pt off 1.5pt] (shared) at (3.5,-1.5)
+        {infraestructura común\\ \texttt{shared}};
+
+    \node[dato, text width=10.9cm, minimum height=0.7cm, font=\scriptsize] (crudos) at (11.1,-3.3)
+        {archivos crudos \texttt{data/}};
+
+    % la infraestructura común da servicio a los cinco descargadores
+    \draw[punteada] (shared.north) -- (3.5,-0.55) -- (16.0,-0.55);
+    \foreach \n in {dl1,dl2,dl3,dl4,dl5} { \draw[punteada] (\n.north) -- ++(0,0.275); }
+    \foreach \n in {dl1,dl2,dl3,dl4,dl5} { \draw[flecha] (\n.south) -- (\n.south |- crudos.north); }
+
+    % banda 2: construcción del conjunto de datos y modelado
+    \node[caja, text width=2.7cm, minimum height=1.05cm, font=\scriptsize] (dsb) at (5.75,-6.2) {\texttt{dataset\_builder}};
+    \node[dato, text width=3.3cm, minimum height=1.05cm, font=\scriptsize] (csv) at (10.0,-6.2)
+        {conjunto curado\\ \texttt{PRONOSEQ\_dataset.csv}};
+    \node[caja, text width=2.7cm, minimum height=1.05cm, font=\scriptsize] (mp) at (14.2,-6.2) {\texttt{model\_pipeline}};
+    \node[dato, text width=3.3cm, minimum height=1.0cm, font=\scriptsize] (inta) at (10.0,-8.5)
+        {histórico del INTA\\ 1982-2020};
+    \node[dato, text width=3.7cm, minimum height=1.0cm, font=\scriptsize] (art) at (14.2,-8.5)
+        {artefactos publicados\\ \texttt{data/modelos/serving/}};
+
+    \draw[flecha] (5.75,-3.65) -- (dsb.north);
+    \draw[flecha] (dsb) -- (csv);
+    \draw[flecha] (csv) -- (mp);
+    \draw[flecha] (inta) -- (csv);
+    \draw[flecha] (mp) -- (art);
+
+    % banda 3: servicio y consulta
+    \node[caja, text width=2.6cm, minimum height=1.0cm, font=\scriptsize] (api) at (10.0,-11.5) {API (FastAPI)};
+    \node[caja, text width=2.4cm, minimum height=1.0cm, font=\scriptsize] (web) at (13.6,-11.5) {página web (mapa)};
+    \node[caja, text width=1.3cm, minimum height=1.0cm, font=\scriptsize] (user) at (16.3,-11.5) {usuario};
+
+    \draw[punteada, ->] (art.south) -- (14.2,-10.0) -- (10.0,-10.0) -- (api.north);
+    \node[black!70, anchor=north, font=\scriptsize] at (12.1,-10.08) {recarga (\texttt{POST /reload})};
+    \draw[flecha, arrows={Stealth[length=2mm]-Stealth[length=2mm]}] (api) -- (web);
+    \draw[flecha, arrows={Stealth[length=2mm]-Stealth[length=2mm]}] (web) -- (user);
+
+    \end{tikzpicture}}
+    \shorthandon{<>}
+    \caption{Diagrama de la arquitectura general del sistema PRONOSEQ.}
+    \label{fig:arquitectura}
+\end{figure}
+
+El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. El quinto descarga los tres índices climáticos, la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
+
+Cada programa guarda los archivos en el directorio \texttt{data/} en su formato original, GRIB2, GeoTIFF, NetCDF o texto, sin transformarlos. La descarga queda así separada del cálculo de las variables. Si más adelante cambia la definición de alguna de ellas, alcanza con recalcularla sobre los archivos ya guardados, sin volver a bajar la serie completa.
+
+Los cinco descargadores comparten la infraestructura del paquete \texttt{shared}. Allí se implementó un cliente de descarga que hace hasta tres intentos por pedido, con una espera que crece entre uno y otro, para no reintentar sobre un servidor saturado. Los archivos se escriben primero con un nombre temporal y recién al terminar se los renombra, de modo que una interrupción nunca deja un archivo incompleto. Antes de pedir un archivo se verifica si ya está descargado, así una corrida repetida solo baja lo que falta. Al final el programa informa el resultado de cada archivo. Ningún archivo faltante o corrupto detiene el lote.
+
+El paquete \texttt{dataset\_builder} convierte los archivos crudos en el conjunto curado \texttt{PRONOSEQ\_dataset.csv}, un archivo CSV (\textit{comma-separated values}). Recorta cada campo al área de referencia, calcula las medias de área, las anomalías y los indicadores de bloqueo, y arma las ventanas de acumulación. La salida respeta un esquema fijo de 40 columnas, con nombres y orden invariables, que el resto del sistema toma como entrada. El mismo paquete resuelve la unión con el conjunto histórico del INTA, que aporta los años anteriores a 2021, período que el repositorio público del GFS no cubre.
+
+El paquete \texttt{model\_pipeline} toma ese archivo y produce los modelos. Prepara las variables, arma las particiones que respetan el orden temporal, busca los hiperparámetros, entrena el modelo XGBoost y el bosque aleatorio de comparación, define los umbrales de alerta de cada estación del año y mide su desempeño con los años que quedaron fuera del entrenamiento y con pronósticos reconstruidos para años pasados. Los modelos entrenados, las métricas y los parámetros elegidos se guardan en \texttt{data/modelos/}, y el modelo que queda en servicio se copia al subdirectorio \texttt{serving/}.
+
+El paquete \texttt{flows} contiene el flujo diario escrito en Metaflow \citep{netflix2026metaflow}. Ejecuta en orden la descarga, la construcción del conjunto de datos, la preparación, el entrenamiento y la publicación del modelo. Entre la descarga y la construcción se cuenta cuántos días faltan en cada serie. Si faltan más de los tolerados, la corrida se detiene. Así un día con datos faltantes no deja un modelo entrenado sobre una serie con huecos.
+
+El paquete \texttt{serving} expone el resultado. Consta de una API (\textit{application programming interface}) construida con FastAPI, que responde consultas de otros programas, y de una interfaz web contenida en un único archivo, que muestra la probabilidad sobre un mapa de la región \citep{ramirez2026fastapi}. La API responde en formato JSON (\textit{JavaScript Object Notation}), el mismo en el que lee los modelos que publica el flujo diario.
+
+El código es un único paquete de Python 3.12 con doce subpaquetes. Las dependencias se administran con uv, que anota las versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina. El cuidado al escribir los archivos, ya descrito para las descargas, se aplica también al conjunto de datos y a los modelos, de modo que una corrida interrumpida no deja nada a medio escribir. Cada paso es una función que el flujo llama directamente, lo que permite probarlo por separado. pytest corre las pruebas automáticas sin acceso a la red y mypy verifica los tipos en modo estricto.
+
+El desarrollo y el entrenamiento se hicieron en una computadora personal, una MacBook Pro con procesador Apple M1 Pro y 16\,GB de memoria, sin GPU (unidad de procesamiento gráfico) dedicada. No se usaron servicios de nube pagos. El modelo se entrenó sin hardware especializado. La Facultad de Ingeniería de la UNLPam había comprometido recursos de cómputo para el trabajo, que en esta etapa no hizo falta usar.
+
+
+%----------------------------------------------------------------------------------------
+\section{Pipeline de datos}
+\label{sec:pipelineDatos}
+
+En esta sección se describe el camino de los datos hasta el conjunto listo para entrenar. Tiene cuatro etapas. Primero se descargan los archivos crudos de cada fuente. Después se los convierte en una fila por día con las variables del modelo. La serie que resulta se une con el conjunto histórico del INTA. Por último se controla la calidad, se completan los huecos y se arman las particiones de entrenamiento y prueba.
+
+\subsection{Descarga de las fuentes públicas}
+
+Los cinco descargadores comparten el mismo flujo de trabajo, que se presenta en la figura~\ref{fig:flujoDescarga}. Cada uno recibe un rango de fechas y lo convierte en una lista de archivos por descargar, uno por día o por año según la fuente. Si el archivo ya está en disco, lo omite. Si falta, busca su dirección en el servidor. Cuando el organismo todavía no lo publicó, lo marca como no disponible y sigue con el siguiente. Cuando está, lo descarga con hasta tres intentos, con una espera que crece entre uno y otro. Si los tres fallan, lo marca con error. Al final valida el contenido y lo guarda.
+
+El archivo se escribe con la extensión \texttt{.part} y recién al terminar se lo renombra. Así una descarga interrumpida no deja un archivo a medias con el nombre definitivo, que la corrida siguiente daría por bueno. Cada archivo termina en uno de cuatro estados: descargado, omitido, no disponible o con error.
+
+\begin{figure}[!ht]
+    \centering
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[font=\footnotesize,
+        arr/.style={-{Stealth[length=2mm]}},
+        proc/.style={rectangle, draw=black!60, fill=white, rounded corners=1pt,
+                     text width=3.0cm, align=center, minimum height=1.0cm, inner sep=3pt},
+        term/.style={rectangle, rounded corners=6pt, draw=black!60, fill=black!12,
+                     text width=2.1cm, align=center, minimum height=0.7cm, inner sep=3pt},
+        dec/.style={diamond, draw=black!60, fill=black!8, align=center, font=\scriptsize,
+                    text width=2.9cm, aspect=3.0, minimum width=4.25cm,
+                    minimum height=1.42cm, inner sep=1pt},
+        res/.style={rectangle, draw=black!60, fill=black!12, rounded corners=1pt,
+                    text width=2.1cm, align=center, minimum height=0.7cm, inner sep=3pt},
+        linea/.style={draw=black!60, arr},
+        rotv/.style={anchor=west, font=\scriptsize, xshift=1.5pt},
+        roth/.style={above, font=\scriptsize, pos=0.45}]
+    \hyphenpenalty=10000\exhyphenpenalty=10000
+
+    % --- primera fila: planificación y localización del archivo ---
+    \node[term] (inicio) at (0,0) {inicio};
+    \node[proc] (lista)  at (3.6,0) {armar la lista de archivos};
+    \node[dec]  (d1)     at (8.2,0) {¿está en disco?};
+    \node[proc] (local)  at (14.2,0) {localizar el archivo remoto};
+
+    % --- segunda fila: descarga y guardado ---
+    \node[dec]  (d2)     at (0,-3.2) {¿está en el servidor?};
+    \node[proc] (baja)   at (5.2,-3.2) {descargar con hasta tres intentos};
+    \node[dec]  (d3)     at (9.6,-3.2) {¿falló?};
+    \node[proc] (valida) at (14.2,-3.2) {validar y guardar el archivo};
+
+    % --- resultados ---
+    \node[res] (romit) at (8.2,2.0) {omitido};
+    \node[res] (rnod)  at (0,-5.4) {no disponible};
+    \node[res] (rerr)  at (9.6,-5.4) {error};
+    \node[res] (rok)   at (14.2,-5.4) {descargado};
+
+    % --- camino de la primera fila ---
+    \draw[linea] (inicio) -- (lista);
+    \draw[linea] (lista) -- (d1);
+    \draw[linea] (d1) -- node[roth] {no} (local);
+    \draw[linea] (d1.north) -- node[rotv] {sí} (romit.south);
+
+    % --- paso de la primera fila a la segunda ---
+    \draw[linea] (local.south) -- (14.2,-1.75) -- (0,-1.75) -- (d2.north);
+
+    % --- camino de la segunda fila ---
+    \draw[linea] (d2) -- node[roth] {sí} (baja);
+    \draw[linea] (baja) -- (d3);
+    \draw[linea] (d3) -- node[roth] {no} (valida);
+    \draw[linea] (d2.south) -- node[rotv] {no} (rnod.north);
+    \draw[linea] (d3.south) -- node[rotv] {sí} (rerr.north);
+    \draw[linea] (valida.south) -- (rok.north);
+    \end{tikzpicture}}
+    \shorthandon{<>}
+    \caption{Diagrama de flujo de un descargador, común a las cinco fuentes.}
+    \label{fig:flujoDescarga}
+\end{figure}
+\FloatBarrier
+
+El rango de fechas se indica con la opción \texttt{--days} o con el par \texttt{--start} y \texttt{--end}, salvo en el de índices, que baja siempre la serie completa. Los archivos se piden en paralelo, con un tope propio de cada fuente que evita que el servidor corte la conexión por exceso de pedidos simultáneos. Cada fuente impone una particularidad en la descarga:
+
+\begin{itemize}
+    \item GFS: en lugar del archivo completo se lee el índice \texttt{.idx} que lo acompaña y se pide solo la parte del archivo donde están las dos variables que interesan. El resto del análisis no se descarga y el resultado es igual al del servicio de recorte de NOAA.
+    \item IMERG: el servidor del PPS pide autenticación con el correo registrado y entrega un archivo comprimido con varias capas, de las que se conserva solo la de precipitación líquida, \texttt{liquid.tif}. Para las fechas de más de 120 días se usa el producto Final, calibrado con pluviómetros, y para las recientes el producto Late \citep{huffman2020imerg}.
+    \item OISST: la dirección de cada archivo se arma con la fecha, sin consultar un catálogo. Para los días recientes se toma la versión preliminar si la definitiva todavía no salió.
+    \item Temperatura máxima del CPC: el archivo es anual y crece a diario, así que el del año en curso se vuelve a bajar en cada corrida con la opción \texttt{--force}.
+    \item Índices: cada uno viene en un archivo de texto con la serie completa, que se reemplaza entero en cada corrida.
+\end{itemize}
+
+\subsection{Construcción del conjunto de datos}
+
+El módulo \texttt{dataset\_builder} pasa de las grillas descargadas a una tabla con una fila por día. Las columnas son las 52 del conjunto del INTA menos 12 que se descartaron, entre ellas las siete de pronóstico del SMN, que sirven para verificar y no para predecir. Las demás no tienen una fuente pública reproducible.
+
+El esquema final tiene 40 columnas: dos identifican el día, una es la lluvia diaria \texttt{PPT\_mm}, 30 son las predictoras y las siete restantes describen la ventana futura, entre ellas la variable objetivo \texttt{PPT\_GE30\_T15}.
+
+Los nombres de columna llevan un sufijo que indica a qué momento se refiere el valor:
+
+\begin{itemize}
+    \item \texttt{\_T0}: el valor del día de emisión.
+    \item \texttt{\_TmN}: una ventana de N días que termina en el día de emisión y lo incluye.
+    \item \texttt{\_T15}: la ventana de los 15 días posteriores sin el día de emisión, donde está la variable objetivo.
+\end{itemize}
+
+En la tabla~\ref{tab:variables} se presentan las 30 predictoras agrupadas por familia, con su definición y su fuente.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Variables predictoras del conjunto de datos.}
+    \label{tab:variables}
+    \small
+    \begin{tabular}{@{}L{2.4cm} L{4.4cm} L{4.1cm} L{1.5cm}@{}}
+        \toprule
+        \textbf{Grupo} & \textbf{Columna} & \textbf{Definición} & \textbf{Fuente} \\
+        \midrule
+        Locales & \texttt{PPT\_LE5\_Tm20} & Acumulado de 20 días menor o igual a 5\,mm, binaria & IMERG \\
+         & \texttt{N\_TMAX\_GE35\_Tm20} & Días con máxima mayor o igual a 35\,°C en 20 días & CPC \\
+         & \texttt{HR\_AVE\_Tm5} & Humedad relativa media de 5 días en 1000\,hPa & GFS \\
+        \midrule
+        Teleconexiones & \texttt{ENSO1\_2\_ANOM\_Tm7} & Anomalía semanal Niño 1+2, con 6 días de rezago & CPC \\
+         & \texttt{MJO\_Fase\_T0} & Fase de la MJO, de 1 a 8 & BoM \\
+         & \texttt{MJO\_amp\_T0} & Amplitud de la MJO & BoM \\
+         & \texttt{AAO\_AVE\_Tm15} & Media de 15 días de la AAO & CPC \\
+        \midrule
+        Temperatura del mar & \texttt{SST\_ANOM\_Z1\_T0}, \texttt{SST\_ANOM\_Z2\_T0}, \texttt{SST\_ANOM\_Z3\_T0} & Anomalía respecto de la media del mes calendario en las zonas norte, centro y sur & OISST \\
+        \midrule
+        Bloqueos & \texttt{BLOQUEO\_*} (cuatro sectores) & Indicador binario de bloqueo persistente en el sector & GFS \\
+         & \texttt{Z\_ANOM\_MAX\_*} & Anomalía máxima de altura geopotencial en el sector, en metros & GFS \\
+         & \texttt{AREA\_PERC\_ANOM\_*} & Porcentaje de píxeles de cada celda (bandas N, C y S) con anomalía mayor a 50\,m & GFS \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+Las grillas descargadas se reducen a un número por día. La lluvia del IMERG y la humedad del GFS se promedian sobre la caja de referencia de General Pico de la figura~\ref{fig:areaPico}. En la humedad cada píxel pesa según el coseno de su latitud, porque los píxeles lejanos al ecuador cubren menos superficie. La lluvia se promedia sin pesos, siguiendo el criterio del cliente. La temperatura máxima se toma en el punto de grilla más cercano a General Pico y la temperatura del mar se promedia dentro de cada uno de los tres polígonos de la figura~\ref{fig:zonasSST}.
+
+La lluvia satelital se corrige con la ecuación~\ref{eq:correccionGPM} antes de calcular cualquier acumulado. Los coeficientes se ajustaron sobre totales mensuales, así que el término constante se divide por los 30,44 días que dura un mes en promedio. Si el resultado da negativo, en días muy secos, se lleva a cero.
+
+Los indicadores de bloqueo se calculan sobre la altura geopotencial en 500\,hPa. Un bloqueo es un centro de alta presión que frena el avance de los frentes durante varios días. Mientras dura, la altura crece hacia el polo en lugar de decrecer. Para detectar esa inversión se comparan las alturas medias de las tres bandas de latitud de cada sector con la ecuación~\ref{eq:tibaldi}.
+
+\begin{equation}
+    \mathrm{GHGN}=\frac{Z_N - Z_C}{\Delta\varphi}, \qquad \mathrm{GHGS}=\frac{Z_C - Z_S}{\Delta\varphi}
+    \label{eq:tibaldi}
+\end{equation}
+
+Los términos $Z_N$, $Z_C$ y $Z_S$ son las alturas medias de las bandas norte, centro y sur del sector de la figura~\ref{fig:sectoresBloqueo} y $\Delta\varphi$ vale 6,5°. Hay bloqueo en un día cuando GHGN es mayor que 0 y GHGS menor que $-1$ metro por grado de latitud. La columna vale 1 si la condición se sostiene tres días seguidos, el del día de emisión y los dos anteriores, sin mirar hacia adelante.
+
+Las anomalías de altura se calculan por píxel contra la media de ese día del año, suavizada con una ventana de 5 días. De cada sector se conserva el máximo y, en cada celda, el porcentaje de píxeles con anomalía mayor a 50\,m.
+
+El índice Niño 1+2 se publica una vez por semana y se lleva a frecuencia diaria repitiendo el último valor conocido, con un rezago de 6 días. La AAO se promedia en 15 días, incluido el día de emisión. La temperatura del mar se compara contra una climatología mensual construida sobre toda la serie disponible.
+
+\subsection{Unión con el conjunto histórico del INTA}
+
+Los indicadores de bloqueo y la humedad relativa no se pueden reconstruir antes de 2021, porque el GFS no cubre ese período y no hay otra fuente pública equivalente dentro del alcance del trabajo. Por eso las filas anteriores a 2021 provienen del conjunto del INTA y las posteriores se reconstruyen desde las fuentes públicas. En la figura~\ref{fig:costura} se presenta la unión de los dos tramos.
+
+\begin{figure}[htbp]
+    \centering
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+        font=\footnotesize,
+        barra/.style={draw=black!60, fill=black!18},
+        rot/.style={anchor=east, inner sep=2pt, font=\scriptsize},
+        fecha/.style={anchor=east, inner sep=2pt, font=\scriptsize},
+    ]
+    % escala del eje: x = (anio - 1982) * 0,17 cm
+    % --- los dos tramos del conjunto, arriba del eje ---
+    \fill[fill=black!8, draw=black!60] (0,0.35) rectangle (6.63,1.05);
+    \fill[fill=black!18, draw=black!60] (6.63,0.35) rectangle (7.58,1.05);
+    \node at (3.31,0.70) {conjunto histórico del INTA};
+    \node[anchor=south east, font=\scriptsize] at (7.85,1.20) {reconstrucción propia};
+    \draw[draw=black!60] (7.10,1.18) -- (7.10,1.06);
+
+    % --- eje temporal ---
+    \draw[-{Stealth[length=2mm]}, draw=black!60] (-0.65,0) -- (7.85,0);
+    \foreach \x/\a in {0/1982, 1.36/1990, 3.06/2000, 4.76/2010, 6.63/2021, 7.48/2026} {
+        \draw[draw=black!60] (\x,0.08) -- (\x,-0.08);
+        \node[anchor=north, font=\scriptsize] at (\x,-0.12) {\a};
+    }
+
+    % --- la union entre los dos tramos ---
+    \draw[dashed, draw=black!60] (6.63,1.15) -- (6.63,-2.05);
+    \node[anchor=north, font=\scriptsize] at (6.63,-2.07) {unión};
+
+    % --- cobertura de cada fuente, debajo del eje ---
+    \fill[barra] (-0.60,-1.00) rectangle (7.58,-0.82);
+    \draw[-{Stealth[length=2mm]}, draw=black!60] (-0.62,-0.91) -- (-0.95,-0.91);
+    \node[rot] at (-1.05,-0.91) {índices y temperaturas};
+
+    \fill[barra] (3.13,-1.40) rectangle (7.58,-1.22);
+    \node[fecha] at (3.07,-1.31) {jun. 2000};
+    \node[rot] at (-1.05,-1.31) {lluvia IMERG};
+
+    \fill[fill=black!35, draw=black, very thick] (6.63,-1.80) rectangle (7.58,-1.62);
+    \node[fecha] at (6.55,-1.71) {ene. 2021};
+    \node[rot] at (-1.05,-1.71) {GFS: bloqueos y humedad relativa};
+    \end{tikzpicture}}\shorthandon{<>}
+    \caption{Composición temporal del conjunto de datos y cobertura de cada fuente.}
+    \label{fig:costura}
+\end{figure}
+
+La unión deja la lluvia anterior a 2021 medida por el INTA y la posterior tomada del IMERG corregido. El conjunto final tiene 16\,269 filas diarias entre el 15 de enero de 1982 y el 31 de julio de 2026.
+
+El conjunto del cliente se extiende hasta febrero de 2023, así que en los primeros 763 días de la reconstrucción existen las dos versiones de cada variable. Sobre esos días se comparó lo que produce el sistema contra lo que había calculado el cliente. En la tabla~\ref{tab:verificacion} se presenta el resultado, con la correlación para las variables continuas y el porcentaje de días con el mismo valor para las binarias.
+
+Los índices reproducen la serie del cliente sin diferencias. En la variable objetivo la coincidencia es menor porque la reconstrucción usa lluvia satelital corregida. La temperatura del mar difiere por la fuente, el producto OISST diario contra la serie semanal que usó el cliente. Los indicadores de bloqueo son eventos raros, así que se comparan por conteo de episodios, con diferencias de a lo sumo tres por sector.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Verificación de la reconstrucción contra el conjunto del INTA.}
+    \label{tab:verificacion}
+    \small
+    \begin{tabular}{@{}L{5.8cm} L{4.0cm} L{3.0cm}@{}}
+        \toprule
+        \textbf{Variable} & \textbf{Medida} & \textbf{Valor} \\
+        \midrule
+        \texttt{MJO\_Fase\_T0} y \texttt{MJO\_amp\_T0} & Correlación & 1,000 \\
+        \texttt{AAO\_AVE\_Tm15} & Correlación & 1,000 \\
+        \texttt{ENSO1\_2\_ANOM\_Tm7} & Correlación & 1,000 \\
+        \texttt{SST\_ANOM\_Z1\_T0} & Correlación & 0,770 \\
+        \texttt{SST\_ANOM\_Z2\_T0} & Correlación & 0,878 \\
+        \texttt{SST\_ANOM\_Z3\_T0} & Correlación & 0,845 \\
+        \texttt{Z\_ANOM\_MAX\_*} & Correlación & 0,75 a 0,78 \\
+        \texttt{PPT\_GE30\_T15} & Coincidencia diaria & 83,9\,\% \\
+        \texttt{PPT\_LE5\_Tm20} & Coincidencia diaria & 91,2\,\% \\
+        \texttt{TMAX\_5d\_GE35\_T15} & Coincidencia diaria & 98,3\,\% \\
+        \texttt{BLOQUEO\_*} & Coincidencia diaria & 98,9 a 99,6\,\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+\subsection{Control de calidad, imputación y particiones}
+
+Antes de guardar el archivo curado se valida el esquema y las diferencias se informan al usuario. Se controla que el orden de las columnas sea el declarado, que las fechas no se repitan ni se desordenen y que las columnas binarias solo tengan 0 o 1. La cobertura de cada fuente se mide usando el nombre de los archivos descargados y se detecta qué días faltan sin recorrer su contenido. Un archivo truncado por una descarga interrumpida se omite con un aviso.
+
+Los huecos se completan con el mismo criterio tanto en entrenamiento como en inferencia. Solo se rellenan los huecos cortos, de hasta 10 días, con datos observados antes y después. Las variables continuas se interpolan en el tiempo. Las binarias y la fase de la MJO repiten el último valor conocido. Los días más recientes, posteriores al último dato publicado por cada fuente, no se completan. Si después de imputar queda algún faltante en medio de la serie, el proceso se detiene e informa la columna y las fechas afectadas.
+
+A cada fila se le asigna una de las tres estaciones del año, NDJF de noviembre a febrero, MAMJ de marzo a junio y JASO de julio a octubre. Noviembre y diciembre se cuentan en el año de temporada siguiente, así una temporada nunca queda partida entre dos años. Antes de separar los datos en entrenamiento y prueba se descartan las filas sin variable objetivo, porque sus 15 días posteriores todavía no se observaron, y quedan 16\,241 filas.
+
+Para probar el modelo se reservan las tres últimas temporadas de cada estación, las de 2024, 2025 y 2026. El resto se usa para entrenar. El entrenamiento queda con 15\,265 filas y la prueba con 976. En las tres estaciones el evento es más frecuente en la prueba que en el entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,42 en JASO.
+
+El conjunto de entrenamiento no se rebalancea. No se descartan filas de la clase mayoritaria ni se generan filas artificiales de la minoritaria, porque las dos opciones alteran la frecuencia real del evento y el sistema tiene que emitir una probabilidad calibrada. El desbalance se trata dentro del modelo, con un peso mayor para la clase positiva y con un umbral de alerta propio de cada estación. El conjunto así preparado es la entrada del modelo.

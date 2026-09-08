@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from model_pipeline import config, folds, prepare
-from model_pipeline.metrics import SEASONS, TARGET, predictor_columns
+from model_pipeline import artifacts, config, folds, prepare, train_rf
+from model_pipeline.metrics import MONTH_TO_SEASON, SEASONS, TARGET, predictor_columns
 from shared.features import add_temporal_metadata, impute_interior
 
 # --------------------------------------------------------------------------- #
@@ -235,3 +235,88 @@ def test_add_metadata_seasons_and_interactions() -> None:
     assert set(out["season"].unique()) == {"NDJF"}
     assert set(out["season_year"].unique()) == {2016}
     assert "SEQ_CALOR" in out.columns and "CALOR_HUMEDAD" in out.columns
+
+
+# --------------------------------------------------------------------------- #
+# train_rf (protocolo completo sobre datos sintéticos)
+# --------------------------------------------------------------------------- #
+
+
+def test_train_rf_global_schema_and_thresholds(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Corrida completa del RF de comparación sobre splits sintéticos chicos."""
+    rng = np.random.default_rng(0)
+    dates = pd.date_range("2015-01-01", "2022-12-31", freq="D")
+    df = pd.DataFrame({"date": dates, "month": dates.month, "year": dates.year})
+    df["season"] = df["month"].map(MONTH_TO_SEASON)
+    df["season_year"] = 0
+    for season in SEASONS:
+        mask = df["season"] == season
+        df.loc[mask, "season_year"] = folds.season_year(df.loc[mask, "date"], season)
+    df["HR_AVE_Tm5"] = rng.normal(60.0, 10.0, len(df))
+    df["PPT_LE5_Tm20"] = rng.integers(0, 2, len(df)).astype(float)
+    df["N_TMAX_GE35_Tm20"] = rng.integers(0, 5, len(df)).astype(float)
+    df[TARGET] = (rng.random(len(df)) < 0.4).astype(int)
+
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    seasons_manifest = {}
+    for season in SEASONS:
+        sub = df[df["season"] == season]
+        parts = {"train": sub[sub["season_year"] <= 2019], "test": sub[sub["season_year"] >= 2020]}
+        for part, sub_df in parts.items():
+            out = sub_df.copy()
+            out["date"] = out["date"].dt.strftime(config.DATE_FMT)
+            out.to_csv(splits / f"{season}_{part}.csv", index=False)
+        seasons_manifest[season] = {
+            "test_years": sorted(int(y) for y in parts["test"]["season_year"].unique())
+        }
+    manifest_path = splits / "manifest.json"
+    artifacts.save_json(
+        manifest_path,
+        {
+            "source_hash": "deadbeef",
+            "pipeline_version": config.PIPELINE_VERSION,
+            "seasons": seasons_manifest,
+        },
+    )
+
+    monkeypatch.setattr(config, "SPLITS_DIR", splits)
+    monkeypatch.setattr(config, "SPLITS_MANIFEST", manifest_path)
+    monkeypatch.setattr(config, "RF_PARAMS", {"n_estimators": 5, "random_state": 42})
+    monkeypatch.setattr(train_rf, "RESULTS_PATH", tmp_path / "results_rf.json")
+    monkeypatch.setattr(train_rf, "MODEL_PATH", tmp_path / "rf_global.joblib")
+
+    res = train_rf.train_rf_global()
+
+    expected = {
+        "model",
+        "dataset_hash",
+        "pipeline_version",
+        "created",
+        "n_trials",
+        "params_reused",
+        "n_train",
+        "n_test",
+        "best_params",
+        "cv_auc",
+        "cv_folds",
+        "thresholds",
+        "test",
+        "hindcast",
+        "features",
+        "importance_gain",
+        "test_years",
+        "cached",
+    }
+    assert expected <= set(res)
+    assert res["model"] == "rf" and res["n_trials"] == 0 and res["params_reused"] is False
+    assert len(res["cv_folds"]) == 12
+    assert set(res["thresholds"]) == set(SEASONS)
+    assert all(0.0 < t < 1.0 for t in res["thresholds"].values())
+    assert set(res["test"]["per_season"]) == set(SEASONS)
+    assert set(res["importance_gain"]) == set(res["features"])
+    assert res["hindcast"] and (tmp_path / "rf_global.joblib").exists()
+    # segunda llamada: cache por dataset_hash + pipeline_version
+    assert train_rf.train_rf_global()["cached"] is True

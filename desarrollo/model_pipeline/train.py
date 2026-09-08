@@ -13,6 +13,7 @@ manifest hash.
 from __future__ import annotations
 
 import datetime
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -117,16 +118,20 @@ def _oof_predictions(
     features: list[str],
     cv_folds: list[folds.MonthFold],
     params: dict[str, Any],
+    make_model: Callable[[dict[str, Any]], Any] = _make_model,
 ) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.float64], list[dict[str, Any]]]:
     """Refit best params per fold; return the pooled OOF (mask, proba) plus
-    per-fold AUC rows. Each row of the pool lands in exactly one valid fold."""
+    per-fold AUC rows. Each row of the pool lands in exactly one valid fold.
+
+    ``make_model`` is the estimator factory (default: the global XGBoost); the
+    comparison Random Forest of ``train_rf`` reuses this function with its own."""
     X = train_df[features].to_numpy()
     y = train_df[TARGET].to_numpy().astype(int)
     oof_mask = np.zeros(len(train_df), dtype=bool)
     oof_proba = np.full(len(train_df), np.nan)
     per_fold: list[dict[str, Any]] = []
     for fold in cv_folds:
-        model = _make_model(params)
+        model = make_model(params)
         model.fit(X[fold.train], y[fold.train])
         proba = model.predict_proba(X[fold.valid])[:, 1]
         oof_mask |= fold.valid
@@ -197,7 +202,11 @@ def _test_evaluation(
 
 
 def _hindcast_rolling(
-    train_df: pd.DataFrame, test_df: pd.DataFrame, features: list[str], params: dict[str, Any]
+    train_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    features: list[str],
+    params: dict[str, Any],
+    make_model: Callable[[dict[str, Any]], Any] = _make_model,
 ) -> list[dict[str, Any]]:
     """Reporting metric (notebook 08, E2): for each season-year >= HINDCAST_START_YEAR,
     train on everything before it and test on that year, per season. Robust to the
@@ -212,7 +221,7 @@ def _hindcast_rolling(
     for ty in [y for y in years if y >= config.HINDCAST_START_YEAR]:
         tr = train_df[train_df["season_year"] < ty]
         te = full[full["season_year"] == ty]
-        model = _make_model(params)
+        model = make_model(params)
         model.fit(tr[features].to_numpy(), tr[TARGET].to_numpy().astype(int))
         proba = model.predict_proba(te[features].to_numpy())[:, 1]
         y_te = te[TARGET].to_numpy().astype(int)

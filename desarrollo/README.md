@@ -98,8 +98,7 @@ Un GRIB2 por fecha/ciclo/config/tipo de archivo:
 ```
 data/gfs.20260614.t00z.500-tmp-rh.anl.grib2
 data/gfs.20260614.t00z.500-hgt.anl.grib2
-data/gfs.20260614.t00z.sfc-rh-tmax.anl.grib2     # RH 1000 mb
-data/gfs.20260614.t00z.sfc-rh-tmax.f006.grib2    # TMAX 2 m
+data/gfs.20260614.t00z.sfc-rh.anl.grib2          # RH 1000 mb
 ```
 
 Las descargas son **reanudables**: los archivos ya existentes se saltan.
@@ -164,12 +163,13 @@ tramo reciente que Final aún no procesó.
 >
 > `nrt-late` (jsimpson) suele responder directo sin VPN.
 
-> **`auto` cae solo a NRT Late.** `--source auto` prefiere **Final** para las fechas que
-> cubre (≤ hoy−120 días), pero desde Argentina ese listado suele dar `404 (listado)`. En
-> ese caso la unidad **reintenta sola `nrt-late`** (jsimpson, que retiene varios meses) y
-> guarda `imerg.nrt-late.{fecha}.liquid.tif`. No hace falta forzar la fuente a mano. Es
-> near-real-time (sin calibrar con pluviómetros): sirve para arrancar; el Final calibrado
-> se reemplaza después con VPN US (`--source final`) o lo provee el cliente.
+> **`auto` resuelve la fuente al planificar, sin reintento.** `--source auto` llama a
+> `resolve_source`: usa **Final** si la fecha tiene más de `FINAL_LAG_DAYS` (120) días, y
+> si no, **NRT Late**. La elección queda fija para esa unidad; si el listado de Final da
+> `404` desde Argentina, la descarga falla en vez de caer sola a `nrt-late` — forzar
+> `--source nrt-late` a mano en ese caso. NRT Late es near-real-time (sin calibrar con
+> pluviómetros): sirve para arrancar; el Final calibrado se obtiene después con VPN US
+> (`--source final`) o lo provee el cliente.
 
 ## Credenciales
 
@@ -218,7 +218,8 @@ data/gpm/imerg.nrt-late.20260613.liquid.tif
 
 GeoTIFF EPSG:4326, grilla global 3600×1800, 0.1°. **Valores escalados ×10 → dividir por
 10 para mm** (relleno = 29999). El `dataset_builder` lo lee con `rioxarray`, enmascara el
-relleno y promedia (media de área `cos φ`) sobre la caja Pico. Descargas **reanudables**
+relleno y promedia con media aritmética simple (sin ponderar por `cos φ`) sobre la caja
+Pico. Descargas **reanudables**
 (se saltan los `.liquid.tif` ya existentes).
 
 ---
@@ -259,7 +260,7 @@ Se conserva el nombre original de cada archivo, p. ej.:
 
 ```
 data/indices/rmm.74toRealtime.txt
-data/indices/rel_wksst9120.txt
+data/indices/wksst9120.for
 data/indices/norm.daily.aao.cdas.z700.19790101_current.csv
 ```
 
@@ -414,15 +415,20 @@ data/era5/era5.199503.z500.grib2
 
 Descarga **precipitación diaria** del reanálisis **ERA5-Land** (Copernicus CDS), variable
 `total_precipitation` (dataset `reanalysis-era5-land`, 0,1°), en **NetCDF**, un archivo por
-mes. Rellena el tramo **1982 → 2000-06** previo a GPM IMERG (que arranca 2000-06): el
-`dataset_builder` empalma ERA5-Land (antes de 2000-06) con IMERG (desde 2000-06) en una sola
-serie de lluvia. Misma mecánica que `era5-download` (cola del CDS, unidad = mes, `cdsapi`).
+mes. Misma mecánica que `era5-download` (cola del CDS, unidad = mes, `cdsapi`).
+
+> **No integrado al `dataset_builder`.** El `dataset_builder` no tiene lector de ERA5-Land: la
+> precipitación de la reconstrucción propia (2021 en adelante) sale solo de GPM IMERG
+> (`sources.read_gpm_pico`), y el tramo previo a 2021 se completa con la planilla histórica
+> `PRONOSEQ_dataset_PICO.csv` del INTA (`build._read_pico_history`, expuesto como
+> `build.build_full(include_history=True)`). Este descargador queda disponible para un backfill
+> homogéneo pre-2021 aún no integrado (fase 2, ver `dataset_builder/DECISIONES.md`).
 
 > **Dataset horario, no "daily statistics".** El derivado `derived-era5-land-daily-statistics`
 > **omite** las variables acumuladas (precipitación). Se usa `reanalysis-era5-land` y se pide
 > **solo el paso 00:00 UTC**: la precipitación de ERA5-Land se acumula desde 00 UTC y se
-> reinicia cada día, así que el valor en `D 00:00` es el total del día `D-1` (el lector del
-> `dataset_builder` corre la serie un día hacia atrás). Unidades **metros → ×1000 = mm**.
+> reinicia cada día, así que el valor en `D 00:00` es el total del día `D-1` (correr la serie un
+> día hacia atrás al leerla). Unidades **metros → ×1000 = mm**.
 
 ## Credenciales
 
@@ -477,6 +483,7 @@ uv run dataset-build --mode reprocess --days 7   # recalcula y mergea los últim
 |---|---|---|
 | `--mode` | `full`, `append` o `reprocess` | `full` |
 | `--days N` | Días a reprocesar (solo con `--mode reprocess`) | — |
+| `--history` / `--no-history` | Antepone el histórico pre-2021 de `PRONOSEQ_dataset_PICO.csv` (solo con `--mode full`) | `--no-history` |
 
 ## Uso sin `uv` (solo Python)
 
@@ -530,6 +537,14 @@ estar publicados aún por latencia: el CLI los marca *no disponible* (SST cae a
 
 # Corrida diaria orquestada (Metaflow)
 
+## Versionado de la publicación
+
+Cada `publish` conserva la versión que estaba sirviendo en `data/modelos/versiones/<created>_<hash8>/`
+(joblib, booster JSON y `model_card.json`) antes de sobrescribir `data/modelos/serving/`, y agrega una fila
+a `data/modelos/historial.csv` con fecha, hash del dataset, corrida de Metaflow, AUC de validación,
+umbrales por estación y métricas globales de prueba. Rollback: copiar la carpeta de la versión deseada
+sobre `serving/` y hacer `POST /reload`.
+
 `flows/daily_flow.py`: las 5 descargas corren como ramas paralelas, un *gate* de cobertura decide abortar o avisar en el join, y después el DAG encadena `dataset-build` (append de la cola) → `model-pipeline prepare` → `train` → **publish** (deja el modelo listo para servir en
 `data/modelos/serving/`).
 
@@ -547,7 +562,11 @@ GPM usa la env `PPS_EMAIL` (con fallback al email del cliente).
 
 El paso *publish* escribe en `data/modelos/serving/`: `xgb_global.joblib` (copia
 atómica), `xgb_global.json` (booster portable, sin pickle) y `model_card.json`
-(features en orden, umbrales por estación, hash del dataset, métricas).
+(features en orden, umbrales por estación, hash del dataset, métricas). Después de
+copiar los artefactos avisa a la API con un `POST <--api-url>/reload` (default
+`http://localhost:8000`, timeout 5 s) para que empiece a servir el modelo nuevo sin
+recarga manual. El aviso es best-effort: si la API no está levantada el flow igual
+termina bien y deja el motivo en el artefacto `reload_status`; `--api-url ""` lo desactiva.
 
 ---
 

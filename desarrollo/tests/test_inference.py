@@ -208,6 +208,48 @@ def test_publish_then_load_roundtrip(tmp_path: Path) -> None:
     assert arts.model.predict_proba([[0.3, 0.9]])[0, 1] == pytest.approx(0.3)
 
 
+def test_publish_archives_previous_and_appends_history(tmp_path: Path) -> None:
+    import csv
+
+    import joblib
+
+    from shared.inference import HISTORY_CSV, VERSIONS_SUBDIR
+
+    model_path = tmp_path / "xgb_global.joblib"
+    joblib.dump(PublishableModel(), model_path)
+    base = {
+        "features": ["f1", "f2"],
+        "thresholds": {"NDJF": 0.5, "MAMJ": 0.4, "JASO": 0.4},
+        "best_params": {},
+        "pipeline_version": 3,
+        "cv_auc": 0.6,
+        "test": {"overall": {"AUC": 0.8, "HSS": 0.5, "Brier": 0.15}},
+        "importance_gain": {},
+    }
+    serving = tmp_path / "modelos" / "serving"
+    publish_artifacts(
+        {**base, "dataset_hash": "aaaa1111", "created": "2026-07-30T10:00:00"},
+        model_path,
+        serving_dir=serving,
+        flow_run_id="r1",
+    )
+    # Primera publicación: no hay versión previa que archivar, sí una fila de historial.
+    assert not (tmp_path / "modelos" / VERSIONS_SUBDIR).exists()
+    publish_artifacts(
+        {**base, "dataset_hash": "bbbb2222", "created": "2026-07-31T10:00:00"},
+        model_path,
+        serving_dir=serving,
+        flow_run_id="r2",
+    )
+    archived = tmp_path / "modelos" / VERSIONS_SUBDIR / "2026-07-30T10-00-00_aaaa1111"
+    assert {p.name for p in archived.iterdir()} == {MODEL_JOBLIB, MODEL_JSON, MODEL_CARD}
+    assert load_artifacts(archived).meta["dataset_hash"] == "aaaa1111"
+    assert load_artifacts(serving).meta["dataset_hash"] == "bbbb2222"
+    rows = list(csv.DictReader((tmp_path / "modelos" / HISTORY_CSV).open()))
+    assert [r["flow_run_id"] for r in rows] == ["r1", "r2"]
+    assert rows[1]["test_AUC"] == "0.8" and rows[1]["thr_NDJF"] == "0.5"
+
+
 # --------------------------------------------------------------------------- #
 # predict_range
 # --------------------------------------------------------------------------- #

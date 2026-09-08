@@ -24,17 +24,23 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+import metaflow
 from metaflow import FlowSpec, Parameter, current, step
 
 from flows.gates import (
     GATED_SOURCES,
     evaluate_coverage,
+    notify_reload,
     resolve_build_days,
     run_download,
     summarize_results,
 )
 
 
+# Cadencia diaria declarada en el flow. Solo tiene efecto al desplegar en un
+# orquestador (Argo Workflows, AWS Step Functions); en la corrida local es inerte y
+# el disparo lo hace flows/com.pronoseq.daily.plist (launchd) o un cron equivalente.
+@metaflow.schedule(daily=True)  # type: ignore[attr-defined]  # se expone en runtime, sin stub
 class PronoseqDailyFlow(FlowSpec):
     """Descarga diaria -> dataset -> entrenamiento -> publicación del modelo."""
 
@@ -99,6 +105,15 @@ class PronoseqDailyFlow(FlowSpec):
             default=3,
             type=int,
             help="Días faltantes tolerados por fuente dentro de la ventana.",
+        ),
+    )
+    api_url: str = cast(
+        "str",
+        Parameter(
+            "api-url",
+            default="http://localhost:8000",
+            type=str,
+            help="API a recargar tras publish (vacío desactiva el aviso).",
         ),
     )
 
@@ -356,6 +371,8 @@ class PronoseqDailyFlow(FlowSpec):
     @step
     def publish(self) -> None:
         """Publica el modelo en data/modelos/serving/ (dir estable para la API)."""
+        import urllib.request
+
         from model_pipeline import artifacts as mp_artifacts
         from model_pipeline import config as mp_config
         from model_pipeline.train import MODEL_PATH, RESULTS_PATH
@@ -368,6 +385,17 @@ class PronoseqDailyFlow(FlowSpec):
         serving = publish_artifacts(results, MODEL_PATH, flow_run_id=current.run_id)
         self.model_dir = str(serving)
         print(f"Modelo publicado en {serving}")
+
+        # Aviso best-effort a la API para que recargue los artefactos: sin él
+        # sigue sirviendo el modelo viejo hasta un POST /reload manual.
+
+        def _post(url: str) -> int:
+            req = urllib.request.Request(url, data=b"", method="POST")
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return int(resp.status)
+
+        self.reload_status = notify_reload(f"{self.api_url}/reload" if self.api_url else "", _post)
+        print(f"Recarga de la API: {self.reload_status}")
         self.next(self.end)
 
     @step

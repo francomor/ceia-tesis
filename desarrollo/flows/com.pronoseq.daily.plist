@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Agente de launchd (macOS) que dispara la corrida diaria del flow de PRONOSEQ.
+  Reemplazar RUTA_AL_REPO por la ruta absoluta de desarrollo/ y ajustar Hour/Minute.
+  Instalar:   cp flows/com.pronoseq.daily.plist ~/Library/LaunchAgents/
+              launchctl load ~/Library/LaunchAgents/com.pronoseq.daily.plist
+  Desinstalar: launchctl unload ~/Library/LaunchAgents/com.pronoseq.daily.plist
+  Probar ya:  launchctl start com.pronoseq.daily
+  En Linux el equivalente es una línea de cron: 30 6 * * * cd RUTA_AL_REPO && uv run flow run
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.pronoseq.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>cd RUTA_AL_REPO &amp;&amp; uv run flow run</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>RUTA_AL_REPO</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>RUTA_AL_REPO/data/logs/daily_flow.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>RUTA_AL_REPO/data/logs/daily_flow.err.log</string>
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>
