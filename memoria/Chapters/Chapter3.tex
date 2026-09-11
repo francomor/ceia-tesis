@@ -545,3 +545,7 @@ El peso de la clase positiva define cuánto vale un día con evento frente a uno
 El sistema avisa si en los próximos 15 días va a llover lo suficiente como para cortar la sequía. La alerta está pensada para decisiones de siembra, cosecha y seguros, donde equivocarse cuesta en dos sentidos. Anunciar lluvia que no llega lleva a decisiones erróneas y no anunciarla hace perder la oportunidad de aprovecharla, por ejemplo para sembrar. El modelo emite una probabilidad y la alerta sale de compararla contra un umbral. La frecuencia del evento cambia mucho a lo largo del año, así que hay un umbral por estación. Con un valor fijo habría demasiadas alertas en una estación y pocas en otra.
 
 El umbral no se puede elegir con los días que el modelo ya usó para entrenar, porque sobre esos días acierta de memoria. En cada una de las 12 particiones de validación el modelo predice el mes que no entrenó, y esas predicciones sirven para elegir el umbral. Sobre esas predicciones se probaron distintos umbrales y se eligió, en cada estación, el que mejor combina HSS, sensibilidad y especificidad. El HSS pesa más porque castiga tanto las alertas falsas como las lluvias no anticipadas. Se exigió además un mínimo de sensibilidad. 
+
+\subsection{Artefactos del entrenamiento}
+
+Cada nuevo entrenamiento genera dos archivos, el modelo final y el archivo de resultados. Este reúne los hiperparámetros elegidos, los umbrales por estación, las métricas de validación y de prueba, la tabla del \textit{hindcast} y la lista ordenada de las 38 variables de entrada, útil para luego predecir.
