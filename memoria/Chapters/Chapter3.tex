@@ -422,3 +422,70 @@ En la figura~\ref{fig:modelo} se presenta el esquema del modelo. Se observa que 
 El clasificador es XGBoost, una suma de árboles pequeños donde cada uno corrige el error de los anteriores \citep{chen2016xgboost}. Se lo eligió frente al de bosques aleatorios por dos motivos. El primero es que tiene más recursos para evitar que el modelo memorice los datos de entrenamiento, como limitar la profundidad de cada árbol o penalizar los valores de las hojas. El segundo es que el peso de la clase positiva se ajusta como un hiperparámetro más y no se elige dentro de una grilla fija. Las variables son tabulares y de escalas distintas, algo que los métodos basados en árboles aceptan sin normalizarlas. Ninguno de los hiperparámetros se fijó a mano, todos se buscaron de forma automática.
 
 Para comparar familias de algoritmos se implementó además un bosque aleatorio. Recorre el mismo camino que el modelo principal, con las mismas particiones, el mismo criterio de umbral y las mismas métricas, de modo que las cifras de uno y otro se puedan poner lado a lado.
+
+%----------------------------------------------------------------------------------------
+\section{Entrenamiento y optimización}
+\label{sec:entrenamiento}
+
+En esta sección se describe cómo se entrenó el modelo, cómo se separaron los datos en el tiempo, cómo se eligieron los hiperparámetros y el umbral de alerta, y qué archivos deja cada corrida.
+
+El entrenamiento sigue siempre las mismas etapas, en el mismo orden. En la figura~\ref{fig:flujoEntrenamiento} se presenta ese flujo. Parte del conjunto curado y descarta los últimos días, que todavía no tienen completa su ventana de 15 días. Después imputa los huecos cortos, agrega el calendario y las interacciones, y separa el entrenamiento de la prueba. Sobre el entrenamiento arma 12 particiones de validación, busca los hiperparámetros, fija el umbral de cada estación y ajusta el modelo final. Por último lo evalúa sobre el conjunto de prueba y sobre el \textit{hindcast}, la reconstrucción del pronóstico que el sistema habría emitido en años pasados, y guarda el modelo y el archivo de resultados.
+
+La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de datos no cambió, se reutilizan los de la corrida anterior y el reentrenamiento diario solo ajusta el modelo a los datos nuevos.
+
+\begin{figure}[htbp]
+    \centering
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        proc/.style={rectangle, draw=black!60, fill=black!8, text width=5.0cm,
+                     align=center, minimum height=1.0cm, inner sep=3pt},
+        art/.style={rectangle, draw=black!60, fill=black!16, text width=5.0cm,
+                    align=center, minimum height=1.0cm, inner sep=3pt},
+        artp/.style={rectangle, draw=black!60, fill=black!16, text width=2.4cm,
+                     align=center, minimum height=1.0cm, inner sep=3pt},
+        linea/.style={draw=black!60, -{Stealth[length=2mm]}},
+    ]
+    % --- columna izquierda: preparación del conjunto de datos ---
+    \node[art]  (csv)   at (0,0)    {conjunto curado};
+    \node[proc] (filtro)at (0,-1.7) {descartar días sin\\variable objetivo};
+    \node[proc] (imput) at (0,-3.4) {imputar huecos cortos};
+    \node[proc] (feat)  at (0,-5.1) {agregar calendario\\e interacciones};
+    \node[proc] (split) at (0,-6.8) {separar entrenamiento\\y prueba};
+    \node[artp] (tr)    at (-1.7,-8.7) {entrenamiento};
+    \node[artp] (te)    at ( 1.7,-8.7) {prueba};
+
+    % --- columna derecha: validación, ajuste y evaluación ---
+    \node[proc] (folds) at (9.0,0)    {12 particiones\\de validación};
+    \node[proc] (optuna)at (9.0,-1.7) {búsqueda de\\hiperparámetros};
+    \node[proc] (umbral)at (9.0,-3.4) {umbral por estación};
+    \node[proc] (ajuste)at (9.0,-5.1) {ajuste del modelo final};
+    \node[proc] (eval)  at (9.0,-6.8) {evaluación sobre prueba};
+    \node[proc] (hind)  at (9.0,-8.5) {\textit{hindcast} desde 2018};
+    \node[art]  (out)   at (9.0,-10.2){modelo y resultados};
+
+    % --- flechas de la columna izquierda ---
+    \draw[linea] (csv) -- (filtro);
+    \draw[linea] (filtro) -- (imput);
+    \draw[linea] (imput) -- (feat);
+    \draw[linea] (feat) -- (split);
+    \draw[linea] (split.south) -- (0,-7.9) -| (tr.north);
+    \draw[linea] (split.south) -- (0,-7.9) -| (te.north);
+
+    % --- paso de la partición de entrenamiento a la validación ---
+    \draw[linea] (tr.west) -- (-3.8,-8.7) -- (-3.8,1.4) -- (9.0,1.4) -- (folds.north);
+    % --- paso de la partición de prueba a la evaluación ---
+    \draw[linea] (te.east) -- (4.6,-8.7) -- (4.6,-6.8) -- (eval.west);
+
+    % --- flechas de la columna derecha ---
+    \draw[linea] (folds) -- (optuna);
+    \draw[linea] (optuna) -- (umbral);
+    \draw[linea] (umbral) -- (ajuste);
+    \draw[linea] (ajuste) -- (eval);
+    \draw[linea] (eval) -- (hind);
+    \draw[linea] (hind) -- (out);
+    \end{tikzpicture}}
+    \shorthandon{<>}
+    \caption{Diagrama de flujo del proceso de preparación, validación y entrenamiento.}
+    \label{fig:flujoEntrenamiento}
+\end{figure}
