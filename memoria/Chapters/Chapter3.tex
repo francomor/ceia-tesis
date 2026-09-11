@@ -343,3 +343,82 @@ A cada fila se le asigna una de las tres estaciones del año, NDJF de noviembre 
 Para probar el modelo se reservan las tres últimas temporadas de cada estación, las de 2024, 2025 y 2026. El resto se usa para entrenar. El entrenamiento queda con 15\,265 filas y la prueba con 976. En las tres estaciones el evento es más frecuente en la prueba que en el entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,42 en JASO.
 
 El conjunto de entrenamiento no se rebalancea. No se descartan filas de la clase mayoritaria ni se generan filas artificiales de la minoritaria, porque las dos opciones alteran la frecuencia real del evento y el sistema tiene que emitir una probabilidad calibrada. El desbalance se trata dentro del modelo, con un peso mayor para la clase positiva y con un umbral de alerta propio de cada estación. El conjunto así preparado es la entrada del modelo.
+
+\section{Arquitectura del modelo}
+\label{sec:modelo}
+
+En esta sección se describe el modelo que estima el índice IS15d, las variables que recibe y las decisiones de diseño que le dieron su forma final.
+
+Para cada día de emisión el modelo resuelve una clasificación binaria y devuelve la probabilidad de que la lluvia acumulada en los 15 días siguientes alcance los 30\,mm. La alerta aparece cuando esa probabilidad supera un umbral propio de cada estación, NDJF, MAMJ y JASO. Se entrena un único modelo para las tres, con el período del año como una variable más, de modo que el entrenamiento usa las cuatro décadas completas.
+
+La probabilidad vale para toda la región de referencia. Las entradas son promedios de área sobre la caja de General Pico más índices regionales y globales, y ninguna depende de una coordenada fija. La predicción de un día es la misma para cualquier punto de la región.
+
+El modelo recibe 38 variables de entrada. Las primeras 30 son las predictoras del conjunto de datos ya descritas. Otras tres son productos de a pares que marcan los días secos y calurosos, los días secos con aire seco y el calor con humedad, situaciones que cada variable por separado no distingue. Las cinco restantes le indican en qué momento del año cae el día, dos con el seno y el coseno del mes, para que diciembre y enero queden cerca, y tres que marcan la estación. Las ocho se calculan con la ecuación~\ref{eq:interacciones}, donde $m$ es el número de mes y $e$ cada una de las tres estaciones.
+
+\begin{equation}
+\begin{aligned}
+\mathrm{SEQ\_CALOR} &= \mathrm{PPT\_LE5\_Tm20}\cdot \mathrm{N\_TMAX\_GE35\_Tm20}\\
+\mathrm{SEQ\_HUMEDAD} &= \mathrm{PPT\_LE5\_Tm20}\cdot \mathrm{HR\_AVE\_Tm5}\\
+\mathrm{CALOR\_HUMEDAD} &= \mathrm{N\_TMAX\_GE35\_Tm20}\cdot \mathrm{HR\_AVE\_Tm5}\\
+\mathrm{month\_sin} &= \sin\left(\frac{2\pi\, m}{12}\right)\\
+\mathrm{month\_cos} &= \cos\left(\frac{2\pi\, m}{12}\right)\\
+\mathrm{season\_}e &= 1 \text{ si el día pertenece a } e \text{ y } 0 \text{ si no}
+\end{aligned}
+\label{eq:interacciones}
+\end{equation}
+
+En la figura~\ref{fig:modelo} se presenta el esquema del modelo. Se observa que las entradas llegan a un único clasificador, que la salida es una probabilidad y que la alerta aparece recién después de compararla con el umbral de la estación. 
+
+\begin{figure}[htbp]
+    \centering
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+        font=\small,
+        arr/.style={-{Stealth[length=2mm]}},
+        ent/.style={rectangle, draw=black!60, fill=black!8, text width=2.3cm,
+                    align=center, minimum height=0.95cm, inner sep=3pt},
+        modelo/.style={rectangle, draw=black!60, fill=black!18, text width=2.0cm,
+                       align=center, minimum height=1.1cm, inner sep=3pt},
+        prob/.style={rectangle, rounded corners=4pt, draw=black!60, fill=black!8,
+                     text width=2.0cm, align=center, minimum height=1.1cm, inner sep=3pt},
+        dec/.style={diamond, aspect=2.4, draw=black!60, fill=black!18, align=center,
+                    inner sep=1pt, minimum width=2.8cm, minimum height=1.1cm},
+        sal/.style={rectangle, draw=black!60, fill=black!12, text width=1.6cm,
+                    align=center, minimum height=0.7cm, inner sep=3pt},
+        linea/.style={draw=black!60, arr},
+    ]
+    % --- entradas: los seis grupos de las 38 variables ---
+    \node[anchor=south west, font=\scriptsize] at (0,3.05) {variables de entrada (38)};
+    \node[ent] (a1) at (1.3,2.5)  {condiciones locales (3)};
+    \node[ent] (a2) at (1.3,1.25) {teleconexiones (4)};
+    \node[ent] (a3) at (1.3,0)    {temperatura del mar (3)};
+    \node[ent] (b1) at (4.05,2.5)  {bloqueos (20)};
+    \node[ent] (b2) at (4.05,1.25) {interacciones (3)};
+    \node[ent] (b3) at (4.05,0)    {calendario (5)};
+
+    % --- llave que reúne los grupos ---
+    \draw[decorate, decoration={brace, amplitude=4pt}, draw=black!60]
+        (5.6,-0.5) -- (5.6,3.0);
+
+    % --- clasificador, probabilidad y decisión ---
+    \node[modelo] (xgb) at (7.6,1.25)  {XGBoost};
+    \node[prob]   (p)   at (10.4,1.25)  {probabilidad $p$};
+    \node[dec]    (d)   at (14.2,1.25) {$p \geq$ umbral};
+    \node[sal]    (s1)  at (14.2,3.15) {alerta};
+    \node[sal]    (s2)  at (14.2,-0.7) {sin alerta};
+
+    % --- flechas ---
+    \draw[linea] (5.8,1.25) -- (xgb.west);
+    \draw[linea] (xgb) -- (p);
+    \draw[linea] (p) -- (d);
+    \draw[linea] (d.north) -- (s1.south);
+    \draw[linea] (d.south) -- (s2.north);
+    \node[font=\scriptsize, anchor=west] at (14.3,2.4) {sí};
+    \node[font=\scriptsize, anchor=west] at (14.3,0.05) {no};
+    \end{tikzpicture}}\shorthandon{<>}
+    \caption{Esquema del modelo, desde las variables de entrada hasta la alerta.}
+    \label{fig:modelo}
+\end{figure}
+
+El clasificador es XGBoost, una suma de árboles pequeños donde cada uno corrige el error de los anteriores \citep{chen2016xgboost}. Se lo eligió frente al de bosques aleatorios por dos motivos. El primero es que tiene más recursos para evitar que el modelo memorice los datos de entrenamiento, como limitar la profundidad de cada árbol o penalizar los valores de las hojas. El segundo es que el peso de la clase positiva se ajusta como un hiperparámetro más y no se elige dentro de una grilla fija. Las variables son tabulares y de escalas distintas, algo que los métodos basados en árboles aceptan sin normalizarlas. Ninguno de los hiperparámetros se fijó a mano, todos se buscaron de forma automática.
+
+Para comparar familias de algoritmos se implementó además un bosque aleatorio. Recorre el mismo camino que el modelo principal, con las mismas particiones, el mismo criterio de umbral y las mismas métricas, de modo que las cifras de uno y otro se puedan poner lado a lado.
