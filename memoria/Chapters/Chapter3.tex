@@ -489,3 +489,59 @@ La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de
     \caption{Diagrama de flujo del proceso de preparación, validación y entrenamiento.}
     \label{fig:flujoEntrenamiento}
 \end{figure}
+
+\subsection{Validación temporal}
+
+En una serie diaria los días vecinos se parecen mucho entre sí. Si se los reparte al azar entre entrenamiento y prueba, el modelo acierta porque ya vio días similares, y el desempeño medido queda mejor que el real \citep{roberts2017crossvalidation}. Por eso toda la evaluación se hace con separaciones temporales en tres niveles.
+
+El primero es el conjunto de prueba, formado por las últimas tres temporadas de cada estación. Esas temporadas no participan de ninguna decisión y se usan una sola vez, al final. El corte toma temporadas completas, así ninguna queda partida entre entrenamiento y prueba.
+
+El segundo nivel es la validación. Sirve para comparar hiperparámetros y usa solo el conjunto de entrenamiento. Se arman 12 particiones, una por mes. Cada una valida con un mes y entrena con los otros once. Los 15 días previos al mes de validación no entrenan, porque su objetivo mide lluvia de ese mes \citep{bergmeir2012crossvalidation}. Como cada partición entrena con años anteriores y posteriores, mide si el modelo generaliza y no cómo funcionaría en uso real, donde solo hay pasado.
+
+El tercer nivel es el \textit{hindcast}. Se repite el entrenamiento una vez por año, de 2018 en adelante. Cada modelo se entrena solo con los años previos y se evalúa sobre su año. Por ejemplo, el de 2020 se entrena con los datos hasta 2019 y se evalúa sobre 2020. Así se reproduce el uso real, en el que el modelo solo conoce el pasado.
+
+\subsection{Búsqueda de hiperparámetros}
+
+Los hiperparámetros se buscaron con Optuna \citep{akiba2019optuna}. Cada ensayo propone una combinación de valores, entrena un modelo sobre cada una de las 12 particiones y devuelve el área bajo la curva ROC promedio. La búsqueda corre 50 ensayos y se queda con la mejor combinación.
+
+En la tabla~\ref{tab:hiperparametros} se presenta el espacio de búsqueda. Los rangos se recorren en escala lineal, salvo la tasa de aprendizaje y las dos regularizaciones, que se recorren en escala logarítmica porque abarcan mayores órdenes de magnitud.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Espacio de búsqueda de hiperparámetros del modelo XGBoost.}
+    \label{tab:hiperparametros}
+    \small
+    \begin{tabular}{@{}L{4.0cm} L{6.0cm} L{2.6cm}@{}}
+        \toprule
+        \textbf{Hiperparámetro} & \textbf{Descripción} & \textbf{Rango} \\
+        \midrule
+        \texttt{n\_estimators} & Número de árboles & 200 a 1000 \\
+        \texttt{learning\_rate} & Tasa de aprendizaje & 0,01 a 0,3 \\
+        \texttt{max\_depth} & Profundidad máxima de cada árbol & 3 a 8 \\
+        \texttt{min\_child\_weight} & Peso mínimo por hoja & 1 a 10 \\
+        \texttt{subsample} & Fracción de filas por árbol & 0,6 a 1,0 \\
+        \texttt{colsample\_bytree} & Fracción de columnas por árbol & 0,6 a 1,0 \\
+        \texttt{reg\_alpha} & Regularización L1 & 0,001 a 10 \\
+        \texttt{reg\_lambda} & Regularización L2 & 0,001 a 10 \\
+        \texttt{scale\_pos\_weight} & Peso de la clase positiva & 1 a 3 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+Los nueve valores controlan cuatro aspectos del modelo:
+
+\begin{itemize}
+    \item Tamaño del ensamble: el número de árboles y la tasa de aprendizaje, que fija cuánto corrige cada árbol nuevo.
+    \item Complejidad de cada árbol: la profundidad máxima y el peso mínimo por hoja.
+    \item Variedad entre árboles: las fracciones de filas y de columnas, porque cada uno ve una parte distinta de los datos.
+    \item Control del sobreajuste: las dos regularizaciones, que castigan los valores grandes en las hojas.
+\end{itemize}
+
+El peso de la clase positiva define cuánto vale un día con evento frente a uno sin evento. Los parámetros que no aparecen en la tabla quedan en sus valores por defecto. 
+
+\subsection{Umbral de alerta por estación}
+
+El sistema avisa si en los próximos 15 días va a llover lo suficiente como para cortar la sequía. La alerta está pensada para decisiones de siembra, cosecha y seguros, donde equivocarse cuesta en dos sentidos. Anunciar lluvia que no llega lleva a decisiones erróneas y no anunciarla hace perder la oportunidad de aprovecharla, por ejemplo para sembrar. El modelo emite una probabilidad y la alerta sale de compararla contra un umbral. La frecuencia del evento cambia mucho a lo largo del año, así que hay un umbral por estación. Con un valor fijo habría demasiadas alertas en una estación y pocas en otra.
+
+El umbral no se puede elegir con los días que el modelo ya usó para entrenar, porque sobre esos días acierta de memoria. En cada una de las 12 particiones de validación el modelo predice el mes que no entrenó, y esas predicciones sirven para elegir el umbral. Sobre esas predicciones se probaron distintos umbrales y se eligió, en cada estación, el que mejor combina HSS, sensibilidad y especificidad. El HSS pesa más porque castiga tanto las alertas falsas como las lluvias no anticipadas. Se exigió además un mínimo de sensibilidad. 
