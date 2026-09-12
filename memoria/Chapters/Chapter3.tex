@@ -616,3 +616,31 @@ En la figura~\ref{fig:dagMetaflow} se presenta el orden de los pasos. El paso \t
     \caption{Grafo de pasos del flujo diario implementado con Metaflow.}
     \label{fig:dagMetaflow}
 \end{figure}
+
+\subsection{Control de cobertura}
+
+El control de cobertura decide si el flujo puede continuar con los datos recibidos. Recorre los archivos en disco por nombre y cuenta qué días llegaron. Se revisan las cuatro fuentes de frecuencia diaria, la altura geopotencial y la humedad relativa del GFS, la precipitación de IMERG y la temperatura del mar de OISST. La temperatura máxima y los índices climáticos no entran en el control, porque los índices vienen en un único archivo con la serie completa y la temperatura máxima en un archivo por año.
+
+Se cuentan únicamente los días que faltan dentro de la ventana de 7 días. Los huecos anteriores se informan y no detienen la corrida, porque los de pocos días se imputan más adelante. Si a una fuente le faltan más de 3 días, el flujo se detiene y muestra la tabla de cobertura. Si no, continúa y deja un aviso, porque las fuentes recientes llegan con 1 a 3 días de retraso. El corte existe para no construir el conjunto con huecos que pasan inadvertidos y dejan filas incompletas.
+
+\subsection{Actualización del conjunto y reentrenamiento}
+
+En la corrida diaria, \texttt{build\_dataset} reescribe solo las últimas 16 filas, que son las que pudieron cambiar con los datos nuevos porque su ventana de 15 días todavía no estaba cerrada. Si el flujo estuvo más tiempo sin correr, reprocesa además el tramo que esas filas no alcanzan a cubrir. Rehacer toda la serie con el conjunto histórico del INTA es un modo aparte, fuera del ciclo diario.
+
+Si el conjunto de datos no cambió, los pasos \texttt{prepare} y \texttt{train} reutilizan lo que dejó la corrida anterior. El reentrenamiento diario usa los hiperparámetros ya elegidos y vuelve a ajustar el modelo sobre todo el conjunto de entrenamiento, que ahora incluye los días nuevos. Optuna vuelve a correr solo cuando se lo pide de forma explícita o cuando el conjunto de datos todavía no tiene valores guardados.
+
+\subsection{Publicación del modelo}
+
+El paso \texttt{publish} deja disponible el modelo recién entrenado. Se lo copia al directorio desde el que lee el servicio y se lo exporta en el formato portable de XGBoost. El anterior se guarda con su fecha en una carpeta aparte, por si hay que volver a él. 
+
+La ficha define lo que el servicio espera encontrar. Se escribe junto con el modelo y reúne la lista ordenada de variables, los umbrales por estación, los hiperparámetros y las métricas de prueba. Esos mismos datos, con la fecha y el identificador de la corrida, van también a un historial que suma una fila por publicación y deja el registro del desempeño de cada reentrenamiento.
+
+Al terminar, el flujo avisa al servicio con \texttt{POST /reload} para que cargue el modelo nuevo. El aviso es opcional. Si el servicio no responde, el flujo lo informa y termina igual, y el modelo anterior sigue en uso hasta la próxima recarga.
+
+\subsection{Decisiones de robustez y alcance}
+
+El flujo está pensado para fallar de forma visible y retomarse sin repetir trabajo. Los errores de red se reintentan archivo por archivo, sin repetir el paso entero. Si aun así un paso falla, la corrida se detiene y se retoma desde ahí con el comando de reanudación de Metaflow, sin rehacer los pasos anteriores. Toda escritura es atómica, así que una corrida interrumpida no deja archivos a medias.
+
+Metaflow puede disparar la corrida todos los días por su cuenta, pero solo cuando el flujo se despliega en un orquestador de producción, que queda fuera del alcance del trabajo. Durante el desarrollo las corridas se lanzaron de forma manual. Para dejarlas automatizadas en una máquina propia, se entrega además una tarea programada del sistema operativo que lanza el flujo todos los días a una hora fija.
+
+El versionado también es acotado. Volver a una versión anterior es manual, y ningún modelo nuevo se compara con el vigente antes de reemplazarlo. Un registro de modelos con promoción automática basada en métricas queda como trabajo futuro.
