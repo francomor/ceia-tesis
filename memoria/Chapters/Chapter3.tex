@@ -644,3 +644,84 @@ El flujo está pensado para fallar de forma visible y retomarse sin repetir trab
 Metaflow puede disparar la corrida todos los días por su cuenta, pero solo cuando el flujo se despliega en un orquestador de producción, que queda fuera del alcance del trabajo. Durante el desarrollo las corridas se lanzaron de forma manual. Para dejarlas automatizadas en una máquina propia, se entrega además una tarea programada del sistema operativo que lanza el flujo todos los días a una hora fija.
 
 El versionado también es acotado. Volver a una versión anterior es manual, y ningún modelo nuevo se compara con el vigente antes de reemplazarlo. Un registro de modelos con promoción automática basada en métricas queda como trabajo futuro.
+
+%----------------------------------------------------------------------------------------
+\section{Servicio web e interfaz de consulta}
+\label{sec:servicio}
+
+En esta sección se describen el servicio web y la interfaz de consulta sobre un mapa. Ninguno de los dos es un producto final. Se construyeron para probar el camino completo de la inferencia y para mostrar cómo se consulta el índice IS15d. Los dos se comunican por HTTP (\textit{Hypertext Transfer Protocol}), el mismo protocolo con el que un navegador pide una página web.
+
+\subsection{Servicio de inferencia}
+
+El servicio se implementó con FastAPI sobre el servidor uvicorn. Al iniciar carga en memoria:
+
+\begin{itemize}
+    \item Los archivos publicados, la ficha y el modelo entrenado. De la ficha salen la lista ordenada de las 38 variables y los umbrales por estación.
+    \item El conjunto de datos curado. Se le aplica la misma imputación que en el entrenamiento, pero acá se guardan también los días más recientes, que son los que hay que predecir.
+    \item El día de emisión, que es el último día con las 38 variables completas. Cae uno a tres días antes de la fecha del último entrenamiento, porque cada fuente publica sus datos con retraso.
+\end{itemize}
+
+Si los archivos no están, el servicio arranca igual y lo informa en su estado. Esto ocurre cuando se lo inicia antes de la primera corrida del flujo diario.
+
+El servicio expone cinco puntos de acceso:
+
+\begin{itemize}
+    \item \texttt{GET /health}: estado del servicio y si el modelo está cargado.
+    \item \texttt{GET /info}: versión del modelo, cantidad de variables, umbrales por estación, día de emisión y límites de la región.
+    \item \texttt{POST /predict}: recibe longitud, latitud y, si se quiere, una fecha. Devuelve la probabilidad, la alerta, el umbral aplicado, la estación, el día de emisión y la ventana de 15 días.
+    \item \texttt{GET /series}: probabilidad diaria de los últimos 90 días con su umbral, para dar contexto a la consulta.
+    \item \texttt{POST /reload}: vuelve a cargar los archivos y el conjunto de datos. Lo llama el flujo diario después de publicar, así el servicio toma el modelo nuevo sin tener que reiniciarse.
+\end{itemize}
+
+Las consultas mal formadas se rechazan con el código que corresponde a cada caso. Se devuelve 422 cuando el punto cae fuera de la caja de referencia de General Pico, 404 cuando la fecha pedida no está en el conjunto de datos o tiene variables incompletas y 503 cuando el modelo no está cargado.
+
+Esa validación es el único papel de la coordenada, porque no cambia la predicción. De las 38 variables solo tres son locales, y esas tres son promedios de área sobre la caja de referencia de General Pico. El resto son índices de teleconexión, anomalías de temperatura del mar e indicadores de bloqueo, calculados sobre regiones fijas. Dos puntos distintos del recuadro reciben entonces la misma probabilidad, ya que la sequía se comporta parecido en toda la región.
+
+En la figura~\ref{fig:secuenciaPredict} se presenta el recorrido de una consulta. Al abrir la página se piden la información del modelo y la serie de los últimos 90 días. El clic sobre el mapa envía la longitud y la latitud del punto. El servicio comprueba que la coordenada caiga dentro de la caja, toma la fila del día de emisión, le pide la probabilidad al modelo y la compara con el umbral de esa estación. La página muestra la probabilidad, si el evento es probable o poco probable, la ventana de fechas y un marcador en el punto consultado.
+
+\begin{figure}[htbp]
+    \centering
+    \hyphenpenalty=10000\exhyphenpenalty=10000
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+        font=\small,
+        >={Stealth[length=2mm]},
+        cabezal/.style={draw=black!60, fill=black!16, rounded corners=4pt,
+                        minimum width=2.6cm, minimum height=0.9cm,
+                        align=center, text width=2.6cm, inner sep=3pt},
+        vida/.style={draw=black!60, dashed},
+        msj/.style={->, draw=black!60},
+        ret/.style={->, dashed, draw=black!60},
+        rot/.style={midway, above, align=center, font=\small, inner sep=2pt},
+    ]
+    \def\xu{0}
+    \def\xp{3.8}
+    \def\xa{8.6}
+    \def\xm{13.4}
+
+    \node[cabezal] (usuario) at (\xu,0) {usuario};
+    \node[cabezal] (pagina)  at (\xp,0) {página web};
+    \node[cabezal] (api)     at (\xa,0) {servicio};
+    \node[cabezal] (modelo)  at (\xm,0) {modelo en memoria};
+
+    \draw[vida] (\xu,-0.55) -- (\xu,-9.35);
+    \draw[vida] (\xp,-0.55) -- (\xp,-9.35);
+    \draw[vida] (\xa,-0.55) -- (\xa,-9.35);
+    \draw[vida] (\xm,-0.55) -- (\xm,-9.35);
+
+    % --- carga inicial
+    \draw[msj] (\xp,-1.75) -- (\xa,-1.75) node[rot] {consulta inicial};
+    \draw[ret] (\xa,-2.65) -- (\xp,-2.65) node[rot] {región, umbrales y serie};
+
+    % --- consulta
+    \draw[msj] (\xu,-3.65) -- (\xp,-3.65) node[rot] {clic en un punto};
+    \draw[msj] (\xp,-4.45) -- (\xa,-4.45) node[rot] {\texttt{POST /predict}};
+    \draw[msj] (\xa,-5.6) -- (\xm,-5.6) node[rot] {evalúa el día $d_0$};
+    \draw[ret] (\xm,-6.9) -- (\xa,-6.9) node[rot] {probabilidad $p$};
+
+    % --- respuesta
+    \draw[ret] (\xa,-8.2) -- (\xp,-8.2) node[rot] {probabilidad y umbral};
+    \draw[msj] (\xp,-9.1) -- (\xu,-9.1) node[rot] {muestra el resultado};
+    \end{tikzpicture}}\shorthandon{<>}
+    \caption{Diagrama de secuencia de una consulta desde la interfaz web hasta el modelo.}
+    \label{fig:secuenciaPredict}
+\end{figure}
