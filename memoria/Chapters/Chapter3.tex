@@ -677,7 +677,7 @@ Las consultas mal formadas se rechazan con el código que corresponde a cada cas
 
 Esa validación es el único papel de la coordenada, porque no cambia la predicción. De las 38 variables solo tres son locales, y esas tres son promedios de área sobre la caja de referencia de General Pico. El resto son índices de teleconexión, anomalías de temperatura del mar e indicadores de bloqueo, calculados sobre regiones fijas. Dos puntos distintos del recuadro reciben entonces la misma probabilidad, ya que la sequía se comporta parecido en toda la región.
 
-En la figura~\ref{fig:secuenciaPredict} se presenta el recorrido de una consulta. Al abrir la página se piden la información del modelo y la serie de los últimos 90 días. El clic sobre el mapa envía la longitud y la latitud del punto. El servicio comprueba que la coordenada caiga dentro de la caja, toma la fila del día de emisión, le pide la probabilidad al modelo y la compara con el umbral de esa estación. La página muestra la probabilidad, si el evento es probable o poco probable, la ventana de fechas y un marcador en el punto consultado.
+En la figura~\ref{fig:secuenciaPredict} se presenta el recorrido de una consulta. Al abrir la página se piden la información del modelo y la serie de los últimos 90 días. El clic sobre el mapa envía la longitud y la latitud del punto. El servicio comprueba que la coordenada caiga dentro de la caja, toma la fila del día de emisión, le pide la probabilidad al modelo y la compara con el umbral de esa estación. La página muestra la probabilidad, si el evento es probable o poco probable, la ventana de fechas y el punto consultado.
 
 \begin{figure}[htbp]
     \centering
@@ -724,4 +724,19 @@ En la figura~\ref{fig:secuenciaPredict} se presenta el recorrido de una consulta
     \end{tikzpicture}}\shorthandon{<>}
     \caption{Diagrama de secuencia de una consulta desde la interfaz web hasta el modelo.}
     \label{fig:secuenciaPredict}
+\end{figure}
+
+\subsection{Interfaz de consulta}
+
+La interfaz es una única página web que sirve el propio servicio. La interactividad se manejó con Alpine.js, el estilo con Tailwind CSS y el mapa con el servicio de Google.
+
+La página centra la vista en la región, con la caja de referencia dibujada encima. A la derecha, un panel presenta la probabilidad en porcentaje, el umbral de la estación, el punto elegido y el período pronosticado. Debajo aparecen una tabla con las ventanas de 15 días todavía vigentes y un gráfico de los últimos 90 días contra el umbral. Un bloque plegable al pie informa el estado del servicio, el día de emisión y la versión del modelo.
+
+En la figura~\ref{fig:interfaz} se presenta una captura de la interfaz con una consulta hecha. Los números sobre la imagen señalan sus cuatro partes, el mapa con la caja de referencia (1), el panel con la probabilidad, el umbral y la ventana de 15 días (2), la tabla de ventanas que todavía cubren fechas futuras (3) y el gráfico de los últimos 90 días (4). El bloque de detalles técnicos no aparece en la captura.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./Figures/interfaz_web.png}
+    \caption{Captura de la interfaz de consulta con una consulta realizada.}
+    \label{fig:interfaz}
 \end{figure}
