@@ -549,3 +549,70 @@ El umbral no se puede elegir con los días que el modelo ya usó para entrenar, 
 \subsection{Artefactos del entrenamiento}
 
 Cada nuevo entrenamiento genera dos archivos, el modelo final y el archivo de resultados. Este reúne los hiperparámetros elegidos, los umbrales por estación, las métricas de validación y de prueba, la tabla del \textit{hindcast} y la lista ordenada de las 38 variables de entrada, útil para luego predecir.
+
+%----------------------------------------------------------------------------------------
+\section{Orquestación del ciclo diario}
+\label{sec:orquestacion}
+
+En esta sección se describe cómo se ejecutan a diario, una detrás de otra, la descarga de los datos, la construcción del conjunto curado, el entrenamiento y la publicación del modelo. La corrida diaria sigue las prácticas de MLOps (\textit{machine learning operations}), que buscan que un modelo se reentrene, se evalúe y se publique siempre de la misma forma y sin intervención manual. La herramienta elegida para implementarlo fue Metaflow, que organiza el proceso en pasos y guarda en disco el resultado de cada uno. De ese modo se puede consultar después qué se descargó, con qué datos se entrenó y qué se publicó.
+
+En la figura~\ref{fig:dagMetaflow} se presenta el orden de los pasos. El paso \texttt{start} fija los parámetros de la corrida, entre ellos la ventana de descarga y la cantidad de días faltantes que se tolera. Siguen cinco descargas en paralelo, una por fuente. El flujo guarda en qué estado terminó cada archivo y el control de cobertura decide si la corrida puede continuar. Después vienen \texttt{build\_dataset}, que actualiza el conjunto, \texttt{prepare} y \texttt{train}, que rehacen el modelo, y \texttt{publish}, que lo deja disponible. El paso \texttt{end} imprime el resumen final.
+
+\begin{figure}[!htb]
+    \centering
+    \shorthandoff{<>}\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+        font=\footnotesize,
+        >={Stealth[length=2mm]},
+        caja/.style={rectangle, draw=black!60, align=center, minimum height=0.65cm, inner sep=3pt},
+        term/.style={caja, rounded corners=5pt, fill=black!16, text width=1.2cm},
+        proc/.style={caja, fill=black!8, text width=3.0cm},
+        ext/.style={caja, fill=black!16, text width=2.0cm},
+        dec/.style={diamond, aspect=3, draw=black!60, fill=black!18, align=center, inner sep=1pt},
+        linea/.style={draw=black!60, ->},
+        bus/.style={draw=black!60},
+    ]
+    \def\p{1.1}
+    % --- columna 1: inicio ---
+    \node[term] (inicio) at (-6.3,-2*\p) {\texttt{start}};
+
+    % --- columna 2: descargas en paralelo ---
+    \node[proc] (dgfs)  at (-3.2,0)      {\texttt{download\_gfs}};
+    \node[proc] (dgpm)  at (-3.2,-\p)    {\texttt{download\_gpm}};
+    \node[proc] (dsst)  at (-3.2,-2*\p)  {\texttt{download\_sst}};
+    \node[proc] (dtmax) at (-3.2,-3*\p)  {\texttt{download\_tmax}};
+    \node[proc] (dind)  at (-3.2,-4*\p)  {\texttt{download\_index}};
+
+    % --- columna 3: control de cobertura y cadena de procesamiento ---
+    \node[dec]  (join)  at (1.5,0)       {cobertura\\suficiente};
+    \node[proc] (build) at (1.5,-1.5)    {\texttt{build\_dataset}};
+    \node[proc] (prep)  at (1.5,-2.6)    {\texttt{prepare}};
+    \node[proc] (train) at (1.5,-3.7)    {\texttt{train}};
+    \node[proc] (publ)  at (1.5,-4.8)    {\texttt{publish}};
+    \node[term] (fin)   at (1.5,-5.9)    {\texttt{end}};
+
+    % --- columna 4: salidas ---
+    \node[ext] (aborta) at (5.6,0)       {aborta la corrida};
+    \node[ext] (api)    at (5.6,-4.8)    {servicio web};
+
+    % --- bifurcación hacia las descargas ---
+    \draw[bus] (inicio.east) -- (-5.3,-2*\p);
+    \draw[bus] (-5.3,0) -- (-5.3,-4*\p);
+    \foreach \n in {dgfs,dgpm,dsst,dtmax,dind} \draw[linea] (-5.3,0 |- \n.west) -- (\n.west);
+
+    % --- reunión de las descargas y control ---
+    \foreach \n in {dgfs,dgpm,dsst,dtmax,dind} \draw[bus] (\n.east) -- (-1.2,0 |- \n.east);
+    \draw[bus] (-1.2,0) -- (-1.2,-4*\p);
+    \draw[linea] (-1.2,0) -- (join.west);
+    \draw[linea] (join.east) -- node[above, pos=0.5] {no} (aborta.west);
+    \draw[linea] (join.south) -- node[right, pos=0.5, xshift=1pt] {sí} (build.north);
+
+    % --- cadena ---
+    \draw[linea] (build) -- (prep);
+    \draw[linea] (prep) -- (train);
+    \draw[linea] (train) -- (publ);
+    \draw[linea] (publ) -- (fin);
+    \draw[linea, dashed] (publ.east) -- node[above, pos=0.5] {recarga} (api.west);
+    \end{tikzpicture}}\shorthandon{<>}
+    \caption{Grafo de pasos del flujo diario implementado con Metaflow.}
+    \label{fig:dagMetaflow}
+\end{figure}
