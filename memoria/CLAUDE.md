@@ -513,6 +513,54 @@ La cátedra quitó del resumen el párrafo que enumeraba lo automatizado y la va
 
 Pertenencia de la directora solo con la sigla de la universidad: `Dra. Carolina Salto (UNLPam)`, sin laboratorio ni facultad ("dejarías solo UNLPam que es la sigla de la Universidad").
 
+## Criterios de escritura del autor (de la revisión del cap. 3, 2026-09-08 a 2026-09-12)
+
+Sesión de revisión frase por frase de las seis secciones del cap. 3, que lo llevó de 22 a 16 páginas. Estas reglas continúan las 1-27 y explican la mayor parte de los cambios pedidos.
+
+### 28. Escribir en positivo
+
+El autor rechaza abrir una oración con lo que el sistema no hace. "El modelo no predice punto por punto" → "El modelo emite una sola probabilidad por día". "En la corrida diaria `build_dataset` no rehace el conjunto entero. Reescribe solo las últimas 16 filas" → "En la corrida diaria `build_dataset` reescribe solo las últimas 16 filas". Lo mismo con "no es un producto final", que sí acepta cuando es una salvedad y no la idea principal.
+
+### 29. Presentar el objeto antes de decir qué se hace con él
+
+"Por último agrega una fila al historial… Ese historial es el registro del desempeño" → "El historial es el registro del desempeño de cada reentrenamiento. Por último se le agrega una fila…". Pidió el mismo reordenamiento para la ficha del modelo. Vale también para las etapas: si el párrafo dice "Antes de particionar", primero hay que haber dicho para qué se particiona.
+
+### 30. Sin referencias cruzadas a otras secciones
+
+En el cap. 3 se sacaron casi todas las de la forma "según se explica en la sección~\ref{...}". Sobreviven solo las de figuras, tablas y ecuaciones. Si el lector necesita el dato, se repite en dos palabras; si no, se saca. Tampoco se anuncia lo que viene después: el cierre del capítulo no debe decir "los ensayos se presentan en el capítulo de ensayos y resultados".
+
+### 31. El capítulo describe lo implementado, no de dónde salió
+
+Se eliminaron todas las menciones a "los programas del cliente", "el modelo previo del INTA", "la versión anterior del pipeline" y "la grilla de tres valores fijos del cliente". La comparación con el antecedente va al cap. 1 y al cap. 4, no al 3. Excepción: cuando la decisión metodológica es del cliente y hay que atribuirla (regla 15), o cuando el dato viene de su planilla.
+
+### 32. Cifras que se van y cifras que quedan
+
+Se sacaron: las tasas de evento por estación en la sección del umbral, la grilla 0,30-0,75, los pesos 0,45/0,35/0,20 del score, el piso de sensibilidad numérico, las 630 filas purgadas, el 4 % del conjunto, los AUC del experimento de control, los AUC de global contra estacional, y la tabla completa de tiempos. Quedan las que el lector necesita para entender el diseño: 38 variables, 12 particiones, 15 días, 16 filas, 3 días de tolerancia, 7 días de ventana, 10 días de imputación. **Los tiempos del flujo se reponen en el cap. 4** (están en la memoria de proyecto `tiempos-flujo-diario`).
+
+### 33. Revisar el párrafo entero, no la oración
+
+Casi todas las devoluciones fueron por repetición de un sustantivo a dos o tres oraciones de distancia: umbral, caja, área, zona, servicio, mapa, estación, entrenamiento, hiperparámetros, variable, archivo, corrida. Al reescribir una oración hay que releer el párrafo completo y contar. Sinónimos que aceptó: caja → recuadro → región → área de referencia; servicio → API (solo si ya se definió la sigla); estación → período del año.
+
+### 34. Los nombres del texto y los de la figura o tabla tienen que coincidir
+
+Pidió que el párrafo nombrara los hiperparámetros con la misma descripción de la tabla ("fracción de filas por árbol") y en el mismo orden que las filas, y que el párrafo que presenta una figura nombrara todas sus cajas. A la inversa: si una caja sale del diagrama, su nombre sale del texto (pasó con `join_downloads`).
+
+### 35. Figuras: etiquetas cortas y el mecanismo en la prosa
+
+Criterio aplicado a las cinco figuras TikZ del capítulo. Cada caja lleva un rótulo de una línea, todas del mismo alto y ancho, sin descripciones adentro, sin notas al pie del diagrama y sin líneas de tiempo. Todo lo que explicaba el dibujo pasó al párrafo que lo presenta. Los diagramas se rehacen en formato horizontal cuando eso los hace más bajos y permite que entren en la misma página que su párrafo. Las flechas no se cruzan ni con otras ni con un rótulo, y ninguna caja toca a otra ni a una línea de vida.
+
+### 36. Escala de las figuras
+
+Todas usan `\resizebox` sobre el `tikzpicture`, así que el tamaño aparente de la letra depende de la proporción entre el ancho natural del dibujo y su contenido, no del `font=` declarado. Para que una figura tenga la letra del mismo tamaño que las otras del capítulo hay que ensanchar el dibujo, no cambiar el `font`. Factores que quedaron: 0,74 (fig. 3.6, para que entre con su párrafo), 0,94 (fig. 3.5) y `\textwidth` en el resto. Verificar siempre en el PDF renderizado, no en el log.
+
+### 37. Verificar contra el código antes de afirmar
+
+Errores reales detectados en esta sesión y corregidos: las regularizaciones L1 y L2 actúan sobre los pesos de las hojas, no sobre la cantidad de cortes (eso es `gamma`, que no se busca); el reentrenamiento diario reajusta el modelo sobre todo el conjunto de entrenamiento y no es un ajuste incremental sobre los datos nuevos; el día de emisión queda 1 a 3 días antes de la última corrida, no antes de "hoy"; la temperatura máxima se descarga en un archivo por año y no en uno con la serie completa; la captura de la interfaz no muestra el marcador del punto consultado ni el bloque de detalles técnicos. Cuando el autor pregunta "¿esto es así?", la respuesta se busca en `../desarrollo/` y se cita el archivo y la línea.
+
+### 38. Trampa de edición con scripts
+
+Nunca cortar un bloque con `s.index()` sobre una frase que puede aparecer más de una vez en el archivo. En esta sesión la frase "y la interfaz de consulta sobre el mapa" aparecía en la sección 3.1 y al final de la 3.5, y el corte duplicó las secciones 3.2 a 3.5 enteras. Verificar siempre que el índice de cierre sea mayor que el de apertura, y controlar la estructura con `grep -n "^\\section"` después de cada edición grande.
+
 ## Como escribir correctamente
 
 Pasos para escribir:
