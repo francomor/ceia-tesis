@@ -304,7 +304,7 @@ Resultado de 26 subagentes sobre `../docs/`, `../desarrollo/`, `../plan_trabajo/
 
 **Decisiones del usuario ya tomadas (no reabrir):** portada CABA diciembre 2026; agradecimientos con texto propio, sin dedicatoria; objetivos sin cota numérica; sin tabla comparativa en 1.3; sin referencias a capítulos no escritos; el servicio web y la interfaz de consulta **sí** son objetivo del trabajo (objetivo específico 6) y salieron de las exclusiones. Cifras económicas: 2008-09 con `necco2021sequias`; 2018 corregida a la sequía 2017-2018 (−31 % soja, −20 % maíz, USD 3400 M, `nasa2018sequia`) porque los USD 6000 M del charter no se pudieron verificar; 2022-23 con `crea2023sequia`, `reuters2023investing` y `bcr2023sequia`. La entrada del documento del cliente (`vazquez2025pronoseq`) fue **eliminada** del `.bib` por el autor: ninguna cifra debe depender de ella.
 
-**Decisiones del cap. 2 (2026-08-31, no reabrir):** sin sección de requerimientos (regla de la cátedra confirmada por las notas TTFA del autor; si se consideran fundamentales van como anexo + validación en el cap. 4). **ERA5/ERA5-Land no se mencionan en la memoria ni en el `.bib`** (los descargadores existen pero los datos no integran el dataset; lo no integrado no se cuenta, criterio a sostener en el cap. 3). *Transfer learning* no se menciona; solo "sin partir de modelos preentrenados". Las figuras 2.1-2.3 citan su fuente al final del epígrafe ("Figura elaborada con Google Earth \citep{google2026earth}."), **nunca** con `\footnotemark`/`\footnotetext` (las notas caen en otra página o arriba del flotante y el autor lo rechazó). Hardware real de 2.3: MacBook Pro, Apple M1 Pro, 16 GB, "sin GPU **dedicada**" (el M1 trae GPU integrada). Inicio de la serie ENSO `wksst9120.for` = septiembre de 1981 (el "9120" es la base climatológica). `fan2008cpctemp` se cita en par con `psl2026cpctemp` (el paper es mensual, el producto diario se cita aparte). `bergmeir2012crossvalidation` respalda la validación por bloques, no la premisa del sobreajuste (esa va con `roberts2017crossvalidation`).
+**Decisiones del cap. 2 (2026-08-31, no reabrir):** sin sección de requerimientos (regla de la cátedra confirmada por las notas TTFA del autor; si se consideran fundamentales van como anexo + validación en el cap. 4). **ERA5/ERA5-Land no se mencionan en la memoria ni en el `.bib`** (los descargadores existen pero los datos no integran el dataset; lo no integrado no se cuenta, criterio a sostener en el cap. 3). *Transfer learning* no se menciona; solo "sin partir de modelos preentrenados". Las figuras 2.1-2.3 citan su fuente como nota al pie (ver regla 39). Hardware real de 2.3: MacBook Pro, Apple M1 Pro, 16 GB, "sin GPU **dedicada**" (el M1 trae GPU integrada). Inicio de la serie ENSO `wksst9120.for` = septiembre de 1981 (el "9120" es la base climatológica). `fan2008cpctemp` se cita en par con `psl2026cpctemp` (el paper es mensual, el producto diario se cita aparte). `bergmeir2012crossvalidation` respalda la validación por bloques, no la premisa del sobreajuste (esa va con `roberts2017crossvalidation`).
 
 ## Criterios de escritura del autor (de las correcciones del cap. 1, 2026-08-30)
 
@@ -444,7 +444,7 @@ Prefiere `enumerate`/`itemize` a los párrafos "En primer lugar... En segundo lu
 
 ### 17. Figuras de mapas (Google Earth)
 
-Flujo asentado con las figuras 2.1-2.3: partir de los originales de `../desarrollo/notebooks/images/`, recortar el panel de UI y el limbo terrestre ("aro de luz"), y redibujar los rótulos ilegibles con PIL (Arial Bold, amarillo `(255,228,80)` con borde oscuro, tamaño ~22 px por cada 1000 px de ancho), en español (Brasil, Perú). Para borrar rótulos sobre celdas de color: relleno por columna; degradé vertical solo si la franja no pisa un límite entre celdas (si lo pisa, color plano de la celda que contiene el texto). Sobre fondo satelital no se borra: se dibuja encima centrado en el rótulo viejo. La fuente va al final del epígrafe, con la fórmula `Figura elaborada con Google Earth \citep{google2026earth}.` (la cátedra corrigió "Elaborada" por "Figura elaborada"); nunca `\footnotemark`/`\footnotetext` (quedan en otra página o arriba del flotante `[b]`). `\mbox{}` para nombres que no deben cortarse con guion (FastAPI).
+Flujo asentado con las figuras 2.1-2.3: partir de los originales de `../desarrollo/notebooks/images/`, recortar el panel de UI y el limbo terrestre ("aro de luz"), y redibujar los rótulos ilegibles con PIL (Arial Bold, amarillo `(255,228,80)` con borde oscuro, tamaño ~22 px por cada 1000 px de ancho), en español (Brasil, Perú). Para borrar rótulos sobre celdas de color: relleno por columna; degradé vertical solo si la franja no pisa un límite entre celdas (si lo pisa, color plano de la celda que contiene el texto). Sobre fondo satelital no se borra: se dibuja encima centrado en el rótulo viejo. La fuente va como nota al pie con el texto `Figura elaborada con Google Earth \citep{google2026earth}.` (ver regla 39; la cátedra corrigió "Elaborada" por "Figura elaborada"). `\mbox{}` para nombres que no deben cortarse con guion (FastAPI).
 
 ## Correcciones de la cátedra sobre los caps. 1 y 2 (revisión del 2026-09-04, Lionel Gutiérrez)
 
@@ -475,7 +475,7 @@ Primera devolución externa. Todos los comentarios fueron de **forma**, no de co
 - El epígrafe dice qué se ve y de dónde salió, en una o dos líneas. La cátedra devolvió el de la figura 1.1 ("todo esto no va en el epígrafe, que quede explicado en el texto y el epígrafe sea algo corto") y el de la tabla 2.1 ("podés explicar estas referencias antes en el texto cuando presentas la figura así el lector tiene la referencia").
 - Las leyendas de siglas (`CPC: Climate Prediction Center; OISST: ...`) se resuelven definiendo las siglas en el párrafo que presenta la tabla, con el formato de la regla 18. Si eso ya está hecho, el epígrafe no las repite.
 - Frases de mecanismo (`La precipitación y la humedad relativa entran al modelo como media de área sobre este recuadro`) se sacan del epígrafe ("esto quitalo") y, si hacen falta, van al párrafo previo.
-- Fuente de figuras propias con herramienta externa: `Figura elaborada con Google Earth \citep{...}.`
+- Fuente de figuras propias con herramienta externa: nota al pie con `Figura elaborada con Google Earth \citep{...}.` (regla 39).
 - Esto **reemplaza** la pauta vieja de "epígrafe detallado, entendible sin el cuerpo": prevalece la corrección de la cátedra.
 - **Caso resuelto con la tabla 2.1 (2026-09-05).** Epígrafe final: `\caption{Fuentes de datos utilizadas por el sistema.}`, sin `\caption[corto]{largo}` porque ya es corto. Las siglas que aparecen en las celdas (CPC, OISST, RMM, BoM) se definen en el párrafo que presenta la tabla, en una oración que enumera las fuentes (`Las fuentes utilizadas son el producto satelital IMERG (...), el análisis del GFS, ...`), y las que ya se definieron en el cap. 1 (GPM, MJO, AAO) no se redefinen. Después de esa oración, las expansiones repetidas más abajo en el capítulo se sacan. El autor rechazó separar esa enumeración en un párrafo aparte (repetía "fuentes públicas") y el conector "En concreto": la oración va pegada al párrafo, sin conector.
 - Tablas del cuerpo: `\small` dentro del entorno `table` es aceptable y ayuda a que entren en la página de su párrafo (ver regla 25).
@@ -842,3 +842,16 @@ Epígrafes
 
 
 
+
+### 39. La fuente de la figura va en nota al pie, no en el epígrafe (cátedra, 2026-09-09)
+
+Lionel Gutiérrez marcó sobre la figura 2.1: "estas aclaraciones las pondría como nota al pie, lo mismo en las siguientes figuras". Reemplaza el criterio anterior de cerrar el epígrafe con la fuente.
+
+```latex
+\caption[corto]{Texto del epígrafe.\protect\footnotemark{}}
+\label{fig:x}
+\end{figure}
+\footnotetext{Figura elaborada con Google Earth \citep{google2026earth}.}
+```
+
+Aplicado a las figuras 2.1-2.3 el 2026-09-12: con `[htbp]` y estas tres páginas, cada nota cae al pie de la página de su figura. Verificar siempre en el PDF renderizado (regla 9): si la nota se separa de la figura, achicar la imagen o mover el flotante, no volver al epígrafe.

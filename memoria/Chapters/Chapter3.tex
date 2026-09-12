@@ -3,7 +3,7 @@
 \chapter{Diseño e implementación}
 \label{Chapter3}
 
-En este capítulo se presenta el diseño y la implementación del sistema PRONOSEQ. Primero se describe la arquitectura general y la función de cada bloque. Después se detallan el \textit{pipeline} de datos, la arquitectura del modelo y su entrenamiento. Por último se describen la orquestación de la corrida diaria y el servicio web con la interfaz de consulta.
+En este capítulo se presenta el diseño y la implementación del sistema PRONOSEQ. Primero se describe la arquitectura general y la función de cada bloque. Después se detallan el \textit{pipeline} de datos, la arquitectura del modelo y su entrenamiento. Por último, se describen la orquestación de la corrida diaria y el servicio web con la interfaz de consulta.
 
 
 %----------------------------------------------------------------------------------------
@@ -91,7 +91,7 @@ En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que sig
     \label{fig:arquitectura}
 \end{figure}
 
-El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. El quinto descarga los tres índices climáticos, la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
+El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. El quinto descarga los tres índices climáticos: la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
 
 Cada programa guarda los archivos en el directorio \texttt{data/} en su formato original, GRIB2, GeoTIFF, NetCDF o texto, sin transformarlos. La descarga queda así separada del cálculo de las variables. Si más adelante cambia la definición de alguna de ellas, alcanza con recalcularla sobre los archivos ya guardados, sin volver a bajar la serie completa.
 
@@ -105,7 +105,7 @@ El paquete \texttt{flows} contiene el flujo diario escrito en Metaflow \citep{ne
 
 El paquete \texttt{serving} expone el resultado. Consta de una API (\textit{application programming interface}) construida con FastAPI, que responde consultas de otros programas, y de una interfaz web contenida en un único archivo, que muestra la probabilidad sobre un mapa de la región \citep{ramirez2026fastapi}. La API responde en formato JSON (\textit{JavaScript Object Notation}), el mismo en el que lee los modelos que publica el flujo diario.
 
-El código es un único paquete de Python 3.12 con doce subpaquetes. Las dependencias se administran con uv, que anota las versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina. El cuidado al escribir los archivos, ya descrito para las descargas, se aplica también al conjunto de datos y a los modelos, de modo que una corrida interrumpida no deja nada a medio escribir. Cada paso es una función que el flujo llama directamente, lo que permite probarlo por separado. pytest corre las pruebas automáticas sin acceso a la red y mypy verifica los tipos en modo estricto.
+El código es un único paquete de Python 3.12 con doce subpaquetes. Las dependencias se administran con uv, que anota las versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina. El cuidado al escribir los archivos, ya descrito para las descargas, se aplica también al conjunto de datos y a los modelos, de modo que una corrida interrumpida no deja nada a medio escribir. Cada paso es una función que el flujo llama directamente, lo que permite probarlo por separado. Pytest corre las pruebas automáticas sin acceso a la red y mypy verifica los tipos en modo estricto.
 
 El desarrollo y el entrenamiento se hicieron en una computadora personal, una MacBook Pro con procesador Apple M1 Pro y 16\,GB de memoria, sin GPU (unidad de procesamiento gráfico) dedicada. No se usaron servicios de nube pagos. El modelo se entrenó sin hardware especializado. La Facultad de Ingeniería de la UNLPam había comprometido recursos de cómputo para el trabajo, que en esta etapa no hizo falta usar.
 

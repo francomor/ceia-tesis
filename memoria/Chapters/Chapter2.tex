@@ -45,9 +45,10 @@ donde $v$ es el valor satelital y $a = 13{,}26$\,mm/mes y $b = 0{,}80$ son los c
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{./Figures/area_pico.png}
-    \caption[Caja de referencia de General Pico]{Caja de referencia de General Pico (recuadro celeste), sobre el norte de La Pampa y las zonas vecinas del sur de Córdoba y el oeste de Buenos Aires. Figura elaborada con Google Earth \citep{google2026earth}.}
+    \caption[Caja de referencia de General Pico]{Caja de referencia de General Pico (recuadro celeste), sobre el norte de La Pampa y las zonas vecinas del sur de Córdoba y el oeste de Buenos Aires.\protect\footnotemark{}}
     \label{fig:areaPico}
 \end{figure}
+\footnotetext{Figura elaborada con Google Earth \citep{google2026earth}.}
 
 Las variables atmosféricas se tomaron del análisis del GFS a 0,25°, en formato GRIB2, disponible desde 2021 en el repositorio público de NOAA alojado en Amazon S3 \citep{ncei2026gfs, aws2026gfs}. El análisis es la mejor estimación del estado de la atmósfera en un momento ya pasado, que el modelo arma combinando las observaciones de ese momento con su propia simulación. Por eso sirve como registro histórico. De este análisis se usan dos variables. La altura geopotencial en 500\,hPa, con la que se calculan los indicadores de bloqueo atmosférico, y la humedad relativa en 1000\,hPa, de la que se toma la media móvil de 5 días sobre el área de referencia.
 
@@ -56,9 +57,10 @@ La temperatura máxima diaria provino del producto global del CPC, en archivos N
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{./Figures/zonas_sst.png}
-    \caption[Zonas de temperatura del mar en el Atlántico Sur]{Zonas del Atlántico Sur donde se promedian las anomalías de temperatura superficial del mar. De norte a sur: el sector de la zona de convergencia del Atlántico Sur (magenta), la costa sur de Brasil (verde) y la plataforma argentina (violeta). Figura elaborada con Google Earth \citep{google2026earth}.}
+    \caption[Zonas de temperatura del mar en el Atlántico Sur]{Zonas del Atlántico Sur donde se promedian las anomalías de temperatura superficial del mar. De norte a sur: el sector de la zona de convergencia del Atlántico Sur (magenta), la costa sur de Brasil (verde) y la plataforma argentina (violeta).\protect\footnotemark{}}
     \label{fig:zonasSST}
 \end{figure}
+\footnotetext{Figura elaborada con Google Earth \citep{google2026earth}.}
 
 Los índices climáticos se descargaron como archivos de texto que traen la serie completa desde su inicio. La fase y la amplitud diarias de la MJO se obtuvieron del índice RMM del BoM \citep{wheeler2004rmm, bom2026rmm}. La anomalía semanal de temperatura del mar en la región Niño 1+2, el sector del Pacífico ecuatorial frente a las costas de Perú y Ecuador, provino del CPC \citep{cpc2026wksst}. La AAO diaria también se obtuvo del CPC \citep{gong1999aao, cpc2026aao}.
 
@@ -80,9 +82,10 @@ Las doce celdas de bloqueo se presentan en la figura~\ref{fig:sectoresBloqueo}.
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{./Figures/sectores_bloqueo.png}
-    \caption[Celdas de detección de bloqueo atmosférico]{Celdas de detección de bloqueo atmosférico sobre la altura geopotencial en 500\,hPa: cuatro sectores de longitud, entre 75°O y 35°O, por tres bandas de latitud, entre 20°S y 40°S. Los colores solo distinguen celdas vecinas. Figura elaborada con Google Earth \citep{google2026earth}.}
+    \caption[Celdas de detección de bloqueo atmosférico]{Celdas de detección de bloqueo atmosférico sobre la altura geopotencial en 500\,hPa: cuatro sectores de longitud, entre 75°O y 35°O, por tres bandas de latitud, entre 20°S y 40°S. Los colores solo distinguen celdas vecinas.\protect\footnotemark{}}
     \label{fig:sectoresBloqueo}
 \end{figure}
+\footnotetext{Figura elaborada con Google Earth \citep{google2026earth}.}
 
 %----------------------------------------------------------------------------------------
 \section{Técnicas y modelos utilizados}
