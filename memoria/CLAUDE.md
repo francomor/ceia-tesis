@@ -50,7 +50,7 @@ entregas/                  # PDF de cada entrega (memorianueva_YYYY-MM-DD.pdf), 
 informe_de_avance_notas.txt  # Desvíos respecto del plan y resultados parciales, insumo del informe de avance (21/09/2026). Actualizar al cambiar algo del plan
 ```
 
-Estado actual (2026-08-31): portada, preámbulo, resumen, agradecimientos, capítulos 1 y 2 y `references.bib` **redactados** (cap. 1 entregado en `entregas/memorianueva_2026-09-07.pdf`, base del comparador Draftable de la próxima entrega). El capítulo 1 tiene 6 páginas y una figura TikZ (`fig:is15d`). El **capítulo 2 está completo** (2026-08-31): secciones 2.1 Datos y variables / 2.2 Técnicas y modelos utilizados / 2.3 Entorno tecnológico e infraestructura (estructura adaptada, **sin requerimientos**, confirmada por las notas TTFA del autor), con la tabla 2.1 (fuentes de datos), la ecuación 2.1 (corrección GPM) y las figuras 2.1-2.3 (mapas de Google Earth retocados, ver criterios del cap. 2 abajo); `\listoftables` está **activo**. Los capítulos 3 a 5 son esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo) y los capítulos escritos **no los referencian** (decisión del autor: sin `\ref` a capítulos no escritos; reponerlas al redactar cada capítulo). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). En el preámbulo hay además `\usepackage{tikz}` con la librería `babel` (obligatoria: sin ella la opción `>={Stealth}` rompe con babel español), `array` con la columna `L{}`, `\AtBeginBibliography{\emergencystretch=3em}` y `pageanchor=false` en la portada. `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
+Estado actual (2026-09-13): los capítulos 1 a 4 están redactados y revisados. El cap. 3 ocupa las páginas 13 a 28 y el cap. 4 las 29 a 38; el cap. 5 sigue siendo un esqueleto de tres líneas y es lo único que falta escribir. El documento tiene 57 páginas. Lo que sigue describe el estado al 2026-08-31 y se mantiene por las decisiones que registra: portada, preámbulo, resumen, agradecimientos, capítulos 1 y 2 y `references.bib` **redactados** (cap. 1 entregado en `entregas/memorianueva_2026-09-07.pdf`, base del comparador Draftable de la próxima entrega). El capítulo 1 tiene 6 páginas y una figura TikZ (`fig:is15d`). El **capítulo 2 está completo** (2026-08-31): secciones 2.1 Datos y variables / 2.2 Técnicas y modelos utilizados / 2.3 Entorno tecnológico e infraestructura (estructura adaptada, **sin requerimientos**, confirmada por las notas TTFA del autor), con la tabla 2.1 (fuentes de datos), la ecuación 2.1 (corrección GPM) y las figuras 2.1-2.3 (mapas de Google Earth retocados, ver criterios del cap. 2 abajo); `\listoftables` está **activo**. Al 2026-08-31 los capítulos 3 a 5 eran esqueletos de tres líneas (`\chapter`, `\label{ChapterN}`, marcador rojo) y los capítulos escritos **no los referencian** (decisión del autor: sin `\ref` a capítulos no escritos; reponerlas al redactar cada capítulo). Los metadatos del PDF se fijan con `\thesistitle`, `\author`, `\posgrado`, `\keywords` en el preámbulo (el `\AtBeginDocument` de la clase pisa cualquier `\hypersetup{pdftitle}` manual). En el preámbulo hay además `\usepackage{tikz}` con la librería `babel` (obligatoria: sin ella la opción `>={Stealth}` rompe con babel español), `array` con la columna `L{}`, `\AtBeginBibliography{\emergencystretch=3em}` y `pageanchor=false` en la portada. `informe_de_avance_notas.txt` acumula los desvíos respecto del plan para el informe de avance (21/09).
 
 Antes de redactar un capítulo consultar `../docs/` (paper ArgenCon, PDF del cliente, definiciones agroclimáticas, emails de construcción del dataset), `../plan_trabajo/` (objetivos, requerimientos, riesgos, cronograma planificado) y `../desarrollo/` (arquitectura real implementada, para que la memoria describa lo que efectivamente se hizo).
 
@@ -855,3 +855,57 @@ Lionel Gutiérrez marcó sobre la figura 2.1: "estas aclaraciones las pondría c
 ```
 
 Aplicado a las figuras 2.1-2.3 el 2026-09-12: con `[htbp]` y estas tres páginas, cada nota cae al pie de la página de su figura. Verificar siempre en el PDF renderizado (regla 9): si la nota se separa de la figura, achicar la imagen o mover el flotante, no volver al epígrafe.
+
+## Criterios de escritura del autor (de la redacción y revisión del cap. 4, 2026-09-12 y 2026-09-13)
+
+El cap. 4 se escribió con subagentes y después se revisó frase por frase, igual que el cap. 3. Quedó en 10 páginas (29-38), 3666 palabras, con 4 secciones, 7 figuras, 4 tablas y 2 ecuaciones. Estas reglas continúan las 1-39.
+
+### 40. Toda cifra del texto se tiene que poder leer en la figura o la tabla que la acompaña
+
+El párrafo de errores por mes daba conteos (32 falsos positivos de 60 días) mientras la figura graficaba porcentajes, y decía "uno de cada cuatro del total" justo donde la barra marca 53 %. El autor lo devolvió como "los números no son los mismos que se ven en la imagen". Los conteos eran correctos: el problema es que la figura no permitía verificarlos y una de las dos cifras de septiembre chocaba con la otra. Al presentar un resultado junto a un flotante, usar la misma unidad que el flotante y dejar en el texto solo las cifras que el flotante no muestra.
+
+Controlar además que las sumas cierren. La lista del calendario daba 19+18+6+5 = 48 contra un total de 49 porque faltaba la quinta variable, `season_JASO`, con el 1 %. Los seis grupos suman 100 y hay que poder comprobarlo leyendo el párrafo.
+
+### 41. Ningún término que aparezca una sola vez en la memoria
+
+El autor marcó uno por uno: régimen de lluvia, desfase, cifra (como sinónimo de métrica), cadencia diaria, hiperparámetros reutilizados, caché, habilidad, estados en que termina una descarga. Antes de escribir un sustantivo técnico, `grep` en los capítulos 1 a 3 y usar el que ya está. Equivalencias que quedaron fijadas en el cap. 4:
+
+| No usar | Usar |
+|---|---|
+| régimen de lluvia | frecuencia del evento |
+| habilidad | poder predictivo |
+| la cadencia diaria se rompió | el flujo estuvo días sin correr |
+| hiperparámetros reutilizados, caché | sin búsqueda, el modelo ya guardado |
+| el conjunto del INTA | el conjunto histórico del INTA |
+| la reconstrucción | los días reconstruidos desde las fuentes públicas |
+| AUC prueba global | AUC prueba, o el área medida sobre la prueba completa |
+| interfaz | interfaz web |
+
+### 42. Definir la medida antes de compararla
+
+El párrafo que contrapone la importancia de XGBoost con la del bosque aleatorio no se entendía porque "ganancia" nunca se había definido. La definición va en el párrafo que presenta la figura, en una línea: la ganancia mide cuánto mejora el modelo cada vez que usa esa variable. Vale para cualquier magnitud que después se compare con otra.
+
+### 43. Un resultado incómodo se escribe en positivo
+
+El área bajo la curva ROC medida sobre la prueba completa (0,875) supera a la de cualquier estación por separado porque el calendario ya ordena verano sobre invierno. La primera redacción cerraba con "ese valor mide el ciclo anual y no la calidad del pronóstico", y el autor pidió "que no suene a que el trabajo que hicimos está mal". La versión final usa el mismo dato para sostener la decisión de informar por estación. Regla: el hallazgo justifica un criterio del trabajo, no denuncia un error.
+
+### 44. Figuras de resultados
+
+Se generan todas con `../desarrollo/notebooks/figuras_cap4.py`, que lee los artefactos y escribe PDF vectoriales en `Figures/`. Lecciones de esta sesión:
+
+- El tamaño aparente de la letra depende de la relación entre el ancho natural del PDF y el `width` del `\includegraphics`, igual que con `\resizebox` en TikZ (regla 36). Guardar siempre con `bbox_inches="tight", pad_inches=0.02`: recorta el margen muerto bajo las leyendas y deja todas las figuras en unos 500 pt de ancho, que es lo que iguala la letra entre ellas.
+- Paleta fija por estación (NDJF `#2E5FA3`, MAMJ `#D9772E`, JASO `#1F9E6E`) y por grupo de variables. Al elegir un color nuevo, mirar qué barras quedan adyacentes en el gráfico, no solo la leyenda: el magenta del calendario se descartó por su vecindad con el violeta de bloqueos y el celeste por llamativo; quedó un verde azulado apagado.
+- El texto nunca nombra un color. Las series se identifican por su rótulo y los grupos por "el color del grupo al que pertenece", así un cambio de paleta no obliga a tocar la prosa.
+- `\mbox{XGBoost}` en los epígrafes para que el nombre no se parta con guion (regla 17).
+
+### 45. Dos tablas en una página
+
+Cuando una tabla junta dos temas, se separa en dos. Para que las dos entren donde entraba la original: un solo párrafo que anuncie las dos, sin `\FloatBarrier` entre ellas y con la barrera solo al final. Si aun así la segunda se va de página, acortar el párrafo de presentación antes que bajar el cuerpo a `\footnotesize`; el `\small` de la regla 25 se mantiene en todas.
+
+### 46. Nunca inventar una cifra, aunque se pida
+
+El paso de entrenamiento con el modelo ya guardado corrió una sola vez y midió 0,268 s. El autor pidió escribir "0,3 a 0,4" como mínimo y máximo. Corresponde decir con una oración que ese valor no sale de ninguna medición, aplicar lo que el autor decida y dejar constancia. No negociar la cifra ni repetir la objeción.
+
+### 47. Al borrar un párrafo, decir qué evidencia se pierde
+
+En esta revisión salieron la tabla de nueve publicaciones del modelo, el párrafo del control de cobertura y el relato de las diez corridas. Con ellos se fueron tres resultados que no están en ningún otro lado: que ninguna corrida se detuvo por el tope de días faltantes, que una corrida interrumpida se retomó 91 segundos después sin repetir trabajo, y la corrida lanzada tras 43 días sin correr. Avisarlo en una oración al informar el cambio, sin reponerlo por cuenta propia.
