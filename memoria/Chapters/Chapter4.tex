@@ -165,3 +165,45 @@ Los resultados de las dos familias son parejos. El bosque aleatorio obtiene mejo
 
 En NDJF ninguno de los dos modelos aporta poder predictivo. El HSS es 0 en los dos casos y el área bajo la curva ROC queda cerca del azar, así que la alerta llega por igual a los días con evento y a los días sin evento. En MAMJ y JASO el modelo sí los separa, con una calibración buena en la parte baja del rango y algo corta en la parte alta.
 
+
+%----------------------------------------------------------------------------------------
+\section{Análisis de errores}
+\label{sec:analisisErrores}
+
+En esta sección se analizan los errores del modelo sobre el conjunto de prueba. Primero se examina por qué en NDJF la alerta llega todos los días. Después se describen los errores a lo largo del año, su relación con la sequía previa y las variables que más pesan. Por último se ve qué parte del error viene de la variable objetivo y qué implica para el uso del sistema.
+
+En NDJF tanto el modelo de XGBoost como el bosque aleatorio se comportan como un pronóstico constante que anuncia lluvia todos los días. En la prueba de esa estación hay 361 días y solo 57 sin evento. Las probabilidades emitidas van de 0,57 a 0,84 y todas superan el umbral. Moverlo tampoco cambiaría el resultado, porque con un área bajo la curva ROC de 0,52 ningún corte distingue los días con evento de los demás. El \textit{hindcast} muestra lo mismo en los demás años, con el área por debajo de 0,5 en siete de los nueve. La sequía previa, además, vale 0 en los 361 días, así que esa variable no aporta información en el verano.
+
+Ese resultado es compatible con una explicación física. En verano la lluvia de la región nace sobre todo de tormentas locales, que las variables del conjunto de datos, de escala regional y de gran escala, no describen. El modelo previo del INTA y la UNLPam ya había señalado al verano como el período más difícil y atribuyó esa dificultad a las tormentas de la estación cálida \citep{vazquez2026rf}.
+
+Los errores también tienen una estructura a lo largo del año. En la figura~\ref{fig:erroresMes} se muestra, para cada mes del conjunto de prueba, el porcentaje de días que son falsos positivos y el porcentaje que son falsos negativos. La línea marca la frecuencia del evento en cada mes, con su escala a la derecha.
+
+Los dos tipos de error se reparten en meses distintos. Los 128 falsos positivos caen entre septiembre y abril, los meses húmedos, y 41 de los 43 falsos negativos entre mayo y agosto, los secos. Septiembre es el peor mes en falsos positivos, con una alerta sin evento en el 53\,\% de sus días. Agosto es el peor en falsos negativos, con un 17\,\% de sus días. El modelo sobreestima la llegada de la temporada de lluvias en septiembre y subestima las lluvias de invierno.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./Figures/errores_mes.pdf}
+    \caption{Falsos positivos y falsos negativos por mes sobre el conjunto de prueba, con la frecuencia del evento.}
+    \label{fig:erroresMes}
+\end{figure}
+\FloatBarrier
+
+
+La sequía previa explica buena parte de los falsos negativos. Cuando esa variable vale 1 el modelo emite probabilidades bajas, con una media de 0,06 en MAMJ y de 0,20 en JASO. En MAMJ el error casi se duplica en esos días, 0,24 frente a 0,13. Entre los falsos negativos, el 42\,\% cae en días con sequía previa, contra el 13\,\% de los aciertos. En esos días llueve después de un período seco y el modelo no lo anuncia.
+
+En la figura~\ref{fig:importancia} se presentan las 15 variables de mayor ganancia del modelo, con el porcentaje del total que aporta cada una y el color del grupo al que pertenece. La ganancia mide cuánto mejora el modelo cada vez que usa esa variable.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./Figures/importancia.pdf}
+    \caption{Las 15 variables de mayor ganancia en el modelo \mbox{XGBoost}, por grupo de variables.}
+    \label{fig:importancia}
+\end{figure}
+
+Las cinco variables de calendario suman el 49\,\% de la ganancia, con \texttt{month\_cos} en el 19\,\%, \texttt{season\_NDJF} en el 18\,\%, \texttt{season\_MAMJ} en el 6\,\%, \texttt{month\_sin} en el 5\,\% y \texttt{season\_JASO} en el 1\,\%. Las condiciones locales aportan el 17\,\%, sobre todo por \texttt{N\_\allowbreak TMAX\_\allowbreak GE35\_\allowbreak Tm20} con el 10\,\% y \texttt{PPT\_\allowbreak LE5\_\allowbreak Tm20} con el 6\,\%. Los bloqueos reúnen el 15\,\%, repartido entre las 16 variables continuas de anomalía y de área. Las cuatro variables binarias \texttt{BLOQUEO\_*} tienen ganancia exactamente 0, así que el modelo nunca las usó. Las interacciones aportan el 10\,\%, las teleconexiones el 5\,\% y la temperatura del mar el 4\,\%.
+
+Ese peso del calendario aparece porque un solo modelo cubre las tres estaciones y lo primero que aprende es a distinguirlas. El área bajo la curva ROC medida sobre la prueba completa da 0,875 y supera a la de cualquier estación por separado. Conocer el mes ya alcanza para separar los días de verano, casi todos con evento, de los de invierno. Por eso la evaluación se informa por estación.
+
+Una parte del error viene de la propia variable objetivo. Los días reconstruidos desde las fuentes públicas coinciden con el conjunto histórico del INTA en el 83,9\,\%, así que algo de lo que se mide como error no es solo del modelo. Además, la frecuencia del evento es mayor en el conjunto de prueba que en el de entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,36 en JASO. El modelo aprendió de años más secos, así que anuncia menos lluvia de la que ocurre. El umbral viene de esos mismos años.
+
+Estos errores tienen una consecuencia directa para el uso del sistema. En MAMJ y JASO el modelo funciona y falla sobre todo cuando empieza la temporada de lluvias y cuando termina la sequía. En NDJF no agrega nada frente a la climatología.

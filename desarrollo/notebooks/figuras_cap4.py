@@ -49,7 +49,7 @@ GRUPO_COL = {
     "Temperatura del mar": "#1F9E6E",
     "Bloqueos": "#7A5FA8",
     "Interacciones": "#D9772E",
-    "Calendario": "#555555",
+    "Calendario": "#4E7F86",
 }
 
 plt.rcParams.update(
@@ -447,37 +447,39 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
     ax.barh(list(top.index), top.values / tot * 100, color=[GRUPO_COL[grupo(f)] for f in top.index])
     ax.set_xlabel("Porcentaje de la ganancia total")
-    ax.tick_params(axis="y", labelsize=7.5)
+    ax.tick_params(axis="y", labelsize=8.5)
     for tl in ax.get_yticklabels():
         tl.set_fontfamily("monospace")
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in GRUPO_COL.values()]
-    ax.legend(handles, list(GRUPO_COL.keys()), frameon=False, loc="lower right", fontsize=8.5)
+    ax.legend(handles, list(GRUPO_COL.keys()), frameon=False, loc="lower right", fontsize=9)
     ax.xaxis.set_major_formatter(COMA)
     fig.tight_layout()
-    fig.savefig(FIG / "importancia.pdf")
+    fig.savefig(FIG / "importancia.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7.2, 3.1))
     x = np.arange(1, 13)
     emi = em.set_index("month").reindex(x)
     ax.bar(x - 0.2, emi.pct_fp * 100, width=0.4, color="#B23A48", label="Falsos positivos")
+    ax.tick_params(labelsize=9.5)
     ax.bar(x + 0.2, emi.pct_fn * 100, width=0.4, color="#2E5FA3", label="Falsos negativos")
     ax.set_ylabel("Porcentaje de los días del mes")
     ax.set_xticks(x)
     ax.set_xticklabels(MESES)
     ax2 = ax.twinx()
-    ax2.plot(x, emi.tasa, "-o", color="0.25", ms=3.5, lw=1.2, label="Frecuencia observada del evento")
+    ax2.plot(x, emi.tasa, "-o", color="0.25", ms=3.5, lw=1.2, label="Frecuencia del evento")
     ax2.set_ylim(0, 1)
-    ax2.set_ylabel("Frecuencia observada del evento")
+    ax2.set_ylabel("Frecuencia del evento")
+    ax2.tick_params(labelsize=9.5)
     ax2.spines["top"].set_visible(False)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=3, fontsize=8.5)
+    ax.legend(h1 + h2, l1 + l2, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=3, fontsize=9.5)
     ymax = float(np.nanmax(emi[["pct_fp", "pct_fn"]].to_numpy()) * 100)
     ax.set_ylim(0, max(60.0, ymax * 1.1))
     ax2.yaxis.set_major_formatter(COMA)
     fig.tight_layout()
-    fig.savefig(FIG / "errores_mes.pdf")
+    fig.savefig(FIG / "errores_mes.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     print("Figuras ->", FIG)
 
