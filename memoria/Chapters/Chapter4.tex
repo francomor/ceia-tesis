@@ -39,21 +39,31 @@ La evaluación tiene tres niveles. El primero es el conjunto de prueba, que qued
 
 Los resultados de XGBoost provienen de la corrida completa del flujo diario del 12 de septiembre de 2026, con 50 ensayos de búsqueda de hiperparámetros, en la computadora de desarrollo descrita en el capítulo~\ref{Chapter3}. El bosque aleatorio se entrenó sobre el mismo conjunto de datos.
 
-En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación y los nueve hiperparámetros elegidos para XGBoost, con los nombres y el orden del capítulo~\ref{Chapter3}. Los umbrales del bosque aleatorio quedan por debajo de los de XGBoost en las tres estaciones.
+En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación y en la tabla~\ref{tab:hiperparametrosElegidos} los hiperparámetros elegidos para XGBoost. Los umbrales del bosque aleatorio quedan por debajo en las tres estaciones.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Umbrales de alerta e hiperparámetros del modelo evaluado.}
+    \caption{Umbrales de alerta por estación.}
     \label{tab:umbrales}
     \small
-    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}L{4.0cm} L{6.0cm} L{2.4cm}@{}}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}L{4.0cm} L{4.4cm} L{4.0cm}@{}}
         \toprule
-        \textbf{Umbral de alerta} & \textbf{XGBoost} & \textbf{Bosque aleatorio} \\
+        \textbf{Estación} & \textbf{XGBoost} & \textbf{Bosque aleatorio} \\
         \midrule
         NDJF & 0,53 & 0,41 \\
         MAMJ & 0,44 & 0,39 \\
         JASO & 0,40 & 0,30 \\
-        \midrule
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Hiperparámetros elegidos para el modelo evaluado.}
+    \label{tab:hiperparametrosElegidos}
+    \small
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}L{4.0cm} L{6.0cm} L{2.4cm}@{}}
+        \toprule
         \textbf{Hiperparámetro} & \textbf{Descripción} & \textbf{Valor} \\
         \midrule
         \texttt{n\_estimators} & Número de árboles & 273 \\
