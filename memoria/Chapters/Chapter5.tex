@@ -3,6 +3,51 @@
 \chapter{Conclusiones}
 \label{Chapter5}
 
-\textcolor{red}{PENDIENTE: capítulo por redactar.}
+En este capítulo se resumen los logros del trabajo frente a los objetivos planteados en el capítulo~\ref{Chapter1}, se lo compara con el antecedente directo y se declaran los desvíos respecto del plan. Después se enumeran las asignaturas de la especialización que se aplicaron y se propone el trabajo futuro sobre los datos, el modelo y el sistema.
 
+%----------------------------------------------------------------------------------------
+\section{Logros alcanzados}
+\label{sec:logros}
 
+El objetivo general se cumplió. El sistema PRONOSEQ descarga los datos, construye el conjunto curado, reentrena el modelo y publica la probabilidad del índice IS15d en cada corrida. Los datos y los parámetros que usó cada entrenamiento quedan guardados, de modo que cualquier pronóstico se puede volver a generar. Los seis objetivos específicos se alcanzaron de la siguiente forma:
+
+\begin{itemize}
+    \item Se construyó el flujo automatizado de descarga y preparación de datos sobre las cinco fuentes públicas que descarga el sistema, con control de calidad e imputación de los huecos cortos. Los años anteriores a 2021 se completaron con el conjunto histórico del INTA, porque el repositorio público del GFS no los cubre.
+    \item Se verificó la reconstrucción variable por variable contra el conjunto histórico del INTA. Los índices climáticos coincidieron de forma exacta. Las diferencias del resto de las variables se explican por la fuente de origen, por la corrección satelital o, en los bloqueos, por tratarse de eventos raros.
+    \item Se compararon las dos familias de algoritmos, bosques aleatorios y árboles potenciados por gradiente, con el mismo esquema de validación temporal. Los resultados fueron parejos y se mantuvo XGBoost por su HSS y su estabilidad entre años.
+    \item Se definió el umbral de alerta por estación y se evaluó el modelo sobre tres temporadas posteriores al entrenamiento con las cinco métricas fijadas. El modelo emite mejores probabilidades que la climatología en las tres estaciones y separa los días con evento de los días sin evento en MAMJ y JASO.
+    \item Se implementó el flujo diario que reentrena el modelo y genera la predicción sin intervención, controla que no falten datos y registra las métricas de cada corrida. Se ensayó en corridas reales y con pruebas automáticas que corren sin acceso a la red.
+    \item Se expuso la predicción a través de un servicio web y una interfaz de consulta sobre el mapa de la región. Con ellos se probó el camino completo de la inferencia, desde el clic sobre el mapa hasta la probabilidad emitida.
+\end{itemize}
+
+Frente al estado del arte, el trabajo extiende el antecedente directo, el modelo de bosques aleatorios del INTA y la UNLPam \citep{vazquez2026rf}. El conjunto de datos se reconstruye desde fuentes públicas en lugar de armarse a mano, el ajuste deja de ser único porque se repite en cada corrida y existe un mecanismo de reentrenamiento diario. Los trabajos de aprendizaje automático revisados en el capítulo~\ref{Chapter1} se hicieron con datos del hemisferio norte, así que no existe una cifra directamente comparable para la región.
+
+La comparación de familias de algoritmos y el \textit{hindcast} por año muestran que el poder predictivo se concentra en las estaciones frías. En verano ninguna de las dos familias separa los días con evento de los días sin evento, y el antecedente ya había señalado a ese período como el más difícil. Por eso la evaluación se informa siempre por estación.
+
+El trabajo se apartó del plan en los datos, en la evaluación y en el sistema. En los datos, las variables se reconstruyeron desde fuentes públicas y no desde series ya curadas, ya que el conjunto histórico del INTA cubre solo los años previos a 2021. En la evaluación, el plan preveía comparar el modelo contra los modelos globales, pero en el trabajo las referencias fueron la climatología y el bosque aleatorio.
+
+En el sistema, la interfaz de consulta estaba excluida del alcance original y se incorporó, junto con el servicio web, como sexto objetivo para la demostración del uso del índice. El disparo automático del flujo quedó configurado y sin activar, porque exige el despliegue en producción, excluido del alcance. Por último, el cómputo comprometido por la UNLPam no hizo falta, porque todo el desarrollo y el entrenamiento se resolvieron en la computadora personal.
+
+%----------------------------------------------------------------------------------------
+\section{Conocimientos aplicados}
+\label{sec:conocimientos}
+
+El trabajo tomó contenidos de varias asignaturas de la especialización. Las cinco más relevantes fueron las siguientes:
+
+\begin{itemize}
+    \item Análisis de datos: el análisis de las series, el agregado del calendario y las interacciones, y la verificación del conjunto reconstruido contra el conjunto histórico del INTA.
+    \item Aprendizaje de máquina: la separación en entrenamiento, validación y prueba, los métodos basados en árboles, la búsqueda de hiperparámetros y la elección del umbral de alerta.
+    \item Gestión de proyectos: el plan de trabajo, la definición del alcance y el seguimiento de los desvíos.
+    \item Operaciones de aprendizaje de máquina: el flujo diario de reentrenamiento, el versionado de los modelos publicados y el servicio de inferencia.
+    \item Probabilidad y estadística: la interpretación de la salida como probabilidad, el puntaje de Brier y la calibración.
+\end{itemize}
+
+%----------------------------------------------------------------------------------------
+\section{Trabajo futuro}
+\label{sec:trabajoFuturo}
+
+Sobre los datos, el paso siguiente es reconstruir los indicadores de bloqueo y la humedad relativa anteriores a 2021 con un reanálisis global, para que todos los años salgan de fuentes públicas sin depender del conjunto histórico del INTA. También queda incorporar las columnas del esquema del cliente que hoy no tienen una fuente pública reproducible.
+
+Sobre el modelo, el verano es la prioridad. Hacen falta variables que describan las tormentas locales de la estación cálida. Las actuales, de escala regional y de gran escala, no las capturan. El modelo aprendió de años más secos que los recientes y por eso anuncia menos lluvia de la que ocurre. Por otra parte, la predicción es hoy la misma para cualquier punto del recuadro de General Pico, porque las variables locales son promedios de área. Entrenar con series de otros puntos de la región permitiría una predicción propia de cada zona.
+
+Sobre el sistema, queda comparar el modelo contra los pronósticos del GFS, el GEFS y el ECMWF en el mismo período de prueba. Falta también un registro que compare cada modelo nuevo con el que está en servicio antes de reemplazarlo. Por último, queda el paso a producción. El flujo se puede desplegar sin cambios en un orquestador que lo dispare todos los días. El servicio web y la interfaz de consulta, en cambio, se construyeron como demostración y necesitarían una versión definitiva.
