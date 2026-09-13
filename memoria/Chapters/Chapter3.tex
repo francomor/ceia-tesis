@@ -194,7 +194,7 @@ El rango de fechas se indica con la opción \texttt{--days} o con el par \texttt
 
 \subsection{Construcción del conjunto de datos}
 
-El módulo \texttt{dataset\_builder} pasa de las grillas descargadas a una tabla con una fila por día. Las columnas son las 52 del conjunto del INTA menos 12 que se descartaron, entre ellas las siete de pronóstico del SMN, que sirven para verificar y no para predecir. Las demás no tienen una fuente pública reproducible.
+El módulo \texttt{dataset\_builder} pasa de las grillas descargadas a una tabla con una fila por día. Las columnas son las 52 del conjunto del INTA menos 12 que se descartaron, entre ellas las siete de pronóstico del SMN, que no son predictoras. Las demás no tienen una fuente pública reproducible.
 
 El esquema final tiene 40 columnas: dos identifican el día, una es la lluvia diaria \texttt{PPT\_mm}, 30 son las predictoras y las siete restantes describen la ventana futura, entre ellas la variable objetivo \texttt{PPT\_GE30\_T15}.
 
@@ -301,7 +301,7 @@ Los indicadores de bloqueo y la humedad relativa no se pueden reconstruir antes 
     \label{fig:costura}
 \end{figure}
 
-La unión deja la lluvia anterior a 2021 medida por el INTA y la posterior tomada del IMERG corregido. El conjunto final tiene 16\,269 filas diarias entre el 15 de enero de 1982 y el 31 de julio de 2026.
+La unión deja la lluvia anterior a 2021 medida por el INTA y la posterior tomada del IMERG corregido. El conjunto final tiene 16\,312 filas diarias entre el 15 de enero de 1982 y el 12 de septiembre de 2026.
 
 El conjunto del cliente se extiende hasta febrero de 2023, así que en los primeros 763 días de la reconstrucción existen las dos versiones de cada variable. Sobre esos días se comparó lo que produce el sistema contra lo que había calculado el cliente. En la tabla~\ref{tab:verificacion} se presenta el resultado, con la correlación para las variables continuas y el porcentaje de días con el mismo valor para las binarias.
 
@@ -338,9 +338,9 @@ Antes de guardar el archivo curado se valida el esquema y las diferencias se inf
 
 Los huecos se completan con el mismo criterio tanto en entrenamiento como en inferencia. Solo se rellenan los huecos cortos, de hasta 10 días, con datos observados antes y después. Las variables continuas se interpolan en el tiempo. Las binarias y la fase de la MJO repiten el último valor conocido. Los días más recientes, posteriores al último dato publicado por cada fuente, no se completan. Si después de imputar queda algún faltante en medio de la serie, el proceso se detiene e informa la columna y las fechas afectadas.
 
-A cada fila se le asigna una de las tres estaciones del año, NDJF de noviembre a febrero, MAMJ de marzo a junio y JASO de julio a octubre. Noviembre y diciembre se cuentan en el año de temporada siguiente, así una temporada nunca queda partida entre dos años. Antes de separar los datos en entrenamiento y prueba se descartan las filas sin variable objetivo, porque sus 15 días posteriores todavía no se observaron, y quedan 16\,241 filas.
+A cada fila se le asigna una de las tres estaciones del año, NDJF de noviembre a febrero, MAMJ de marzo a junio y JASO de julio a octubre. Noviembre y diciembre se cuentan en el año de temporada siguiente, así una temporada nunca queda partida entre dos años. Antes de separar los datos en entrenamiento y prueba se descartan las filas sin variable objetivo, porque sus 15 días posteriores todavía no se observaron, y quedan 16\,284 filas.
 
-Para probar el modelo se reservan las tres últimas temporadas de cada estación, las de 2024, 2025 y 2026. El resto se usa para entrenar. El entrenamiento queda con 15\,265 filas y la prueba con 976. En las tres estaciones el evento es más frecuente en la prueba que en el entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,42 en JASO.
+Para probar el modelo se reservan las tres últimas temporadas de cada estación, las de 2024, 2025 y 2026. El resto se usa para entrenar. El entrenamiento queda con 15\,265 filas y la prueba con 1019. En las tres estaciones el evento es más frecuente en la prueba que en el entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,36 en JASO.
 
 El conjunto de entrenamiento no se rebalancea. No se descartan filas de la clase mayoritaria ni se generan filas artificiales de la minoritaria, porque las dos opciones alteran la frecuencia real del evento y el sistema tiene que emitir una probabilidad calibrada. El desbalance se trata dentro del modelo, con un peso mayor para la clase positiva y con un umbral de alerta propio de cada estación. El conjunto así preparado es la entrada del modelo.
 
@@ -498,7 +498,7 @@ El primero es el conjunto de prueba, formado por las últimas tres temporadas de
 
 El segundo nivel es la validación. Sirve para comparar hiperparámetros y usa solo el conjunto de entrenamiento. Se arman 12 particiones, una por mes. Cada una valida con un mes y entrena con los otros once. Los 15 días previos al mes de validación no entrenan, porque su objetivo mide lluvia de ese mes \citep{bergmeir2012crossvalidation}. Como cada partición entrena con años anteriores y posteriores, mide si el modelo generaliza y no cómo funcionaría en uso real, donde solo hay pasado.
 
-El tercer nivel es el \textit{hindcast}. Se repite el entrenamiento una vez por año, de 2018 en adelante. Cada modelo se entrena solo con los años previos y se evalúa sobre su año. Por ejemplo, el de 2020 se entrena con los datos hasta 2019 y se evalúa sobre 2020. Así se reproduce el uso real, en el que el modelo solo conoce el pasado.
+El tercer nivel es el \textit{hindcast}. Se repite el entrenamiento una vez por año, de 2018 en adelante. Cada modelo se entrena con los años previos del conjunto de entrenamiento y se evalúa sobre su año. Por ejemplo, el de 2020 se entrena con los datos hasta 2019 y se evalúa sobre 2020. Así se aproxima al uso real, en el que el modelo solo conoce el pasado.
 
 \subsection{Búsqueda de hiperparámetros}
 
