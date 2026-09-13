@@ -3,4 +3,69 @@
 \chapter{Ensayos y resultados}
 \label{Chapter4}
 
-\textcolor{red}{PENDIENTE: capítulo por redactar.}
+En este capítulo se presentan los ensayos realizados sobre el sistema PRONOSEQ y los resultados obtenidos. Primero se describe el plan de evaluación. Después se mide el desempeño del modelo y se lo compara con dos referencias. Por último, se analizan los errores y se presentan los ensayos de integración del sistema.
+
+%----------------------------------------------------------------------------------------
+\section{Plan de evaluación}
+\label{sec:planEvaluacion}
+
+En esta sección se describe cómo se evaluó el modelo, con qué métricas, contra qué referencias y bajo qué condiciones.
+
+Las métricas son las cinco fijadas en los objetivos del capítulo~\ref{Chapter1}, más la matriz de confusión y el BSS (\textit{Brier skill score}). El área bajo la curva ROC y el puntaje de Brier se calculan sobre la probabilidad emitida \citep{brier1950verification, mason2002roc}. El HSS, la sensibilidad y la especificidad se calculan sobre la alerta, a partir de la matriz de confusión \citep{wilks2011stats}. El HSS se define en la ecuación~\ref{eq:hss}
+
+\begin{equation}
+    \mathrm{HSS} = \frac{2\,(TP \cdot TN - FP \cdot FN)}{(TP+FN)(FN+TN) + (TP+FP)(FP+TN)}
+    \label{eq:hss}
+\end{equation}
+
+\noindent donde $TP$ es la cantidad de días con evento y con alerta, $TN$ la de días sin evento ni alerta, $FP$ la de alertas sin evento y $FN$ la de eventos sin alerta. El HSS vale 1 cuando todas las alertas aciertan, 0 cuando el modelo acierta lo mismo que el azar y es negativo cuando acierta menos.
+
+El BSS mide cuánto mejora el puntaje de Brier del modelo respecto del de la climatología y se define en la ecuación~\ref{eq:bss} \citep{murphy1973partition, wilks2011stats}
+
+\begin{equation}
+    \mathrm{BSS} = 1 - \frac{BS}{BS_{\mathrm{clim}}}
+    \label{eq:bss}
+\end{equation}
+
+\noindent donde $BS$ es el puntaje de Brier del modelo y $BS_{\mathrm{clim}}$ el de la climatología. Vale 1 para un pronóstico perfecto, 0 cuando los dos puntajes coinciden y es negativo cuando emite peores probabilidades.
+
+Las métricas por sí solas dicen poco, así que se las compara contra dos referencias. La primera es la climatología. En cada estación emite siempre la misma probabilidad, la frecuencia con la que el evento ocurrió en el entrenamiento, 0,64 en NDJF, 0,30 en MAMJ y 0,31 en JASO. Cualquier sistema útil tiene que superarla. Una variante mensual usa la frecuencia de cada mes y resulta más exigente. La segunda referencia es el bosque aleatorio presentado en el capítulo~\ref{Chapter3}. Sus cifras se calculan con el mismo esquema que XGBoost y muestran si otra familia de algoritmos resuelve mejor el problema.
+
+El conjunto de prueba reúne las temporadas 2024, 2025 y 2026 de cada estación, 1019 filas en total. NDJF aporta 361 filas, del 1 de noviembre de 2023 al 28 de febrero de 2026. MAMJ aporta 358, del 1 de marzo de 2024 al 30 de junio de 2026. JASO aporta 300, del 1 de julio de 2024 al 27 de agosto de 2026, donde termina la serie. El entrenamiento tiene 15\,265 filas, del 15 de enero de 1982 al 31 de octubre de 2023.
+
+El umbral de alerta se buscó sobre las predicciones de las particiones de validación. En cada estación se probaron como umbral todos los valores entre 0,30 y 0,75, de a 0,01. Se eligió el que maximiza la suma de 0,45 veces el HSS, 0,35 veces la sensibilidad y 0,20 veces la especificidad, con una sensibilidad mínima de 0,20. Los tres umbrales quedaron fijos antes de evaluar sobre la prueba.
+
+La evaluación tiene tres niveles. El primero es el conjunto de prueba, que queda afuera de todas las decisiones y se mide una sola vez al final. El segundo es la validación por mes, con 12 particiones, de la que se informa el área bajo la curva ROC media. En cada partición se descartan entre 615 y 630 filas cuya ventana de 15 días se superpone con el mes validado. El tercero es el \textit{hindcast}, que recorre año por año desde 2018 hasta 2026. Cada año se evalúa con un modelo entrenado con los años anteriores, sin las temporadas guardadas para la prueba.
+
+Los resultados de XGBoost provienen de la corrida completa del flujo diario del 12 de septiembre de 2026, con 50 ensayos de búsqueda de hiperparámetros, en la computadora de desarrollo descrita en el capítulo~\ref{Chapter3}. El bosque aleatorio se entrenó sobre el mismo conjunto de datos.
+
+En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación y los nueve hiperparámetros elegidos para XGBoost, con los nombres y el orden del capítulo~\ref{Chapter3}. Los umbrales del bosque aleatorio quedan por debajo de los de XGBoost en las tres estaciones.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Umbrales de alerta e hiperparámetros del modelo evaluado.}
+    \label{tab:umbrales}
+    \small
+    \begin{tabular}{@{}L{4.0cm} L{6.0cm} L{2.6cm}@{}}
+        \toprule
+        \textbf{Umbral de alerta} & \textbf{XGBoost} & \textbf{Bosque aleatorio} \\
+        \midrule
+        NDJF & 0,53 & 0,41 \\
+        MAMJ & 0,44 & 0,39 \\
+        JASO & 0,40 & 0,30 \\
+        \midrule
+        \textbf{Hiperparámetro} & \textbf{Descripción} & \textbf{Valor} \\
+        \midrule
+        \texttt{n\_estimators} & Número de árboles & 273 \\
+        \texttt{learning\_rate} & Tasa de aprendizaje & 0,026 \\
+        \texttt{max\_depth} & Profundidad máxima de cada árbol & 3 \\
+        \texttt{min\_child\_weight} & Peso mínimo por hoja & 7 \\
+        \texttt{subsample} & Fracción de filas por árbol & 0,77 \\
+        \texttt{colsample\_bytree} & Fracción de columnas por árbol & 0,74 \\
+        \texttt{reg\_alpha} & Regularización L1 & 0,24 \\
+        \texttt{reg\_lambda} & Regularización L2 & 0,94 \\
+        \texttt{scale\_pos\_weight} & Peso de la clase positiva & 1,09 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
