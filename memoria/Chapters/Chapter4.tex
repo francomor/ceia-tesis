@@ -207,3 +207,62 @@ Ese peso del calendario aparece porque un solo modelo cubre las tres estaciones 
 Una parte del error viene de la propia variable objetivo. Los días reconstruidos desde las fuentes públicas coinciden con el conjunto histórico del INTA en el 83,9\,\%, así que algo de lo que se mide como error no es solo del modelo. Además, la frecuencia del evento es mayor en el conjunto de prueba que en el de entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,36 en JASO. El modelo aprendió de años más secos, así que anuncia menos lluvia de la que ocurre. El umbral viene de esos mismos años.
 
 Estos errores tienen una consecuencia directa para el uso del sistema. En MAMJ y JASO el modelo funciona y falla sobre todo cuando empieza la temporada de lluvias y cuando termina la sequía. En NDJF no agrega nada frente a la climatología.
+
+
+%----------------------------------------------------------------------------------------
+\section{Ensayos de integración del sistema}
+\label{sec:ensayosIntegracion}
+
+En esta sección se presentan las pruebas automatizadas, los tiempos de las corridas del flujo diario, las publicaciones del modelo y las consultas al servicio web.
+
+El código tiene 207 pruebas automatizadas en 18 archivos, ejecutadas con pytest \citep{pytest2026}. Ruff revisa el estilo y mypy los tipos, y las dos se corren a mano, sin integración continua. Las pruebas corren sin acceso a la red, con las descargas simuladas, y cubren lo siguiente:
+
+\begin{itemize}
+    \item Descargadores e infraestructura común (122 pruebas): la construcción de direcciones y nombres de archivo, los reintentos, la escritura atómica y el estado con que termina cada descarga.
+    \item Construcción del conjunto de datos (28 pruebas): el cálculo de las variables y la cobertura por nombre de archivo.
+    \item Preparación y entrenamiento del modelo (19 pruebas): las particiones estacionales, las de validación y la imputación.
+    \item Inferencia y publicación (15 pruebas): la coordenada dentro y fuera del recuadro, la última fecha válida, el orden de las variables, el archivado de la versión previa y la fila que se agrega al historial.
+    \item Servicio web (13 pruebas): la página, cuatro de los cinco puntos de acceso y los códigos 422, 404 y 503.
+    \item Flujo (10 pruebas): el control de cobertura, el reprocesamiento cuando el flujo estuvo días sin correr y el aviso de recarga.
+\end{itemize}
+
+Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en corridas reales, lanzadas a mano en la computadora de desarrollo entre julio y septiembre de 2026. Los tiempos se midieron sobre las nueve que terminaron completas. Se tomaron de los registros de Metaflow, desde el comienzo hasta el final de cada paso, y en las descargas se midió la rama más lenta. En la tabla~\ref{tab:tiemposFlujo} se detallan la mediana y los valores mínimo y máximo de cada paso, en el orden en que se ejecutan. El paso \texttt{train} ocupa tres filas porque tarda distinto tiempo según busque hiperparámetros, solo reentrene o tome el modelo ya guardado.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Tiempos por paso del flujo diario en nueve corridas completas.}
+    \label{tab:tiemposFlujo}
+    \small
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}L{6.6cm} c c@{}}
+        \toprule
+        \textbf{Paso} & \textbf{Mediana (s)} & \textbf{Mínimo a máximo (s)} \\
+        \midrule
+        \texttt{download\_gfs} & 0,1 & 0,0 a 20,4 \\
+        \texttt{download\_gpm} & 3,7 & 1,7 a 33,7 \\
+        \texttt{download\_sst} & 2,7 & 1,0 a 18,0 \\
+        \texttt{download\_tmax} & 19,9 & 7,8 a 142,5 \\
+        \texttt{download\_index} & 2,2 & 2,0 a 2,4 \\
+        Control de cobertura & 1,3 & 1,1 a 2,2 \\
+        \texttt{build\_dataset} & 193,0 & 182,4 a 204,7 \\
+        \texttt{prepare} & 0,6 & 0,3 a 0,6 \\
+        \texttt{train} que solo reentrena & 10,9 & 10,6 a 11,4 \\
+        \texttt{train} con búsqueda de hiperparámetros & 491,5 & 489,0 a 547,6 \\
+        \texttt{train} con el modelo ya guardado & 0,3 & 0,3 a 0,4 \\
+        \texttt{publish} & 1,0 & 0,9 a 1,2 \\
+        \midrule
+        Total sin búsqueda de hiperparámetros & 245,3 & 206,6 a 364,5 \\
+        Total con búsqueda de hiperparámetros & 715,2 & 705,6 a 769,0 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+\FloatBarrier
+
+El paso más lento es \texttt{build\_dataset}, con unos 3 minutos, porque lee miles de archivos GRIB2 y GeoTIFF. Los pasos de descarga tardan segundos porque solo bajan los archivos que faltan. La que más tarda es la de temperatura máxima, que baja el archivo anual completo y llegó a 142 segundos. Sin búsqueda de hiperparámetros la corrida completa tarda entre 3 y 6 minutos y con búsqueda unos 12.
+
+El área bajo la curva ROC del conjunto de prueba varía de 0,862 a 0,875 de una corrida a otra. Los umbrales cambian sobre todo con cada búsqueda de hiperparámetros y apenas se mueven sin ella. La última búsqueda devolvió los mismos hiperparámetros y umbrales que la anterior. 
+
+La consulta completa se probó sobre la interfaz web. Para General Pico el servicio devolvió una probabilidad de 0,53, por encima del umbral de 0,40 de JASO, así que emitió alerta. La serie de los días previos, pedida con \texttt{GET /series}, dio entre 0,44 y 0,53, siempre por encima del umbral.
+
+También se probaron consultas inválidas. La primera pidió una coordenada de la ciudad de Buenos Aires, fuera del recuadro, y recibió el código 422 con los límites del área de referencia. Otras dos pidieron fechas sin datos y recibieron 404. Una quedaba fuera del conjunto de datos y la otra tenía variables incompletas, así que la respuesta las enumeró y devolvió la última fecha que el servicio puede responder.
+
+Cada llamada a \texttt{POST /predict} tardó entre 3 y 6 milisegundos en cinco repeticiones distintas. Los archivos publicados se cargan una vez al arrancar o recargar el servicio y lleva unos 70 milisegundos.
