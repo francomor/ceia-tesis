@@ -8,9 +8,11 @@ Memoria del Trabajo Final de la CEIA (FIUBA), materia Taller de Trabajo Final A.
 - `portada.tex` — portada.
 - `Chapters/` — un `.tex` por capítulo (Chapter1 a Chapter5).
 - `Appendices/` — apéndices.
-- `Figures/` — figuras.
+- `Figures/` — figuras. Las de resultados del capítulo 4 se generan con `../desarrollo/notebooks/figuras_cap4.py`.
 - `references.bib` — bibliografía.
 - `MastersDoctoralThesis.cls` — clase LaTeX de la cátedra (no modificar).
+- `informe_de_avance_notas.txt` — desvíos respecto del plan, insumo del informe de avance.
+- `presentaciones/`, `documentos_de_ejemplo/`, `Estructuras_Memoria_Tecnica.xlsx` — material de la cátedra, solo lectura.
 
 ## Compilación
 
