@@ -11,9 +11,11 @@ Repo del Trabajo Final de la **CEIA (FIUBA)**: sistema **PRONOSEQ**, pronóstico
 | `desarrollo/` | Código Python (uv): CLIs de descarga (`gfs`, `gpm`, `era5`, `era5land`, `sst`, `tmax`, `index`), `model_pipeline`, `flows/` (Metaflow diario), `serving/` (FastAPI), `notebooks/` | `desarrollo/CLAUDE.md` |
 | `memoria/` | Memoria del Trabajo Final en LaTeX (TTFA). Archivo raíz: `memorianueva.tex` | `memoria/CLAUDE.md` |
 | `plan_trabajo/` | Plan de proyecto LaTeX ya entregado (Gestión de Proyectos). Archivo raíz: `charter.tex`. Referencia histórica, cambios mínimos | `plan_trabajo/CLAUDE.md` |
+| `informe_avance/` | Informe de avance TTFA (entrega 21/09/2026). Plantilla Word de la cátedra editada directamente: `Informe de avance.docx`. La memoria manda en contenido y estilo; los desvíos salen de `memoria/informe_de_avance_notas.txt` | `informe_avance/CLAUDE.md` |
 | `docs/` | Material fuente: paper ArgenCon, PDF del cliente, scripts R originales, datasets xlsx, convenio, notas. Solo lectura | — |
+| `README.md` | Descripción pública del repo. Cada subcarpeta tiene además su propio `README.md` corto | — |
 
-Los tres subproyectos se referencian entre sí con rutas relativas (`../desarrollo/`, `../docs/`, etc.).
+Los subproyectos se referencian entre sí con rutas relativas (`../desarrollo/`, `../docs/`, etc.).
 
 ## Comandos rápidos (correr desde cada subcarpeta)
 
@@ -29,6 +31,11 @@ uv run mypy
 latexmk -pdf memorianueva.tex    # memoria
 latexmk -pdf charter.tex         # plan
 latexmk -c                       # limpiar auxiliares
+
+# informe_avance/  (docx; python-docx está en el .venv de la raíz, no en desarrollo/)
+pandoc -f docx -t markdown --wrap=none "Informe de avance.docx"   # leer
+../.venv/bin/python script.py                                      # editar con python-docx
+open -a Pages "Informe de avance.docx"                             # ver con colores / exportar PDF
 ```
 
 Los auxiliares LaTeX ya están en el `.gitignore` de la raíz; no crear otros.
@@ -37,3 +44,4 @@ Los auxiliares LaTeX ya están en el `.gitignore` de la raíz; no crear otros.
 
 - `import metaflow` falla dentro del sandbox de Bash (deny sobre `/**/secrets`); correr los flows de `desarrollo/flows/` con el sandbox desactivado.
 - Compilar siempre el archivo raíz LaTeX, nunca un capítulo suelto.
+- El informe de avance no se compila: se edita con python-docx desde `.venv/bin/python` de la raíz y se verifica en Pages. Detalle en `informe_avance/CLAUDE.md`.

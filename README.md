@@ -11,6 +11,7 @@ El sistema estima el índice **IS15d**: probabilidad de que la lluvia acumulada 
 | `desarrollo/` | Código Python: descargadores de datos (GFS, GPM, ERA5, SST, índices), pipeline de modelado, flujo diario (Metaflow) y API (FastAPI). |
 | `memoria/` | Memoria del Trabajo Final (LaTeX, plantilla de la cátedra). |
 | `plan_trabajo/` | Plan de proyecto ya entregado (LaTeX) y presentaciones. |
+| `informe_avance/` | Informe de avance de la cátedra (plantilla Word) con los desvíos respecto del plan. |
 | `docs/` | Material fuente: paper, documentos del cliente, datasets, scripts R originales. |
 
 Cada carpeta tiene su propio README con instrucciones de uso.
