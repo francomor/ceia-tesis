@@ -72,3 +72,4 @@ Regla de la cátedra: indicar explícitamente qué se salió del plan de proyect
 - Definir si se repone la tabla comparativa del estado del arte en caso de que el revisor la reclame.
 - Estimar las horas reales dedicadas a la API y la interfaz web, que no estaban en el WBS.
 - Decidir si el cap. 5 agrega una oración sobre el riesgo 3 (calidad de las series) que el xlsx pide en 5.1.
+- Informe de avance redactado el 14/09/2026 (informe_avance/Informe de avance.docx): sección 1 sin figuras (1320 palabras, 3 páginas), constancia con 90 % y TTF A (dato del autor). Los colores y símbolos de costo/tiempo de las 24 tareas son una PROPUESTA sin respaldo en horas registradas: confirmar celda por celda antes de entregar (3.7 amarilla * =; 5.5 verde $ -- con el video pendiente; Req 4.1 verde y 5.1 amarillo; riesgo 3 verde por estar mitigado).
