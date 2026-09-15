@@ -496,7 +496,7 @@ En una serie diaria los días vecinos se parecen mucho entre sí. Si se los repa
 
 El primero es el conjunto de prueba, formado por las últimas tres temporadas de cada estación. Esas temporadas no participan de ninguna decisión y se usan una sola vez, al final. El corte toma temporadas completas, así ninguna queda partida entre entrenamiento y prueba.
 
-El segundo nivel es la validación. Sirve para comparar hiperparámetros y usa solo el conjunto de entrenamiento. Se arman 12 particiones, una por mes. Cada una valida con un mes y entrena con los otros once. Los 15 días previos al mes de validación no entrenan, porque su objetivo mide lluvia de ese mes \citep{bergmeir2012crossvalidation}. Como cada partición entrena con años anteriores y posteriores, mide si el modelo generaliza y no cómo funcionaría en uso real, donde solo hay pasado.
+El segundo nivel es la validación. Sirve para comparar hiperparámetros y usa solo el conjunto de entrenamiento. Se arman 12 particiones, una por mes. Cada una valida con un mes y entrena con los otros once. Se dejan fuera los 15 días previos, porque predicen lluvia del mes evaluado \citep{bergmeir2012crossvalidation}. Como cada partición entrena con años anteriores y posteriores, mide si el modelo generaliza y no cómo funcionaría en uso real, donde solo hay pasado.
 
 El tercer nivel es el \textit{hindcast}. Se repite el entrenamiento una vez por año, de 2018 en adelante. Cada modelo se entrena con los años previos del conjunto de entrenamiento y se evalúa sobre su año. Por ejemplo, el de 2020 se entrena con los datos hasta 2019 y se evalúa sobre 2020. Así se aproxima al uso real, en el que el modelo solo conoce el pasado.
 
