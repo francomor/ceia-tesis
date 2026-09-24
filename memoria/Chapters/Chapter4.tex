@@ -31,7 +31,7 @@ El BSS mide cuánto mejora el puntaje de Brier del modelo respecto del de la cli
 
 Las métricas por sí solas dicen poco, así que se las compara contra dos referencias. La primera es la climatología. En cada estación emite siempre la misma probabilidad, la frecuencia con la que el evento ocurrió en el entrenamiento, 0,64 en NDJF, 0,30 en MAMJ y 0,31 en JASO. Cualquier sistema útil tiene que superarla. Una variante mensual usa la frecuencia de cada mes y resulta más exigente. La segunda referencia es el bosque aleatorio presentado en el capítulo~\ref{Chapter3}. Sus cifras se calculan con el mismo esquema que XGBoost y muestran si otra familia de algoritmos resuelve mejor el problema.
 
-El conjunto de prueba reúne las temporadas 2024, 2025 y 2026 de cada estación, 1019 filas en total. NDJF aporta 361 filas, del 1 de noviembre de 2023 al 28 de febrero de 2026. MAMJ aporta 358, del 1 de marzo de 2024 al 30 de junio de 2026. JASO aporta 300, del 1 de julio de 2024 al 27 de agosto de 2026, donde termina la serie. El entrenamiento tiene 15\,265 filas, del 15 de enero de 1982 al 31 de octubre de 2023.
+El conjunto de prueba reúne las temporadas 2024, 2025 y 2026 de cada estación y suma 1\,019 filas. NDJF aporta 361 filas, del 1 de noviembre de 2023 al 28 de febrero de 2026. MAMJ aporta 358, del 1 de marzo de 2024 al 30 de junio de 2026. JASO aporta 300, del 1 de julio de 2024 al 27 de agosto de 2026, donde termina la serie. El entrenamiento tiene 15\,265 filas, del 15 de enero de 1982 al 31 de octubre de 2023.
 
 El umbral de alerta se buscó sobre las predicciones de las particiones de validación. En cada estación se probaron como umbral todos los valores entre 0,30 y 0,75, de a 0,01. Se eligió el que maximiza la suma de 0,45 veces el HSS, 0,35 veces la sensibilidad y 0,20 veces la especificidad, con una sensibilidad mínima de 0,20. Los tres umbrales quedaron fijos antes de evaluar sobre la prueba.
 
@@ -39,7 +39,7 @@ La evaluación tiene tres niveles. El primero es el conjunto de prueba, que qued
 
 Los resultados de XGBoost provienen de la corrida completa del flujo diario del 12 de septiembre de 2026, con 50 ensayos de búsqueda de hiperparámetros, en la computadora de desarrollo descrita en el capítulo~\ref{Chapter3}. El bosque aleatorio se entrenó sobre el mismo conjunto de datos.
 
-En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación y en la tabla~\ref{tab:hiperparametrosElegidos} los hiperparámetros elegidos para XGBoost. Los umbrales del bosque aleatorio quedan por debajo en las tres estaciones.
+En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación y en la tabla~\ref{tab:hiperparametrosElegidos} los hiperparámetros elegidos para XGBoost. Los umbrales del bosque aleatorio quedan por debajo de los de XGBoost en las tres estaciones.
 
 \begin{table}[!htbp]
     \centering
@@ -180,7 +180,7 @@ En NDJF ninguno de los dos modelos aporta poder predictivo. El HSS es 0 en los d
 \section{Análisis de errores}
 \label{sec:analisisErrores}
 
-En esta sección se analizan los errores del modelo sobre el conjunto de prueba. Primero se examina por qué en NDJF la alerta llega todos los días. Después se describen los errores a lo largo del año, su relación con la sequía previa y las variables que más pesan. Por último se ve qué parte del error viene de la variable objetivo y qué implica para el uso del sistema.
+En esta sección se analizan los errores del modelo sobre el conjunto de prueba. Primero se examina por qué en NDJF la alerta llega todos los días. Después se describen los errores a lo largo del año, su relación con la sequía previa y las variables que más pesan. Por último, se ve qué parte del error viene de la variable objetivo y qué implica para el uso del sistema.
 
 En NDJF tanto el modelo de XGBoost como el bosque aleatorio se comportan como un pronóstico constante que anuncia lluvia todos los días. En la prueba de esa estación hay 361 días y solo 57 sin evento. Las probabilidades emitidas van de 0,57 a 0,84 y todas superan el umbral. Moverlo tampoco cambiaría el resultado, porque con un área bajo la curva ROC de 0,52 ningún corte distingue los días con evento de los demás. El \textit{hindcast} muestra lo mismo en los demás años, con el área por debajo de 0,5 en siete de los nueve. La sequía previa, además, vale 0 en los 361 días, así que esa variable no aporta información en el verano.
 
@@ -236,7 +236,7 @@ El código tiene 207 pruebas automatizadas en 18 archivos, ejecutadas con pytest
     \item Flujo (10 pruebas): el control de cobertura, el reprocesamiento cuando el flujo estuvo días sin correr y el aviso de recarga.
 \end{itemize}
 
-Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en corridas reales, lanzadas a mano en la computadora de desarrollo entre julio y septiembre de 2026. Los tiempos se midieron sobre las nueve que terminaron completas. Se tomaron de los registros de Metaflow, desde el comienzo hasta el final de cada paso, y en las descargas se midió la rama más lenta. En la tabla~\ref{tab:tiemposFlujo} se detallan la mediana y los valores mínimo y máximo de cada paso, en el orden en que se ejecutan. El paso \texttt{train} ocupa tres filas porque tarda distinto tiempo según busque hiperparámetros, solo reentrene o tome el modelo ya guardado.
+Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en corridas reales, lanzadas a mano en la computadora de desarrollo entre julio y septiembre de 2026. Los tiempos se midieron sobre las nueve que terminaron completas. Se tomaron de los registros de Metaflow, desde el comienzo hasta el final de cada paso, y en las descargas se midió la rama más lenta. En la tabla~\ref{tab:tiemposFlujo} se detallan la mediana y los valores mínimo y máximo de cada paso, en el orden en que se ejecutan. El control de cobertura figura como \texttt{join\_downloads}. El paso \texttt{train} ocupa tres filas porque tarda distinto tiempo según busque hiperparámetros, solo reentrene o tome el modelo ya guardado.
 
 \begin{table}[!htbp]
     \centering
@@ -252,7 +252,7 @@ Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en 
         \texttt{download\_sst} & 2,7 & 1,0 a 18,0 \\
         \texttt{download\_tmax} & 19,9 & 7,8 a 142,5 \\
         \texttt{download\_index} & 2,2 & 2,0 a 2,4 \\
-        Control de cobertura & 1,3 & 1,1 a 2,2 \\
+        \texttt{join\_downloads} & 1,3 & 1,1 a 2,2 \\
         \texttt{build\_dataset} & 193,0 & 182,4 a 204,7 \\
         \texttt{prepare} & 0,6 & 0,3 a 0,6 \\
         \texttt{train} que solo reentrena & 10,9 & 10,6 a 11,4 \\
@@ -269,9 +269,21 @@ Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en 
 
 El paso más lento es \texttt{build\_dataset}, con unos 3 minutos, porque lee miles de archivos GRIB2 y GeoTIFF. Los pasos de descarga tardan segundos porque solo bajan los archivos que faltan. La que más tarda es la de temperatura máxima, que baja el archivo anual completo y llegó a 142 segundos. Sin búsqueda de hiperparámetros la corrida completa tarda entre 3 y 6 minutos y con búsqueda unos 12.
 
-El área bajo la curva ROC del conjunto de prueba varía de 0,862 a 0,875 de una corrida a otra. Los umbrales cambian sobre todo con cada búsqueda de hiperparámetros y apenas se mueven sin ella. La última búsqueda devolvió los mismos hiperparámetros y umbrales que la anterior. 
+El área bajo la curva ROC del conjunto de prueba varía de 0,862 a 0,875 de una corrida a otra. Los umbrales cambian sobre todo con cada búsqueda de hiperparámetros y apenas se mueven sin ella. La última búsqueda devolvió los mismos hiperparámetros y umbrales que la anterior.
+
+En la figura~\ref{fig:corridaMetaflow} se presentan los registros de Metaflow de la última corrida completa, lanzada el 12 de septiembre de 2026 con búsqueda de hiperparámetros. Debajo del encabezado, cada línea lleva la hora, el paso que la escribe y el mensaje. Los tres puntos verticales marcan tramos del registro que se omitieron por simplicidad.
+
+Las cinco descargas arrancaron juntas. El control de cobertura empezó antes de que pasara un minuto. Informó dos archivos que las fuentes todavía no publicaron y avisó de tres días sin datos anteriores a la ventana de 7 días. Esos faltantes quedaban dentro de lo tolerado, así que el flujo siguió. El entrenamiento duró unos 8 minutos. Después, el modelo quedó disponible y se recargó el servicio web. Todo el proceso tardó 12 minutos.
 
 La consulta completa se probó sobre la interfaz web. Para General Pico el servicio devolvió una probabilidad de 0,53, por encima del umbral de 0,40 de JASO, así que emitió alerta. La serie de los días previos, pedida con \texttt{GET /series}, dio entre 0,44 y 0,53, siempre por encima del umbral.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./Figures/corrida_metaflow.pdf}
+    \caption{Registros de Metaflow de la corrida del flujo diario del 12 de septiembre de 2026.}
+    \label{fig:corridaMetaflow}
+\end{figure}
+\FloatBarrier
 
 También se probaron consultas inválidas. La primera pidió una coordenada de la ciudad de Buenos Aires, fuera del recuadro, y recibió el código 422 con los límites del área de referencia. Otras dos pidieron fechas sin datos y recibieron 404. Una quedaba fuera del conjunto de datos y la otra tenía variables incompletas, así que la respuesta las enumeró y devolvió la última fecha que el servicio puede responder.
 

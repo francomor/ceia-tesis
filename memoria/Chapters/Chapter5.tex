@@ -22,7 +22,7 @@ El objetivo general se cumplió. El sistema PRONOSEQ descarga los datos, constru
 
 Frente al estado del arte, el trabajo extiende el antecedente directo, el modelo de bosques aleatorios del INTA y la UNLPam \citep{vazquez2026rf}. El conjunto de datos se reconstruye desde fuentes públicas en lugar de armarse a mano, el ajuste deja de ser único porque se repite en cada corrida y existe un mecanismo de reentrenamiento diario. Los trabajos de aprendizaje automático revisados en el capítulo~\ref{Chapter1} se hicieron con datos del hemisferio norte, así que no existe una cifra directamente comparable para la región.
 
-La comparación de familias de algoritmos y el \textit{hindcast} por año muestran que el poder predictivo se concentra en las estaciones frías. En verano ninguna de las dos familias separa los días con evento de los días sin evento, y el antecedente ya había señalado a ese período como el más difícil. Por eso la evaluación se informa siempre por estación.
+La comparación de familias de algoritmos y el \textit{hindcast} por año muestran que el poder predictivo se concentra en las estaciones frías. En verano ninguna de las dos familias separa los días con evento de los días sin evento y el antecedente ya había señalado a ese período como el más difícil. Por eso la evaluación se informa siempre por estación.
 
 El trabajo se apartó del plan en los datos, en la evaluación y en el sistema. En los datos, las variables se reconstruyeron desde fuentes públicas y no desde series ya curadas, ya que el conjunto histórico del INTA cubre solo los años previos a 2021. En la evaluación, el plan preveía comparar el modelo contra los modelos globales, pero en el trabajo las referencias fueron la climatología y el bosque aleatorio.
 
@@ -46,7 +46,7 @@ El trabajo tomó contenidos de varias asignaturas de la especialización. Las ci
 \section{Trabajo futuro}
 \label{sec:trabajoFuturo}
 
-Sobre los datos, el paso siguiente es reconstruir los indicadores de bloqueo y la humedad relativa anteriores a 2021 con un reanálisis global, para que todos los años salgan de fuentes públicas sin depender del conjunto histórico del INTA. También queda incorporar las columnas del esquema del cliente que hoy no tienen una fuente pública reproducible.
+Sobre los datos, el paso siguiente es reconstruir los indicadores de bloqueo y la humedad relativa anteriores a 2021 con un reanálisis global, para que todos los años salgan de fuentes públicas sin depender del conjunto histórico del INTA. También se prevee incorporar las columnas del esquema del cliente que hoy no tienen una fuente pública reproducible.
 
 Sobre el modelo, el verano es la prioridad. Hacen falta variables que describan las tormentas locales de la estación cálida. Las actuales, de escala regional y de gran escala, no las capturan. El modelo aprendió de años más secos que los recientes y por eso anuncia menos lluvia de la que ocurre. Por otra parte, la predicción es hoy la misma para cualquier punto del recuadro de General Pico, porque las variables locales son promedios de área. Entrenar con series de otros puntos de la región permitiría una predicción propia de cada zona.
 
