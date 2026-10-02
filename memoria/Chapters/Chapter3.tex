@@ -93,17 +93,17 @@ En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que sig
 
 El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. El quinto descarga los tres índices climáticos: la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
 
-Cada programa guarda los archivos en el directorio \texttt{data/} en su formato original, GRIB2, GeoTIFF, NetCDF o texto, sin transformarlos. La descarga queda así separada del cálculo de las variables. Si más adelante cambia la definición de alguna de ellas, alcanza con recalcularla sobre los archivos ya guardados, sin volver a bajar la serie completa.
+Cada programa guarda los archivos en el directorio \texttt{data/} en su formato original, \texttt{GRIB2}, \texttt{GeoTIFF}, \texttt{NetCDF} o texto, sin transformarlos. La descarga queda así separada del cálculo de las variables. Si más adelante cambia la definición de alguna de ellas, alcanza con recalcularla sobre los archivos ya guardados, sin volver a bajar la serie completa.
 
 Los cinco descargadores comparten la infraestructura del paquete \texttt{shared}. Allí se implementó un cliente de descarga que hace hasta tres intentos por pedido, con una espera que crece entre uno y otro, para no reintentar sobre un servidor saturado. Los archivos se escriben primero con un nombre temporal y recién al terminar se los renombra, de modo que una interrupción nunca deja un archivo incompleto. Antes de pedir un archivo se verifica si ya está descargado, así una corrida repetida solo baja lo que falta. Al final el programa informa el resultado de cada archivo. Ningún archivo faltante o corrupto detiene el lote.
 
-El paquete \texttt{dataset\_builder} convierte los archivos crudos en el conjunto curado \texttt{PRONOSEQ\_dataset.csv}, un archivo CSV (\textit{comma-separated values}). Recorta cada campo al área de referencia, calcula las medias de área, las anomalías y los indicadores de bloqueo, y arma las ventanas de acumulación. La salida respeta un esquema fijo de 40 columnas, con nombres y orden invariables, que el resto del sistema toma como entrada. El mismo paquete resuelve la unión con el conjunto histórico del INTA, que aporta los años anteriores a 2021, período que el repositorio público del GFS no cubre.
+El paquete \texttt{dataset\_builder} convierte los archivos crudos en el conjunto curado \texttt{PRONOSEQ\_dataset.csv}, un archivo \texttt{CSV} (\textit{comma-separated values}). Recorta cada campo al área de referencia, calcula las medias de área, las anomalías y los indicadores de bloqueo, y arma las ventanas de acumulación. La salida respeta un esquema fijo de 40 columnas, con nombres y orden invariables, que el resto del sistema toma como entrada. El mismo paquete resuelve la unión con el conjunto histórico del INTA, que aporta los años anteriores a 2021, período que el repositorio público del GFS no cubre.
 
 El paquete \texttt{model\_pipeline} toma ese archivo y produce los modelos. Prepara las variables, arma las particiones que respetan el orden temporal, busca los hiperparámetros, entrena el modelo XGBoost y el bosque aleatorio de comparación, define los umbrales de alerta de cada estación del año y mide su desempeño con los años que quedaron fuera del entrenamiento y con pronósticos reconstruidos para años pasados. Los modelos entrenados, las métricas y los parámetros elegidos se guardan en \texttt{data/modelos/}, y el modelo que queda en servicio se copia al subdirectorio \texttt{serving/}.
 
 El paquete \texttt{flows} contiene el flujo diario escrito en Metaflow \citep{netflix2026metaflow}. Ejecuta en orden la descarga, la construcción del conjunto de datos, la preparación, el entrenamiento y la publicación del modelo. Entre la descarga y la construcción se cuenta cuántos días faltan en cada serie. Si faltan más de los tolerados, la corrida se detiene. Así un día con datos faltantes no deja un modelo entrenado sobre una serie con huecos.
 
-El paquete \texttt{serving} expone el resultado. Consta de una API (\textit{application programming interface}) construida con FastAPI, que responde consultas de otros programas, y de una interfaz web contenida en un único archivo, que muestra la probabilidad sobre un mapa de la región \citep{ramirez2026fastapi}. La API responde en formato JSON (\textit{JavaScript Object Notation}), el mismo en el que lee los modelos que publica el flujo diario.
+El paquete \texttt{serving} expone el resultado. Consta de una API (\textit{application programming interface}) construida con FastAPI, que responde consultas de otros programas, y de una interfaz web contenida en un único archivo, que muestra la probabilidad sobre un mapa de la región \citep{ramirez2026fastapi}. La API responde en formato \texttt{JSON} (\textit{JavaScript Object Notation}), el mismo en el que lee los modelos que publica el flujo diario.
 
 El código es un único paquete de Python 3.12 con doce subpaquetes. Las dependencias se administran con uv, que anota las versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina. El cuidado al escribir los archivos, ya descrito para las descargas, se aplica también al conjunto de datos y a los modelos, de modo que una corrida interrumpida no deja nada a medio escribir. Cada paso es una función que el flujo llama directamente, lo que permite probarlo por separado. Pytest corre las pruebas automáticas sin acceso a la red y mypy verifica los tipos en modo estricto.
 
@@ -217,20 +217,20 @@ En la tabla~\ref{tab:variables} se presentan las 30 predictoras agrupadas por fa
         \toprule
         \textbf{Grupo} & \textbf{Columna} & \textbf{Definición} & \textbf{Fuente} \\
         \midrule
-        Locales & \texttt{PPT\_LE5\_Tm20} & Acumulado de 20 días menor o igual a 5\,mm, binaria & IMERG \\
-         & \texttt{N\_TMAX\_GE35\_Tm20} & Días con máxima mayor o igual a 35\,°C en 20 días & CPC \\
-         & \texttt{HR\_AVE\_Tm5} & Humedad relativa media de 5 días en 1000\,hPa & GFS \\
+        Locales & \texttt{PPT\_LE5\_Tm20} & Acumulado de 20 días menor o igual a 5\,mm, binaria. & IMERG \\
+         & \texttt{N\_TMAX\_GE35\_Tm20} & Días con máxima mayor o igual a 35\,°C en 20 días. & CPC \\
+         & \texttt{HR\_AVE\_Tm5} & Humedad relativa media de 5 días en 1000\,hPa. & GFS \\
         \midrule
-        Teleconexiones & \texttt{ENSO1\_2\_ANOM\_Tm7} & Anomalía semanal Niño 1+2, con 6 días de rezago & CPC \\
-         & \texttt{MJO\_Fase\_T0} & Fase de la MJO, de 1 a 8 & BoM \\
-         & \texttt{MJO\_amp\_T0} & Amplitud de la MJO & BoM \\
-         & \texttt{AAO\_AVE\_Tm15} & Media de 15 días de la AAO & CPC \\
+        Teleconexiones & \texttt{ENSO1\_2\_ANOM\_Tm7} & Anomalía semanal Niño 1+2, con 6 días de rezago. & CPC \\
+         & \texttt{MJO\_Fase\_T0} & Fase de la MJO, de 1 a 8. & BoM \\
+         & \texttt{MJO\_amp\_T0} & Amplitud de la MJO. & BoM \\
+         & \texttt{AAO\_AVE\_Tm15} & Media de 15 días de la AAO. & CPC \\
         \midrule
-        Temperatura del mar & \texttt{SST\_ANOM\_Z1\_T0}, \texttt{SST\_ANOM\_Z2\_T0}, \texttt{SST\_ANOM\_Z3\_T0} & Anomalía respecto de la media del mes calendario en las zonas norte, centro y sur & OISST \\
+        Temperatura del mar & \texttt{SST\_ANOM\_Z1\_T0}, \texttt{SST\_ANOM\_Z2\_T0}, \texttt{SST\_ANOM\_Z3\_T0} & Anomalía respecto de la media del mes calendario en las zonas norte, centro y sur. & OISST \\
         \midrule
-        Bloqueos & \texttt{BLOQUEO\_*} (cuatro sectores) & Indicador binario de bloqueo persistente en el sector & GFS \\
-         & \texttt{Z\_ANOM\_MAX\_*} & Anomalía máxima de altura geopotencial en el sector, en metros & GFS \\
-         & \texttt{AREA\_PERC\_ANOM\_*} & Porcentaje de píxeles de cada celda (bandas N, C y S) con anomalía mayor a 50\,m & GFS \\
+        Bloqueos & \texttt{BLOQUEO\_*} (cuatro sectores) & Indicador binario de bloqueo persistente en el sector. & GFS \\
+         & \texttt{Z\_ANOM\_MAX\_*} & Anomalía máxima de altura geopotencial en el sector, en metros. & GFS \\
+         & \texttt{AREA\_PERC\_ANOM\_*} & Porcentaje de píxeles de cada celda (bandas N, C y S) con anomalía mayor a 50\,m. & GFS \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -473,7 +473,7 @@ La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de
     \draw[linea] (split.south) -- (0,-7.9) -| (te.north);
 
     % --- paso de la partición de entrenamiento a la validación ---
-    \draw[linea] (tr.west) -- (-3.8,-8.7) -- (-3.8,1.4) -- (9.0,1.4) -- (folds.north);
+    \draw[linea] (tr.west) -- (-3.8,-8.7) -- (-3.8,0.9) -- (9.0,0.9) -- (folds.north);
     % --- paso de la partición de prueba a la evaluación ---
     \draw[linea] (te.east) -- (4.6,-8.7) -- (4.6,-6.8) -- (eval.west);
 

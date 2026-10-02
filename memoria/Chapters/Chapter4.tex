@@ -11,7 +11,7 @@ En este capítulo se presentan los ensayos realizados sobre el sistema PRONOSEQ 
 
 En esta sección se describe cómo se evaluó el modelo, con qué métricas, contra qué referencias y bajo qué condiciones.
 
-Las métricas son las cinco fijadas en los objetivos del capítulo~\ref{Chapter1}, más la matriz de confusión y el BSS (\textit{Brier skill score}). El área bajo la curva ROC y el puntaje de Brier se calculan sobre la probabilidad emitida \citep{brier1950verification, mason2002roc}. El HSS, la sensibilidad y la especificidad se calculan sobre la alerta, a partir de la matriz de confusión \citep{wilks2011stats}. El HSS se define en la ecuación~\ref{eq:hss}
+Las métricas son las cinco fijadas en los objetivos del capítulo~\ref{Chapter1}, más la matriz de confusión y el BSS (\textit{Brier skill score}). El área bajo la curva ROC y el puntaje de Brier se calculan sobre la probabilidad emitida \citep{brier1950verification, mason2002roc}. El HSS, la sensibilidad y la especificidad se calculan sobre la alerta, a partir de la matriz de confusión \citep{wilks2011stats}. El HSS se define en la ecuación~\ref{eq:hss}:
 
 \begin{equation}
     \mathrm{HSS} = \frac{2\,(TP \cdot TN - FP \cdot FN)}{(TP+FN)(FN+TN) + (TP+FP)(FP+TN)}
@@ -20,7 +20,7 @@ Las métricas son las cinco fijadas en los objetivos del capítulo~\ref{Chapter1
 
 \noindent donde $TP$ es la cantidad de días con evento y con alerta, $TN$ la de días sin evento ni alerta, $FP$ la de alertas sin evento y $FN$ la de eventos sin alerta. El HSS vale 1 cuando todas las alertas aciertan, 0 cuando el modelo acierta lo mismo que el azar y es negativo cuando acierta menos.
 
-El BSS mide cuánto mejora el puntaje de Brier del modelo respecto del de la climatología y se define en la ecuación~\ref{eq:bss} \citep{murphy1973partition, wilks2011stats}
+El BSS mide cuánto mejora el puntaje de Brier del modelo respecto del de la climatología y se define en la ecuación~\ref{eq:bss} \citep{murphy1973partition, wilks2011stats}:
 
 \begin{equation}
     \mathrm{BSS} = 1 - \frac{BS}{BS_{\mathrm{clim}}}
@@ -46,7 +46,7 @@ En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estac
     \caption{Umbrales de alerta por estación.}
     \label{tab:umbrales}
     \small
-    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}L{4.0cm} L{4.4cm} L{4.0cm}@{}}
+    \setlength{\tabcolsep}{12pt}\begin{tabular}{l c c}
         \toprule
         \textbf{Estación} & \textbf{XGBoost} & \textbf{Bosque aleatorio} \\
         \midrule
@@ -54,7 +54,7 @@ En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estac
         MAMJ & 0,44 & 0,39 \\
         JASO & 0,40 & 0,30 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 
 \begin{table}[!htbp]
@@ -62,7 +62,7 @@ En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estac
     \caption{Hiperparámetros elegidos para el modelo evaluado.}
     \label{tab:hiperparametrosElegidos}
     \small
-    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}L{4.0cm} L{6.0cm} L{2.4cm}@{}}
+    \setlength{\tabcolsep}{10pt}\begin{tabular}{l l c}
         \toprule
         \textbf{Hiperparámetro} & \textbf{Descripción} & \textbf{Valor} \\
         \midrule
@@ -76,7 +76,7 @@ En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estac
         \texttt{reg\_lambda} & Regularización L2 & 0,94 \\
         \texttt{scale\_pos\_weight} & Peso de la clase positiva & 1,09 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 \FloatBarrier
 
