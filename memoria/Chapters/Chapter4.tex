@@ -3,43 +3,43 @@
 \chapter{Ensayos y resultados}
 \label{Chapter4}
 
-En este capítulo se presentan los ensayos realizados sobre el sistema PRONOSEQ y los resultados obtenidos. Primero se describe el plan de evaluación. Después se mide el desempeño del modelo y se lo compara con dos referencias. Por último, se analizan los errores y se presentan los ensayos de integración del sistema.
+En este capítulo se presentan los ensayos realizados sobre el sistema PRONOSEQ y los resultados obtenidos. Primero se describe el plan de evaluación. Después se mide el desempeño del modelo y se lo compara con dos modelos de referencia. Por último, se analizan los errores y se presentan los ensayos de integración del sistema.
 
 %----------------------------------------------------------------------------------------
 \section{Plan de evaluación}
 \label{sec:planEvaluacion}
 
-En esta sección se describe cómo se evaluó el modelo, con qué métricas, contra qué referencias y bajo qué condiciones.
+En esta sección se describe la metodología de evaluación del modelo, las métricas utilizadas para medir su desempeño, los modelos de referencia empleados para la comparación y las condiciones bajo las cuales se realizaron las evaluaciones.
 
-Las métricas son las cinco fijadas en los objetivos del capítulo~\ref{Chapter1}, más la matriz de confusión y el BSS (\textit{Brier skill score}). El área bajo la curva ROC y el puntaje de Brier se calculan sobre la probabilidad emitida \citep{brier1950verification, mason2002roc}. El HSS, la sensibilidad y la especificidad se calculan sobre la alerta, a partir de la matriz de confusión \citep{wilks2011stats}. El HSS se define en la ecuación~\ref{eq:hss}:
+Las métricas de desempeño son las cinco fijadas en los objetivos del capítulo~\ref{Chapter1}, a las que se suman la matriz de confusión y el BSS (\textit{Brier skill score}). El área bajo la curva ROC y el puntaje de Brier se calculan sobre la probabilidad emitida \citep{brier1950verification, mason2002roc}. El HSS, la sensibilidad y la especificidad se calculan sobre la alerta, a partir de la matriz de confusión \citep{wilks2011stats}. El HSS se define en la ecuación~\ref{eq:hss}:
 
 \begin{equation}
     \mathrm{HSS} = \frac{2\,(TP \cdot TN - FP \cdot FN)}{(TP+FN)(FN+TN) + (TP+FP)(FP+TN)}
     \label{eq:hss}
 \end{equation}
 
-\noindent donde $TP$ es la cantidad de días con evento y con alerta, $TN$ la de días sin evento ni alerta, $FP$ la de alertas sin evento y $FN$ la de eventos sin alerta. El HSS vale 1 cuando todas las alertas aciertan, 0 cuando el modelo acierta lo mismo que el azar y es negativo cuando acierta menos.
+\noindent donde $TP$ es la cantidad de días con evento y con alerta, $TN$ la de días sin evento ni alerta, $FP$ la de alertas sin evento y $FN$ la de eventos sin alerta. El HSS toma valor 1 cuando todas las alertas aciertan, 0 cuando el modelo acierta lo mismo que el azar y es negativo cuando acierta menos.
 
-El BSS mide cuánto mejora el puntaje de Brier del modelo respecto del de la climatología y se define en la ecuación~\ref{eq:bss} \citep{murphy1973partition, wilks2011stats}:
+El BSS mide cuánto mejora el puntaje de Brier del modelo respecto del obtenido por la climatología y se define en la ecuación~\ref{eq:bss} \citep{murphy1973partition, wilks2011stats}:
 
 \begin{equation}
     \mathrm{BSS} = 1 - \frac{BS}{BS_{\mathrm{clim}}}
     \label{eq:bss}
 \end{equation}
 
-\noindent donde $BS$ es el puntaje de Brier del modelo y $BS_{\mathrm{clim}}$ el de la climatología. Vale 1 para un pronóstico perfecto, 0 cuando los dos puntajes coinciden y es negativo cuando emite peores probabilidades.
+\noindent donde $BS$ es el puntaje de Brier del modelo y $BS_{\mathrm{clim}}$ el de la climatología. Toma valor 1 para un pronóstico perfecto, 0 cuando los dos puntajes coinciden y es negativo cuando emite peores probabilidades.
 
-Las métricas por sí solas dicen poco, así que se las compara contra dos referencias. La primera es la climatología. En cada estación emite siempre la misma probabilidad, la frecuencia con la que el evento ocurrió en el entrenamiento, 0,64 en NDJF, 0,30 en MAMJ y 0,31 en JASO. Cualquier sistema útil tiene que superarla. Una variante mensual usa la frecuencia de cada mes y resulta más exigente. La segunda referencia es el bosque aleatorio presentado en el capítulo~\ref{Chapter3}. Sus cifras se calculan con el mismo esquema que XGBoost y muestran si otra familia de algoritmos resuelve mejor el problema.
+La interpretación de las métricas de desempeño requiere compararlas con modelos de referencia. Para ello, se consideran dos alternativas. La primera es la climatología. En cada estación emite siempre la misma probabilidad, la frecuencia con la que el evento ocurrió en el conjunto de entrenamiento: 0,64 para NDJF, 0,30 para MAMJ y 0,31 para JASO. Esta referencia permite determinar si el modelo aporta poder predictivo por encima del que se obtiene utilizando únicamente las frecuencias históricas. También se considera una variante mensual de la climatología, que usa la frecuencia de ocurrencia de cada mes y resulta un criterio de comparación más exigente. La segunda referencia es el bosque aleatorio presentado en el capítulo~\ref{Chapter3}. Sus métricas se calculan con el mismo esquema de evaluación que las de XGBoost y muestran si otra familia de algoritmos resuelve mejor el problema.
 
-El conjunto de prueba reúne las temporadas 2024, 2025 y 2026 de cada estación y suma 1\,019 filas. NDJF aporta 361 filas, del 1 de noviembre de 2023 al 28 de febrero de 2026. MAMJ aporta 358, del 1 de marzo de 2024 al 30 de junio de 2026. JASO aporta 300, del 1 de julio de 2024 al 27 de agosto de 2026, donde termina la serie. El entrenamiento tiene 15\,265 filas, del 15 de enero de 1982 al 31 de octubre de 2023.
+El conjunto de prueba reúne las temporadas correspondientes a los años 2024, 2025 y 2026 de cada estación y está integrado por 1\,019 observaciones. Su distribución temporal es la siguiente: NDJF aporta 361 observaciones, comprendidas entre el 1 de noviembre de 2023 y el 28 de febrero de 2026; MAMJ aporta 358 observaciones, desde el 1 de marzo de 2024 al 30 de junio de 2026; y JASO comprende 300 observaciones, del 1 de julio de 2024 al 27 de agosto de 2026, fecha en la que finaliza la serie temporal. Por su parte, el conjunto de entrenamiento tiene 15\,265 observaciones, correspondientes al período comprendido entre el 15 de enero de 1982 y el 31 de octubre de 2023.
 
-El umbral de alerta se buscó sobre las predicciones de las particiones de validación. En cada estación se probaron como umbral todos los valores entre 0,30 y 0,75, de a 0,01. Se eligió el que maximiza la suma de 0,45 veces el HSS, 0,35 veces la sensibilidad y 0,20 veces la especificidad, con una sensibilidad mínima de 0,20. Los tres umbrales quedaron fijos antes de evaluar sobre la prueba.
+El umbral de alerta se seleccionó sobre las predicciones obtenidas en las particiones de validación. En cada estación se evaluaron como umbral todos los valores comprendidos entre 0,30 y 0,75, con incrementos de 0,01. El criterio de selección consistió en maximizar una función objetivo ponderada, definida como la suma de 0,45 veces el HSS, 0,35 veces la sensibilidad y 0,20 veces la especificidad, con una sensibilidad mínima de 0,20. Por cada estación se eligió un umbral específico. Los tres umbrales se mantuvieron fijos antes de evaluar sobre el conjunto de prueba.
 
-La evaluación tiene tres niveles. El primero es el conjunto de prueba, que queda afuera de todas las decisiones y se mide una sola vez al final. El segundo es la validación por mes, con 12 particiones, de la que se informa el área bajo la curva ROC media. En cada partición se descartan entre 615 y 630 filas cuya ventana de 15 días se superpone con el mes validado. El tercero es el \textit{hindcast}, que recorre año por año desde 2018 hasta 2026. Cada año se evalúa con un modelo entrenado con los años anteriores, sin las temporadas guardadas para la prueba.
+La evaluación del modelo se estructura en tres niveles. El primero es el conjunto de prueba, que no interviene en el entrenamiento, en la búsqueda de hiperparámetros ni en la elección de los umbrales. Se evalúa una sola vez, después de fijar el modelo final. El segundo es la validación por mes, con 12 particiones, de la que se informa el área bajo la curva ROC media. En cada partición se descartan del entrenamiento entre 615 y 630 observaciones cuya ventana de 15 días se superpone con el mes validado. Así se evita la fuga de información, es decir, que el modelo se entrene con lluvia que también define la variable objetivo de los días validados. El tercer nivel es el \textit{hindcast}, que recorre año por año desde 2018 hasta 2026. Cada año se evalúa con un modelo entrenado con los datos de los años anteriores, excluyendo las temporadas reservadas para el conjunto de prueba.
 
-Los resultados de XGBoost provienen de la corrida completa del flujo diario del 12 de septiembre de 2026, con 50 ensayos de búsqueda de hiperparámetros, en la computadora de desarrollo descrita en el capítulo~\ref{Chapter3}. El bosque aleatorio se entrenó sobre el mismo conjunto de datos.
+Los resultados correspondientes a XGBoost provienen de la corrida completa del flujo de procesamiento, realizada el 12 de septiembre de 2026, con 50 ensayos de búsqueda de hiperparámetros, en la computadora de desarrollo descrita en el capítulo~\ref{Chapter3}. El modelo de bosque aleatorio se entrenó sobre el mismo conjunto de datos, con las mismas particiones temporales, el mismo criterio de selección de umbrales y las mismas métricas de evaluación, a fin de establecer una base de comparación bajo condiciones equivalentes.
 
-En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación y en la tabla~\ref{tab:hiperparametrosElegidos} los hiperparámetros elegidos para XGBoost. Los umbrales del bosque aleatorio quedan por debajo de los de XGBoost en las tres estaciones.
+En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estación mientras que en la tabla~\ref{tab:hiperparametrosElegidos} se detallan los hiperparámetros elegidos para XGBoost. Los umbrales del modelo de bosque aleatorio quedan por debajo de los correspondientes a XGBoost en las tres estaciones.
 
 \begin{table}[!htbp]
     \centering
@@ -85,9 +85,9 @@ En la tabla~\ref{tab:umbrales} se presentan los umbrales de alerta de cada estac
 \section{Evaluación del modelo}
 \label{sec:evaluacionModelo}
 
-En esta sección se presentan los tres niveles de evaluación, la calibración de las probabilidades y la comparación entre XGBoost y el bosque aleatorio.
+En esta sección se presentan los tres niveles de evaluación, se analiza la calibración de las probabilidades estimadas y se compara el desempeño de XGBoost con el del modelo de bosque aleatorio y el de la climatología.
 
-En la tabla~\ref{tab:metricasTest} se reúnen las métricas sobre el conjunto de prueba, agrupadas por estación y con los tres modelos en cada una. La climatología emite la misma probabilidad todos los días del período, así que solo tiene puntaje de Brier. Se omite la fila global porque mezcla estaciones en las que el evento tiene frecuencias muy distintas.
+En la tabla~\ref{tab:metricasTest} se reúnen las métricas de desempeño obtenidas sobre el conjunto de prueba, agrupadas por estación y para los tres modelos evaluados. La climatología emite la misma probabilidad todos los días del período, por lo que se evalúa únicamente mediante el puntaje de Brier. Se omite la fila de resultados global porque mezcla estaciones en las que el evento tiene frecuencias de ocurrencia muy distintas.
 
 \begin{table}[!htbp]
     \centering
@@ -114,9 +114,9 @@ En la tabla~\ref{tab:metricasTest} se reúnen las métricas sobre el conjunto de
 \end{table}
 \FloatBarrier
 
-Se observa que en NDJF el HSS de los dos modelos es 0, con sensibilidad 1 y especificidad 0. En MAMJ XGBoost alcanza 0,90 de área bajo la curva ROC y 0,70 de HSS. En JASO alcanza 0,85 y 0,56 en las mismas métricas. Los dos modelos emiten mejores probabilidades que la climatología en las tres estaciones, con un puntaje de Brier más bajo. El BSS de XGBoost mide esa ventaja y da 0,13 en NDJF, 0,47 en MAMJ y 0,36 en JASO.
+Se observa que en NDJF el HSS de los dos modelos es 0, con sensibilidad 1 y especificidad 0. Este resultado indica que ambos emiten una alerta para todos los días, sin lograr distinguir los días con evento de los días sin evento. En MAMJ XGBoost alcanza 0,90 de área bajo la curva ROC y 0,70 de HSS, mientras que en JASO alcanza 0,85 y 0,56 en las mismas métricas. Los dos modelos emiten mejores probabilidades que la climatología en las tres estaciones, con puntajes de Brier inferiores. El BSS de XGBoost cuantifica esta mejora y alcanza 0,13 en NDJF, 0,47 en MAMJ y 0,36 en JASO. En NDJF, ese BSS positivo muestra que las probabilidades estimadas sí aportan información respecto de la climatología, aunque la alerta no la aproveche. Los dos resultados no se contradicen. Una cosa es la calidad de la estimación probabilística y otra el resultado de convertirla en una alerta binaria mediante un umbral.
 
-En la figura~\ref{fig:confusion} se presentan las matrices de confusión, con una columna por estación y una fila por modelo. Cada celda cuenta días, con lo observado en las filas y la alerta en las columnas.
+En la figura~\ref{fig:confusion} se presentan las matrices de confusión, organizadas en columnas por estación y en filas por modelo. Cada celda cuenta cantidad de días, con lo observado en las filas y la alerta en las columnas.
 
 \begin{figure}[!htbp]
     \centering
@@ -126,10 +126,10 @@ En la figura~\ref{fig:confusion} se presentan las matrices de confusión, con un
 \end{figure}
 \FloatBarrier
 
-En NDJF los dos modelos clasifican los 361 días como evento, con 57 falsos positivos y ningún acierto sin evento, lo que deja el HSS en 0. En MAMJ y JASO los aciertos superan a los errores y hay más falsos positivos que falsos negativos.
+En NDJF, ambos modelos clasifican los 361 días como evento, con 57 falsos positivos, es decir, días sin evento que recibieron una alerta. Como ningún día sin evento quedó sin alerta, el HSS es 0. En MAMJ y JASO los aciertos superan a los errores y hay más falsos positivos que falsos negativos.
 
 
-En la figura~\ref{fig:rocTest} se presentan las curvas ROC sobre el conjunto de prueba, un panel por estación. La línea llena corresponde a XGBoost y la de trazos al bosque aleatorio. La diagonal punteada marca un pronóstico que no distingue los días con evento de los días sin evento.
+En la figura~\ref{fig:rocTest} se presentan las curvas ROC obtenidas sobre el conjunto de prueba, con un panel por estación. La línea llena corresponde a XGBoost y la línea discontinua al modelo de bosque aleatorio. La diagonal punteada marca el desempeño de un clasificador sin capacidad de discriminar entre días con evento y días sin evento, equivalente a una clasificación aleatoria.
 
 \begin{figure}[htbp]
     \centering
@@ -138,7 +138,7 @@ En la figura~\ref{fig:rocTest} se presentan las curvas ROC sobre el conjunto de 
     \label{fig:rocTest}
 \end{figure}
 
-En NDJF la curva de XGBoost empieza por debajo de la diagonal y la cruza en la mitad del rango. En MAMJ las dos curvas suben casi verticales y pasan 0,8 de sensibilidad con menos de 0,2 de tasa de falsos positivos. En JASO la de XGBoost queda por encima de la del bosque aleatorio en casi todo el rango.
+En NDJF la curva de XGBoost empieza por debajo de la diagonal de referencia y la cruza en la mitad del rango de la tasa de falsos positivos. En MAMJ, las dos curvas muestran un ascenso casi vertical y alcanzan una sensibilidad superior a 0,8 con menos de 0,2 de tasa de falsos positivos. En JASO, la curva de XGBoost queda por encima de la correspondiente al modelo de bosque aleatorio en casi todo el rango, lo que sugiere una mayor capacidad de discriminación de XGBoost en esta estación.
 
 En la figura~\ref{fig:cvMes} se comparan las 12 particiones de validación, con los meses agrupados por estación. La barra llena corresponde a XGBoost y la rayada al bosque aleatorio. El área bajo la curva ROC media es 0,58 para XGBoost y 0,55 para el bosque aleatorio. Los meses se mueven en una banda estrecha, entre 0,53 y 0,63, y solo se apartan junio con 0,72 en XGBoost y octubre con 0,45 en el bosque aleatorio, el único valor por debajo de 0,5. 
 
@@ -149,7 +149,7 @@ En la figura~\ref{fig:cvMes} se comparan las 12 particiones de validación, con 
     \label{fig:cvMes}
 \end{figure}
 
-En la figura~\ref{fig:hindcast} se grafica el área bajo la curva ROC del \textit{hindcast} por año de temporada, de 2018 a 2026, para las tres estaciones. La línea llena corresponde a XGBoost y la de trazos al bosque aleatorio, y la punteada marca 0,5. MAMJ y JASO se mantienen por encima de 0,75 en casi todos los años, con medias de 0,89 y 0,85 para XGBoost. NDJF oscila alrededor de 0,5, promedia 0,44 y queda por debajo en siete de los nueve años. El bosque aleatorio promedia 0,55 en NDJF, 0,87 en MAMJ y 0,82 en JASO. La temporada JASO de 2026 queda sin valor porque en sus 54 días hasta agosto el evento nunca ocurrió.
+En la figura~\ref{fig:hindcast} se grafica el área bajo la curva ROC del \textit{hindcast} por año de temporada, de 2018 a 2026, para las tres estaciones. La línea llena corresponde a XGBoost y la discontinua al bosque aleatorio, y la punteada marca 0,5. MAMJ y JASO se mantienen por encima de 0,75 en casi todos los años, con medias de 0,89 y 0,85 para XGBoost. NDJF oscila alrededor de 0,5, promedia 0,44 y queda por debajo en siete de los nueve años. El bosque aleatorio promedia 0,55 en NDJF, 0,87 en MAMJ y 0,82 en JASO. La temporada JASO de 2026 queda sin valor porque en sus 54 días hasta agosto el evento nunca ocurrió.
 
 \begin{figure}[htbp]
     \centering
@@ -158,7 +158,7 @@ En la figura~\ref{fig:hindcast} se grafica el área bajo la curva ROC del \texti
     \label{fig:hindcast}
 \end{figure}
 
-La calibración indica si las probabilidades emitidas coinciden con la frecuencia con la que el evento ocurre. En la figura~\ref{fig:confiabilidad} se muestra la de XGBoost sobre el conjunto de prueba. En el panel izquierdo las probabilidades emitidas se agrupan en intervalos de ancho 0,1 y el de 0,9 a 1 queda vacío. Para cada uno se grafica la frecuencia observada del evento contra la probabilidad media, con la cantidad de días junto al punto. La diagonal punteada marca la calibración perfecta. El panel derecho es el histograma de esos valores por estación, con el umbral de cada una en línea de trazos.
+La calibración indica en qué medida las probabilidades estimadas por el modelo coinciden con la frecuencia con la que el evento ocurre. En la figura~\ref{fig:confiabilidad} se muestra la calibración de XGBoost sobre el conjunto de prueba. En el panel izquierdo, las probabilidades estimadas se agrupan en intervalos de amplitud 0,1 y el intervalo de 0,9 a 1 no contiene observaciones. Para cada intervalo se grafica la frecuencia observada del evento contra la probabilidad media estimada, y se indica junto a cada punto la cantidad de días incluidos. La diagonal punteada marca la calibración perfecta. El panel derecho muestra el histograma de esos valores por estación, con el umbral de cada una en línea discontinua.
 
 \begin{figure}[htbp]
     \centering
@@ -167,13 +167,13 @@ La calibración indica si las probabilidades emitidas coinciden con la frecuenci
     \label{fig:confiabilidad}
 \end{figure}
 
-Por debajo de 0,2 los puntos quedan sobre la diagonal, con 163 y 144 días en los dos primeros intervalos. Entre 0,5 y 0,8 quedan por encima, así que el evento ocurrió más veces de lo que la probabilidad indicaba. En el intervalo de 0,7 a 0,8, con 262 días, la probabilidad media es 0,73 y la frecuencia observada  es 0,89. Los intervalos centrales tienen pocos días, 16 en el de 0,3 a 0,4, y sus puntos quedan a ambos lados de la diagonal.
+En los intervalos inferiores a 0,2, los puntos se ubican sobre la diagonal, con 163 y 144 días en los dos primeros intervalos. Esto indica que, cuando el modelo estima probabilidades bajas, la frecuencia observada del evento coincide con la probabilidad media estimada. Entre 0,5 y 0,8, los puntos quedan por encima, lo que evidencia que el evento ocurrió más veces de lo que la probabilidad indicaba, es decir, una subestimación de la frecuencia del evento. En el intervalo de 0,7 a 0,8, con 262 días, la probabilidad media estimada es 0,73 y la frecuencia observada es 0,89. Los intervalos centrales presentan una cantidad considerablemente menor de observaciones, 16 en el de 0,3 a 0,4, y sus puntos quedan a ambos lados de la diagonal.
 
-La parte baja del rango resulta bien calibrada y la parte alta se queda corta, porque el modelo anuncia menos eventos de los que después ocurren. En el histograma NDJF se separa de las otras dos estaciones. Concentra todos sus días entre 0,57 y 0,84, por encima de su umbral de 0,53, así que todos reciben una alerta. MAMJ y JASO acumulan más de la mitad de sus días por debajo de 0,40 y solo unos pocos superan 0,70.
+Las probabilidades bajas resultan bien calibradas, mientras que las altas subestiman la frecuencia con la que después ocurre el evento. En el histograma, NDJF se separa de las otras dos estaciones. Todas sus probabilidades estimadas se concentran entre 0,57 y 0,84, por encima de su umbral de 0,53. En consecuencia, el modelo emite una alerta para todos los días de esta estación. En MAMJ y JASO, en cambio, más de la mitad de las probabilidades estimadas quedan por debajo de 0,40 y solo unas pocas superan 0,70.
 
-Los resultados de las dos familias son parejos. El bosque aleatorio obtiene mejor área bajo la curva ROC y mejor puntaje de Brier en NDJF y MAMJ, y XGBoost mejor HSS, mejor validación por mes y mejor \textit{hindcast} en MAMJ y JASO. Se mantuvo XGBoost como modelo del sistema por el HSS, la métrica que evalúa la alerta, y por su estabilidad entre años.
+Los resultados obtenidos por ambas familias de modelos son parejos, en términos generales. El bosque aleatorio obtiene mejor área bajo la curva ROC y mejor puntaje de Brier en NDJF y MAMJ, mientras que XGBoost obtiene mejores valores de HSS, mejor validación por mes y mejor \textit{hindcast} en MAMJ y JASO. A partir de esta comparación, se mantuvo XGBoost como modelo del sistema por el HSS, la métrica que evalúa la alerta, y por su estabilidad entre años. Por lo tanto, la elección no implica una superioridad general de XGBoost, sino una mayor adecuación a los criterios de desempeño definidos para el funcionamiento del sistema.
 
-En NDJF ninguno de los dos modelos aporta poder predictivo. El HSS es 0 en los dos casos y el área bajo la curva ROC queda cerca del azar, así que la alerta llega por igual a los días con evento y a los días sin evento. En MAMJ y JASO el modelo sí los separa, con una calibración buena en la parte baja del rango y algo corta en la parte alta.
+En NDJF ninguno de los dos modelos aporta poder predictivo a la alerta. El HSS es 0 en los dos casos y el área bajo la curva ROC queda cerca del azar, así que la alerta llega por igual a los días con evento y a los días sin evento. En MAMJ y JASO el modelo sí los separa, con una calibración buena en la parte baja del rango y algo corta en la parte alta.
 
 
 %----------------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ En esta sección se analizan los errores del modelo sobre el conjunto de prueba.
 
 En NDJF tanto el modelo de XGBoost como el bosque aleatorio se comportan como un pronóstico constante que anuncia lluvia todos los días. En la prueba de esa estación hay 361 días y solo 57 sin evento. Las probabilidades emitidas van de 0,57 a 0,84 y todas superan el umbral. Moverlo tampoco cambiaría el resultado, porque con un área bajo la curva ROC de 0,52 ningún corte distingue los días con evento de los demás. El \textit{hindcast} muestra lo mismo en los demás años, con el área por debajo de 0,5 en siete de los nueve. La sequía previa, además, vale 0 en los 361 días, así que esa variable no aporta información en el verano.
 
-Ese resultado es compatible con una explicación física. En verano la lluvia de la región nace sobre todo de tormentas locales, que las variables del conjunto de datos, de escala regional y de gran escala, no describen. El modelo previo del INTA y la UNLPam ya había señalado al verano como el período más difícil y atribuyó esa dificultad a las tormentas de la estación cálida \citep{vazquez2026rf}.
+Ese resultado es compatible con una explicación física. En verano la lluvia de la región nace sobre todo de tormentas locales, que las variables del conjunto de datos, de escala regional y de gran escala, no describen. El modelo en desarrollo del INTA y la UNLPam ya había señalado al verano como el período más difícil y atribuyó esa dificultad a las tormentas de la estación cálida.
 
 Los errores también tienen una estructura a lo largo del año. En la figura~\ref{fig:erroresMes} se muestra, para cada mes del conjunto de prueba, el porcentaje de días que son falsos positivos y el porcentaje que son falsos negativos. La línea marca la frecuencia del evento en cada mes, con su escala a la derecha.
 

@@ -10,11 +10,11 @@ En este capítulo se presenta el diseño y la implementación del sistema PRONOS
 \section{Arquitectura general del sistema}
 \label{sec:arquitectura}
 
-En esta sección se describe la arquitectura del sistema. Todos los días el sistema descarga los datos, construye el conjunto curado, reentrena el modelo y publica la predicción. El resultado de cada corrida queda guardado junto con los datos y los parámetros que lo produjeron, de modo que un pronóstico se puede reproducir y verificar más tarde.
+En esta sección se describe la arquitectura del sistema PRONOSEQ y el flujo de procesamiento que permite generar las predicciones. Diariamente, el sistema descarga los datos de entrada, construye el conjunto de datos curado, reentrena el modelo y publica la predicción correspondiente. Asimismo, almacena el resultado de cada ejecución junto con los datos de entrada y los parámetros utilizados, de modo que un pronóstico generado se puede reproducir y verificar más tarde.
 
-El sistema se organizó en cuatro bloques, tres de procesamiento y uno de orquestación. Los descargadores y el paquete \texttt{dataset\_builder} arman el conjunto de datos y lo verifican contra el conjunto histórico del INTA. El paquete \texttt{model\_pipeline} compara familias de algoritmos, fija los umbrales de alerta y evalúa el modelo. El paquete \texttt{flows} ejecuta la corrida diaria sin intervención. El paquete \texttt{serving} expone el servicio web y la interfaz de consulta sobre el mapa.
+El sistema se organizó en cuatro bloques: tres corresponden a procesamiento y uno a orquestación. Los descargadores y el paquete \texttt{dataset\_builder} preparan el conjunto de datos y lo verifican contra el conjunto histórico del INTA. El paquete \texttt{model\_pipeline} compara familias de algoritmos, fija los umbrales de alerta y evalúa el modelo. El paquete \texttt{flows} ejecuta la corrida diaria sin intervención. El paquete \texttt{serving} expone el servicio web y la interfaz de consulta sobre el mapa.
 
-En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que siguen los datos entre ellos. Se observa que los datos avanzan en una sola dirección, desde las fuentes públicas hacia el servicio web y que la orquestación atraviesa los tres bloques de procesamiento sin formar parte de ninguno.
+En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que siguen los datos entre ellos. Se observa que los datos avanzan en una sola dirección, desde las fuentes públicas hacia el servicio web. La orquestación abarca los bloques de ingesta y de preparación y modelado, mientras que el servicio funciona por separado y solo recibe el aviso de recarga del modelo.
 
 \begin{figure}[!ht]
     \centering
@@ -91,36 +91,36 @@ En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que sig
     \label{fig:arquitectura}
 \end{figure}
 
-El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. El quinto descarga los tres índices climáticos: la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
+El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. Finalmente, el quinto descarga los tres índices climáticos: la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
 
 Cada programa guarda los archivos en el directorio \texttt{data/} en su formato original, \texttt{GRIB2}, \texttt{GeoTIFF}, \texttt{NetCDF} o texto, sin transformarlos. La descarga queda así separada del cálculo de las variables. Si más adelante cambia la definición de alguna de ellas, alcanza con recalcularla sobre los archivos ya guardados, sin volver a bajar la serie completa.
 
-Los cinco descargadores comparten la infraestructura del paquete \texttt{shared}. Allí se implementó un cliente de descarga que hace hasta tres intentos por pedido, con una espera que crece entre uno y otro, para no reintentar sobre un servidor saturado. Los archivos se escriben primero con un nombre temporal y recién al terminar se los renombra, de modo que una interrupción nunca deja un archivo incompleto. Antes de pedir un archivo se verifica si ya está descargado, así una corrida repetida solo baja lo que falta. Al final el programa informa el resultado de cada archivo. Ningún archivo faltante o corrupto detiene el lote.
+Los cinco descargadores comparten la infraestructura del paquete \texttt{shared}. Allí se implementó un cliente de descarga que hace hasta tres intentos por pedido, con una espera que crece entre uno y otro, para no reintentar sobre un servidor saturado. Los archivos se descargan inicialmente con un nombre temporal y se renombran una vez completada la descarga, de modo que una interrupción nunca deja un archivo incompleto. Antes de iniciar cada descarga, el sistema verifica si el archivo ya se encuentra disponible localmente, por lo que una corrida repetida solo pide lo que falta. Al finalizar el proceso, se informa el resultado de cada descarga. La ausencia o corrupción de un archivo no interrumpe el procesamiento del resto del lote. Los días sin datos se tratan después, en el control de cobertura del flujo diario y en la imputación de la serie.
 
-El paquete \texttt{dataset\_builder} convierte los archivos crudos en el conjunto curado \texttt{PRONOSEQ\_dataset.csv}, un archivo \texttt{CSV} (\textit{comma-separated values}). Recorta cada campo al área de referencia, calcula las medias de área, las anomalías y los indicadores de bloqueo, y arma las ventanas de acumulación. La salida respeta un esquema fijo de 40 columnas, con nombres y orden invariables, que el resto del sistema toma como entrada. El mismo paquete resuelve la unión con el conjunto histórico del INTA, que aporta los años anteriores a 2021, período que el repositorio público del GFS no cubre.
+El paquete \texttt{dataset\_builder} convierte los archivos crudos en el conjunto curado \texttt{PRONOSEQ\_dataset.csv}, un archivo de extensión \texttt{CSV} (\textit{comma-separated values}). En este proceso recorta cada campo al área de referencia, calcula las medias de área, las anomalías y los indicadores de bloqueo, además de armar las ventanas de acumulación. La salida respeta un esquema fijo de 40 columnas, con nombres y orden invariables, que el resto del sistema toma como entrada. El mismo paquete resuelve la unión con el conjunto histórico del INTA, que aporta los años anteriores a 2021, período no cubierto por el repositorio público del GFS.
 
-El paquete \texttt{model\_pipeline} toma ese archivo y produce los modelos. Prepara las variables, arma las particiones que respetan el orden temporal, busca los hiperparámetros, entrena el modelo XGBoost y el bosque aleatorio de comparación, define los umbrales de alerta de cada estación del año y mide su desempeño con los años que quedaron fuera del entrenamiento y con pronósticos reconstruidos para años pasados. Los modelos entrenados, las métricas y los parámetros elegidos se guardan en \texttt{data/modelos/}, y el modelo que queda en servicio se copia al subdirectorio \texttt{serving/}.
+El paquete \texttt{model\_pipeline} toma ese archivo y produce los modelos. En primer lugar, prepara las variables y arma las particiones que respetan el orden temporal. Luego busca los hiperparámetros, entrena el modelo XGBoost y el bosque aleatorio de comparación y define los umbrales de alerta de cada estación del año. Por último, mide el desempeño de ambos clasificadores con los años que quedaron fuera del entrenamiento y con pronósticos reconstruidos para años pasados. Los modelos entrenados, las métricas y los parámetros elegidos se guardan en \texttt{data/modelos/}, y el modelo que queda en servicio se copia al subdirectorio \texttt{serving/}.
 
 El paquete \texttt{flows} contiene el flujo diario escrito en Metaflow \citep{netflix2026metaflow}. Ejecuta en orden la descarga, la construcción del conjunto de datos, la preparación, el entrenamiento y la publicación del modelo. Entre la descarga y la construcción se cuenta cuántos días faltan en cada serie. Si faltan más de los tolerados, la corrida se detiene. Así un día con datos faltantes no deja un modelo entrenado sobre una serie con huecos.
 
 El paquete \texttt{serving} expone el resultado. Consta de una API (\textit{application programming interface}) construida con FastAPI, que responde consultas de otros programas, y de una interfaz web contenida en un único archivo, que muestra la probabilidad sobre un mapa de la región \citep{ramirez2026fastapi}. La API responde en formato \texttt{JSON} (\textit{JavaScript Object Notation}), el mismo en el que lee los modelos que publica el flujo diario.
 
-El código es un único paquete de Python 3.12 con doce subpaquetes. Las dependencias se administran con uv, que anota las versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina. El cuidado al escribir los archivos, ya descrito para las descargas, se aplica también al conjunto de datos y a los modelos, de modo que una corrida interrumpida no deja nada a medio escribir. Cada paso es una función que el flujo llama directamente, lo que permite probarlo por separado. Pytest corre las pruebas automáticas sin acceso a la red y mypy verifica los tipos en modo estricto.
+El código forma un único paquete de Python 3.12 con doce subpaquetes. Las dependencias se administran con uv, que anota las versiones exactas en un archivo de bloqueo, con el que el entorno se reconstruye igual en otra máquina. El cuidado al escribir los archivos, ya descrito para las descargas, se aplica también al conjunto de datos y a los modelos, de modo que una corrida interrumpida no deja nada a medio escribir. Cada paso es una función que el flujo llama directamente, lo que permite probarlo por separado. Pytest corre las pruebas automáticas sin acceso a la red y mypy verifica los tipos en modo estricto.
 
-El desarrollo y el entrenamiento se hicieron en una computadora personal, una MacBook Pro con procesador Apple M1 Pro y 16\,GB de memoria, sin GPU (unidad de procesamiento gráfico) dedicada. No se usaron servicios de nube pagos. El modelo se entrenó sin hardware especializado. La Facultad de Ingeniería de la UNLPam había comprometido recursos de cómputo para el trabajo, que en esta etapa no hizo falta usar.
+El desarrollo y el entrenamiento de los modelos se realizaron en una computadora personal MacBook Pro, equipada con un procesador Apple M1 Pro y 16\,GB de memoria RAM, sin una GPU (unidad de procesamiento gráfico) dedicada. No se usaron servicios de nube pagos ni hardware especializado para el entrenamiento. La Facultad de Ingeniería de la UNLPam había comprometido recursos de cómputo para el trabajo, que en esta etapa no hizo falta usar.
 
 
 %----------------------------------------------------------------------------------------
 \section{Pipeline de datos}
 \label{sec:pipelineDatos}
 
-En esta sección se describe el camino de los datos hasta el conjunto listo para entrenar. Tiene cuatro etapas. Primero se descargan los archivos crudos de cada fuente. Después se los convierte en una fila por día con las variables del modelo. La serie que resulta se une con el conjunto histórico del INTA. Por último se controla la calidad, se completan los huecos y se arman las particiones de entrenamiento y prueba.
+En esta sección se describe el proceso de preparación de los datos hasta obtener el conjunto listo para utilizar en el entrenamiento y evaluación de los modelos. El proceso tiene cuatro etapas. Primero se descargan los archivos crudos de cada fuente. Después, los datos se procesan y se integran en una estructura tabular con un registro por día y las variables requeridas por el modelo. En la tercera etapa, la serie que resulta se une con el conjunto histórico proporcionado por el INTA. Por último, se controla la calidad, se completan los datos faltantes y se arman las particiones de entrenamiento y prueba del modelo.
 
 \subsection{Descarga de las fuentes públicas}
 
-Los cinco descargadores comparten el mismo flujo de trabajo, que se presenta en la figura~\ref{fig:flujoDescarga}. Cada uno recibe un rango de fechas y lo convierte en una lista de archivos por descargar, uno por día o por año según la fuente. Si el archivo ya está en disco, lo omite. Si falta, busca su dirección en el servidor. Cuando el organismo todavía no lo publicó, lo marca como no disponible y sigue con el siguiente. Cuando está, lo descarga con hasta tres intentos, con una espera que crece entre uno y otro. Si los tres fallan, lo marca con error. Al final valida el contenido y lo guarda.
+Los cinco descargadores comparten el mismo flujo de trabajo, que se presenta en la figura~\ref{fig:flujoDescarga}. Cada uno recibe un rango de fechas y lo convierte en una lista de archivos por descargar, uno por día o por año según la fuente. Si el archivo ya está en disco, lo omite. Si falta, busca su dirección en el servidor. Cuando el organismo todavía no lo publicó, lo marca como no disponible y sigue con el siguiente. En caso contrario, lo descarga con hasta tres intentos, con una espera creciente entre uno y otro. Si la descarga se completa, valida el contenido y guarda el archivo. Si los tres intentos fallan, lo marca con error y sigue con el siguiente. Ese archivo se vuelve a pedir en la próxima corrida, porque todavía no está en disco.
 
-El archivo se escribe con la extensión \texttt{.part} y recién al terminar se lo renombra. Así una descarga interrumpida no deja un archivo a medias con el nombre definitivo, que la corrida siguiente daría por bueno. Cada archivo termina en uno de cuatro estados: descargado, omitido, no disponible o con error.
+El archivo se escribe con la extensión \texttt{.part} y se renombra una vez completada la descarga. Así, una descarga interrumpida no deja un archivo incompleto con el nombre definitivo, que la corrida siguiente consideraría válido. Cada archivo termina en uno de cuatro estados: descargado, omitido, no disponible o con error.
 
 \begin{figure}[!ht]
     \centering
@@ -182,23 +182,21 @@ El archivo se escribe con la extensión \texttt{.part} y recién al terminar se 
 \end{figure}
 \FloatBarrier
 
-El rango de fechas se indica con la opción \texttt{--days} o con el par \texttt{--start} y \texttt{--end}, salvo en el de índices, que baja siempre la serie completa. Los archivos se piden en paralelo, con un tope propio de cada fuente que evita que el servidor corte la conexión por exceso de pedidos simultáneos. Cada fuente impone una particularidad en la descarga:
+El rango de fechas se indica con la opción \texttt{--days} o con el par \texttt{--start} y \texttt{--end}, salvo en el descargador de índices, que descarga siempre la serie completa. Los archivos se piden en paralelo, con un tope propio de cada fuente que evita que el servidor corte la conexión por exceso de pedidos simultáneos. Cada fuente impone una particularidad en la descarga:
 
 \begin{itemize}
     \item GFS: en lugar del archivo completo se lee el índice \texttt{.idx} que lo acompaña y se pide solo la parte del archivo donde están las dos variables que interesan. El resto del análisis no se descarga y el resultado es igual al del servicio de recorte de NOAA.
     \item IMERG: el servidor del PPS pide autenticación con el correo registrado y entrega un archivo comprimido con varias capas, de las que se conserva solo la de precipitación líquida, \texttt{liquid.tif}. Para las fechas de más de 120 días se usa el producto Final, calibrado con pluviómetros, y para las recientes el producto Late \citep{huffman2020imerg}.
-    \item OISST: la dirección de cada archivo se arma con la fecha, sin consultar un catálogo. Para los días recientes se toma la versión preliminar si la definitiva todavía no salió.
-    \item Temperatura máxima del CPC: el archivo es anual y crece a diario, así que el del año en curso se vuelve a bajar en cada corrida con la opción \texttt{--force}.
-    \item Índices: cada uno viene en un archivo de texto con la serie completa, que se reemplaza entero en cada corrida.
+    \item OISST: la dirección de cada archivo se arma con la fecha, sin consultar un catálogo. Para los días recientes se toma la versión preliminar si la definitiva todavía no fue publicada.
+    \item Temperatura máxima del CPC: el archivo es anual y crece a diario, por lo tanto el correspondiente al año en curso se vuelve a descargar en cada ejecución con la opción \texttt{--force}.
+    \item Índices: cada uno de ellos se encuentra en un archivo de texto con la serie completa, que se reemplaza íntegramente en cada corrida por las series actualizadas.
 \end{itemize}
 
 \subsection{Construcción del conjunto de datos}
 
-El módulo \texttt{dataset\_builder} pasa de las grillas descargadas a una tabla con una fila por día. Las columnas son las 52 del conjunto del INTA menos 12 que se descartaron, entre ellas las siete de pronóstico del SMN, que no son predictoras. Las demás no tienen una fuente pública reproducible.
+El módulo \texttt{dataset\_builder} transforma las grillas descargadas en una tabla con una observación por día. Para definir su estructura, se tomó como referencia el conjunto histórico del INTA, que contiene 52 columnas, de las cuales se descartaron 12. Entre las descartadas se encuentran las siete variables correspondientes a los pronósticos del SMN, que no se utilizan como predictoras. Las demás corresponden a variables para las que no se dispone de una fuente pública reproducible.
 
-El esquema final tiene 40 columnas: dos identifican el día, una es la lluvia diaria \texttt{PPT\_mm}, 30 son las predictoras y las siete restantes describen la ventana futura, entre ellas la variable objetivo \texttt{PPT\_GE30\_T15}.
-
-Los nombres de columna llevan un sufijo que indica a qué momento se refiere el valor:
+El esquema final tiene 40 columnas: dos identifican el día, una registra la lluvia diaria \texttt{PPT\_mm}, 30 corresponden a variables predictoras y las siete restantes describen la ventana futura, entre ellas la variable objetivo \texttt{PPT\_GE30\_T15}. Los nombres de columna llevan un sufijo que indica a qué momento se refiere el valor:
 
 \begin{itemize}
     \item \texttt{\_T0}: el valor del día de emisión.
@@ -206,7 +204,7 @@ Los nombres de columna llevan un sufijo que indica a qué momento se refiere el 
     \item \texttt{\_T15}: la ventana de los 15 días posteriores sin el día de emisión, donde está la variable objetivo.
 \end{itemize}
 
-En la tabla~\ref{tab:variables} se presentan las 30 predictoras agrupadas por familia, con su definición y su fuente.
+En la tabla~\ref{tab:variables} se presentan las 30 variables predictoras agrupadas por familia, con su definición y su fuente. Los nombres con asterisco agrupan columnas del mismo tipo, una por sector o por celda, y la tabla indica cuántas son. Las columnas con sufijo \texttt{\_T15} no figuran en la tabla porque describen la ventana futura y no se usan como predictoras.
 
 \begin{table}[!htbp]
     \centering
@@ -229,33 +227,33 @@ En la tabla~\ref{tab:variables} se presentan las 30 predictoras agrupadas por fa
         Temperatura del mar & \texttt{SST\_ANOM\_Z1\_T0}, \texttt{SST\_ANOM\_Z2\_T0}, \texttt{SST\_ANOM\_Z3\_T0} & Anomalía respecto de la media del mes calendario en las zonas norte, centro y sur. & OISST \\
         \midrule
         Bloqueos & \texttt{BLOQUEO\_*} (cuatro sectores) & Indicador binario de bloqueo persistente en el sector. & GFS \\
-         & \texttt{Z\_ANOM\_MAX\_*} & Anomalía máxima de altura geopotencial en el sector, en metros. & GFS \\
-         & \texttt{AREA\_PERC\_ANOM\_*} & Porcentaje de píxeles de cada celda (bandas N, C y S) con anomalía mayor a 50\,m. & GFS \\
+         & \texttt{Z\_ANOM\_MAX\_*} (cuatro sectores) & Anomalía máxima de altura geopotencial en el sector, en metros. & GFS \\
+         & \texttt{AREA\_PERC\_ANOM\_*} (doce celdas) & Porcentaje de píxeles de cada celda (bandas N, C y S) con anomalía mayor a 50\,m. & GFS \\
         \bottomrule
     \end{tabular}
 \end{table}
 \FloatBarrier
 
-Las grillas descargadas se reducen a un número por día. La lluvia del IMERG y la humedad del GFS se promedian sobre la caja de referencia de General Pico de la figura~\ref{fig:areaPico}. En la humedad cada píxel pesa según el coseno de su latitud, porque los píxeles lejanos al ecuador cubren menos superficie. La lluvia se promedia sin pesos, siguiendo el criterio del cliente. La temperatura máxima se toma en el punto de grilla más cercano a General Pico y la temperatura del mar se promedia dentro de cada uno de los tres polígonos de la figura~\ref{fig:zonasSST}.
+Las grillas descargadas se transforman en valores diarios mediante distintas operaciones. La lluvia estimada por el IMERG y la humedad relativa del GFS se promedian sobre la caja de referencia de General Pico, representada en la figura~\ref{fig:areaPico}. En el caso de la humedad, cada píxel pesa según el coseno de su latitud, porque los píxeles lejanos al ecuador cubren menos superficie. La lluvia se promedia sin ponderación, siguiendo el criterio adoptado por el cliente. La temperatura máxima diaria se obtiene del punto de grilla más cercano a General Pico y la temperatura superficial del mar se promedia dentro de cada uno de los tres polígonos definidos en la figura~\ref{fig:zonasSST}.
 
-La lluvia satelital se corrige con la ecuación~\ref{eq:correccionGPM} antes de calcular cualquier acumulado. Los coeficientes se ajustaron sobre totales mensuales, así que el término constante se divide por los 30,44 días que dura un mes en promedio. Si el resultado da negativo, en días muy secos, se lleva a cero.
+La lluvia estimada por satélite se corrige con la ecuación~\ref{eq:correccionGPM} antes de calcular cualquier acumulado. Como los coeficientes se ajustaron sobre totales mensuales, el término constante se divide por los 30,44 días que dura un mes en promedio. Si el resultado da negativo, en días muy secos, se lleva a cero.
 
-Los indicadores de bloqueo se calculan sobre la altura geopotencial en 500\,hPa. Un bloqueo es un centro de alta presión que frena el avance de los frentes durante varios días. Mientras dura, la altura crece hacia el polo en lugar de decrecer. Para detectar esa inversión se comparan las alturas medias de las tres bandas de latitud de cada sector con la ecuación~\ref{eq:tibaldi}.
+Los indicadores de bloqueo se calculan sobre la altura geopotencial en 500\,hPa. Un bloqueo es un centro de alta presión que frena el avance de los frentes durante varios días. Mientras dura, la altura geopotencial crece hacia el polo en lugar de decrecer. Para detectar esa inversión se comparan las alturas medias de las tres bandas de latitud de cada sector con la ecuación~\ref{eq:tibaldi}.
 
 \begin{equation}
     \mathrm{GHGN}=\frac{Z_N - Z_C}{\Delta\varphi}, \qquad \mathrm{GHGS}=\frac{Z_C - Z_S}{\Delta\varphi}
     \label{eq:tibaldi}
 \end{equation}
 
-Los términos $Z_N$, $Z_C$ y $Z_S$ son las alturas medias de las bandas norte, centro y sur del sector de la figura~\ref{fig:sectoresBloqueo} y $\Delta\varphi$ vale 6,5°. Hay bloqueo en un día cuando GHGN es mayor que 0 y GHGS menor que $-1$ metro por grado de latitud. La columna vale 1 si la condición se sostiene tres días seguidos, el del día de emisión y los dos anteriores, sin mirar hacia adelante.
+Los términos $Z_N$, $Z_C$ y $Z_S$ representan las alturas medias de las bandas norte, centro y sur del sector de la figura~\ref{fig:sectoresBloqueo} y $\Delta\varphi$ vale 6,5°. Hay bloqueo en un día cuando GHGN es mayor que 0 y GHGS menor que $-1$ metro por grado de latitud. La columna vale 1 si la condición se sostiene tres días seguidos, el del día de emisión y los dos anteriores, sin mirar hacia adelante.
 
 Las anomalías de altura se calculan por píxel contra la media de ese día del año, suavizada con una ventana de 5 días. De cada sector se conserva el máximo y, en cada celda, el porcentaje de píxeles con anomalía mayor a 50\,m.
 
-El índice Niño 1+2 se publica una vez por semana y se lleva a frecuencia diaria repitiendo el último valor conocido, con un rezago de 6 días. La AAO se promedia en 15 días, incluido el día de emisión. La temperatura del mar se compara contra una climatología mensual construida sobre toda la serie disponible.
+El índice Niño 1+2 se publica una vez por semana y se lleva a frecuencia diaria repitiendo el último valor conocido, con un rezago de 6 días. La AAO se promedia en 15 días, incluido el día de emisión. La temperatura de la superficie del mar se compara contra una climatología mensual construida sobre toda la serie disponible.
 
 \subsection{Unión con el conjunto histórico del INTA}
 
-Los indicadores de bloqueo y la humedad relativa no se pueden reconstruir antes de 2021, porque el GFS no cubre ese período y no hay otra fuente pública equivalente dentro del alcance del trabajo. Por eso las filas anteriores a 2021 provienen del conjunto del INTA y las posteriores se reconstruyen desde las fuentes públicas. En la figura~\ref{fig:costura} se presenta la unión de los dos tramos.
+Los indicadores de bloqueo y la humedad relativa no se pueden reconstruir para períodos anteriores a 2021, porque el GFS no los cubre y no hay otra fuente pública equivalente dentro del alcance del presente trabajo. Por eso los registros anteriores a 2021 provienen del conjunto del INTA y los posteriores se reconstruyen desde las fuentes públicas. En la figura~\ref{fig:costura} se presenta la unión de los dos tramos.
 
 \begin{figure}[htbp]
     \centering
@@ -301,11 +299,11 @@ Los indicadores de bloqueo y la humedad relativa no se pueden reconstruir antes 
     \label{fig:costura}
 \end{figure}
 
-La unión deja la lluvia anterior a 2021 medida por el INTA y la posterior tomada del IMERG corregido. El conjunto final tiene 16\,312 filas diarias entre el 15 de enero de 1982 y el 12 de septiembre de 2026.
+La unión de ambas series permite conformar un registro continuo, con los valores proporcionados por el INTA para el período anterior a 2021 y las estimaciones de IMERG corregidas para el período posterior. El conjunto final tiene 16\,312 filas diarias, comprendidas entre el 15 de enero de 1982 y el 12 de septiembre de 2026.
 
-El conjunto del cliente se extiende hasta febrero de 2023, así que en los primeros 763 días de la reconstrucción existen las dos versiones de cada variable. Sobre esos días se comparó lo que produce el sistema contra lo que había calculado el cliente. En la tabla~\ref{tab:verificacion} se presenta el resultado, con la correlación para las variables continuas y el porcentaje de días con el mismo valor para las binarias.
+El conjunto del cliente se extiende hasta febrero de 2023, por lo tanto, en los primeros 763 días de la reconstrucción existen las dos versiones de cada variable. Para evaluar la concordancia entre ambas, se compararon los valores que produce el sistema contra los que había calculado el cliente. En la tabla~\ref{tab:verificacion} se presenta el resultado obtenido, con el coeficiente de correlación para las variables continuas y el porcentaje de días con el mismo valor para las variables binarias.
 
-Los índices reproducen la serie del cliente sin diferencias. En la variable objetivo la coincidencia es menor porque la reconstrucción usa lluvia satelital corregida. La temperatura del mar difiere por la fuente, el producto OISST diario contra la serie semanal que usó el cliente. Los indicadores de bloqueo son eventos raros, así que se comparan por conteo de episodios, con diferencias de a lo sumo tres por sector.
+Los índices reproducen la serie del cliente sin diferencias. En la variable objetivo la coincidencia resulta menor porque la reconstrucción usa lluvia satelital corregida. La temperatura de la superficie del mar difiere por la fuente utilizada, el producto OISST diario contra la serie semanal que usó el cliente. Los indicadores de bloqueo son eventos raros, por lo que se comparan por conteo de episodios, con diferencias de a lo sumo tres por sector.
 
 \begin{table}[!htbp]
     \centering
@@ -334,32 +332,32 @@ Los índices reproducen la serie del cliente sin diferencias. En la variable obj
 
 \subsection{Control de calidad, imputación y particiones}
 
-Antes de guardar el archivo curado se valida el esquema y las diferencias se informan al usuario. Se controla que el orden de las columnas sea el declarado, que las fechas no se repitan ni se desordenen y que las columnas binarias solo tengan 0 o 1. La cobertura de cada fuente se mide usando el nombre de los archivos descargados y se detecta qué días faltan sin recorrer su contenido. Un archivo truncado por una descarga interrumpida se omite con un aviso.
+Antes de almacenar el conjunto de datos curado, se valida su esquema y se informa al usuario sobre las discrepancias detectadas. Además, se controla que el orden de las columnas sea el declarado, que las fechas no se repitan ni se desordenen y que las variables binarias contengan únicamente los valores 0 o 1. La cobertura temporal de cada fuente se mide usando el nombre de los archivos descargados, lo que permite identificar qué días faltan sin necesidad de inspeccionar su contenido. Un archivo identificado como truncado debido a interrupciones durante la carga se omite y se informa esta situación mediante un aviso.
 
-Los huecos se completan con el mismo criterio tanto en entrenamiento como en inferencia. Solo se rellenan los huecos cortos, de hasta 10 días, con datos observados antes y después. Las variables continuas se interpolan en el tiempo. Las binarias y la fase de la MJO repiten el último valor conocido. Los días más recientes, posteriores al último dato publicado por cada fuente, no se completan. Si después de imputar queda algún faltante en medio de la serie, el proceso se detiene e informa la columna y las fechas afectadas.
+El tratamiento de los datos faltantes sigue el mismo criterio durante el entrenamiento y la inferencia. Solo se completan los intervalos faltantes cortos, de hasta 10 días, con los datos observados antes y después de cada intervalo. Las variables continuas se interpolan en el tiempo, mientras que las binarias y la fase de la MJO repiten el último valor conocido. Los días más recientes, posteriores al último dato publicado por cada fuente, no se completan. Si, una vez aplicado este procedimiento, persisten valores faltantes en el interior de la serie, el proceso se detiene e informa la columna y las fechas afectadas.
 
-A cada fila se le asigna una de las tres estaciones del año, NDJF de noviembre a febrero, MAMJ de marzo a junio y JASO de julio a octubre. Noviembre y diciembre se cuentan en el año de temporada siguiente, así una temporada nunca queda partida entre dos años. Antes de separar los datos en entrenamiento y prueba se descartan las filas sin variable objetivo, porque sus 15 días posteriores todavía no se observaron, y quedan 16\,284 filas.
+A cada observación se le asigna una de las tres estaciones del año, NDJF de noviembre a febrero, MAMJ de marzo a junio y JASO de julio a octubre. Se denomina temporada a cada estación de un año en particular. Para que ninguna temporada quede partida entre dos años, noviembre y diciembre se asignan al año siguiente. Antes de separar los datos en entrenamiento y prueba, se descartan las filas que no contienen la variable objetivo, porque no se dispone de las observaciones correspondientes a los 15 días posteriores a la fecha de emisión. Tras este filtrado, el conjunto queda conformado por 16\,284 filas.
 
-Para probar el modelo se reservan las tres últimas temporadas de cada estación, las de 2024, 2025 y 2026. El resto se usa para entrenar. El entrenamiento queda con 15\,265 filas y la prueba con 1019. En las tres estaciones el evento es más frecuente en la prueba que en el entrenamiento, de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,36 en JASO.
+Para evaluar el modelo, se reservan las tres últimas temporadas de cada estación, correspondientes a los años 2024, 2025 y 2026. Los registros restantes se utilizan para el entrenamiento. En consecuencia, el conjunto de entrenamiento queda con 15\,265 filas y el de prueba, con 1\,019. En las tres estaciones, el evento es más frecuente en el conjunto de prueba que en el de entrenamiento: aumenta de 0,64 a 0,84 en NDJF, de 0,30 a 0,39 en MAMJ y de 0,31 a 0,36 en JASO.
 
-El conjunto de entrenamiento no se rebalancea. No se descartan filas de la clase mayoritaria ni se generan filas artificiales de la minoritaria, porque las dos opciones alteran la frecuencia real del evento y el sistema tiene que emitir una probabilidad calibrada. El desbalance se trata dentro del modelo, con un peso mayor para la clase positiva y con un umbral de alerta propio de cada estación. El conjunto así preparado es la entrada del modelo.
+El conjunto de entrenamiento no se rebalancea. No se descartan observaciones de la clase mayoritaria ni se generan otras artificiales de la minoritaria, porque las dos opciones alteran la frecuencia real del evento y el sistema tiene que emitir una probabilidad calibrada. El desbalance se trata dentro del modelo, con un peso mayor para la clase positiva y con un umbral de alerta propio de cada estación. El conjunto así preparado constituye la entrada del modelo.
 
 \section{Arquitectura del modelo}
 \label{sec:modelo}
 
-En esta sección se describe el modelo que estima el índice IS15d, las variables que recibe y las decisiones de diseño que le dieron su forma final.
+En esta sección se describe el modelo que estima el índice IS15d, las variables predictoras que recibe y las decisiones de diseño que le dieron su forma final.
 
-Para cada día de emisión el modelo resuelve una clasificación binaria y devuelve la probabilidad de que la lluvia acumulada en los 15 días siguientes alcance los 30\,mm. La alerta aparece cuando esa probabilidad supera un umbral propio de cada estación, NDJF, MAMJ y JASO. Se entrena un único modelo para las tres, con el período del año como una variable más, de modo que el entrenamiento usa las cuatro décadas completas.
+Para cada día de emisión, el modelo resuelve un problema de clasificación binaria y estima la probabilidad de que la lluvia acumulada en los 15 días siguientes alcance los 30\,mm. La alerta se emite cuando esa probabilidad supera un umbral propio para cada estación del año: NDJF, MAMJ y JASO. Se entrena un único modelo para las tres estaciones, con el período del año como una variable predictora más. De este modo, el modelo utiliza conjuntamente los datos históricos disponibles de las últimas cuatro décadas.
 
-La probabilidad vale para toda la región de referencia. Las entradas son promedios de área sobre la caja de General Pico más índices regionales y globales, y ninguna depende de una coordenada fija. La predicción de un día es la misma para cualquier punto de la región.
+La probabilidad es representativa para toda la región de referencia. Las entradas corresponden a promedios de área sobre la caja de General Pico más índices regionales y globales, sin depender de una coordenada geográfica puntual. En consecuencia, el modelo genera una predicción para toda la región, sin variaciones espaciales dentro de ella.
 
-El modelo recibe 38 variables de entrada. Las primeras 30 son las predictoras del conjunto de datos ya descritas. Otras tres son productos de a pares que marcan los días secos y calurosos, los días secos con aire seco y el calor con humedad, situaciones que cada variable por separado no distingue. Las cinco restantes le indican en qué momento del año cae el día, dos con el seno y el coseno del mes, para que diciembre y enero queden cerca, y tres que marcan la estación. Las ocho se calculan con la ecuación~\ref{eq:interacciones}, donde $m$ es el número de mes y $e$ cada una de las tres estaciones.
+El modelo recibe 38 variables predictoras de entrada. Las primeras 30 corresponden a las predictoras del conjunto de datos ya descritas. Otras tres se obtienen al multiplicar entre sí, de a dos, las tres variables locales: la sequía previa, los días de calor y la humedad relativa. Cada producto representa una situación combinada, como la sequía acompañada de calor, que ninguna de las dos variables describe por separado. Las cinco restantes indican en qué momento del año se encuentra el día de emisión. Dos de ellas corresponden al seno y al coseno del mes, que ubican a diciembre y enero como meses contiguos, y las otras tres identifican la estación del año. Las ocho variables se calculan utilizando la ecuación~\ref{eq:interacciones}, donde $m$ corresponde al número de mes y $e$ representa a cada una de las tres estaciones.
 
 \begin{equation}
 \begin{aligned}
-\mathrm{SEQ\_CALOR} &= \mathrm{PPT\_LE5\_Tm20}\cdot \mathrm{N\_TMAX\_GE35\_Tm20}\\
-\mathrm{SEQ\_HUMEDAD} &= \mathrm{PPT\_LE5\_Tm20}\cdot \mathrm{HR\_AVE\_Tm5}\\
-\mathrm{CALOR\_HUMEDAD} &= \mathrm{N\_TMAX\_GE35\_Tm20}\cdot \mathrm{HR\_AVE\_Tm5}\\
+\mathrm{SEQ\_CALOR} &= \mathrm{PPT\_LE5\_Tm20}\times \mathrm{N\_TMAX\_GE35\_Tm20}\\
+\mathrm{SEQ\_HUMEDAD} &= \mathrm{PPT\_LE5\_Tm20}\times \mathrm{HR\_AVE\_Tm5}\\
+\mathrm{CALOR\_HUMEDAD} &= \mathrm{N\_TMAX\_GE35\_Tm20}\times \mathrm{HR\_AVE\_Tm5}\\
 \mathrm{month\_sin} &= \sin\left(\frac{2\pi\, m}{12}\right)\\
 \mathrm{month\_cos} &= \cos\left(\frac{2\pi\, m}{12}\right)\\
 \mathrm{season\_}e &= 1 \text{ si el día pertenece a } e \text{ y } 0 \text{ si no}
@@ -367,7 +365,7 @@ El modelo recibe 38 variables de entrada. Las primeras 30 son las predictoras de
 \label{eq:interacciones}
 \end{equation}
 
-En la figura~\ref{fig:modelo} se presenta el esquema del modelo. Se observa que las entradas llegan a un único clasificador, que la salida es una probabilidad y que la alerta aparece recién después de compararla con el umbral de la estación. 
+En la figura~\ref{fig:modelo} se presenta el esquema del modelo. Se observa que las entradas llegan a un único clasificador, que la salida consiste en una probabilidad y que la alerta aparece recién después de compararla con el umbral de la estación. 
 
 \begin{figure}[htbp]
     \centering
@@ -419,19 +417,23 @@ En la figura~\ref{fig:modelo} se presenta el esquema del modelo. Se observa que 
     \label{fig:modelo}
 \end{figure}
 
-El clasificador es XGBoost, una suma de árboles pequeños donde cada uno corrige el error de los anteriores \citep{chen2016xgboost}. Se lo eligió frente al de bosques aleatorios por dos motivos. El primero es que tiene más recursos para evitar que el modelo memorice los datos de entrenamiento, como limitar la profundidad de cada árbol o penalizar los valores de las hojas. El segundo es que el peso de la clase positiva se ajusta como un hiperparámetro más y no se elige dentro de una grilla fija. Las variables son tabulares y de escalas distintas, algo que los métodos basados en árboles aceptan sin normalizarlas. Ninguno de los hiperparámetros se fijó a mano, todos se buscaron de forma automática.
+El clasificador utilizado en este trabajo es XGBoost, una suma de árboles pequeños donde cada uno corrige el error de los anteriores \citep{chen2016xgboost}. Se lo eligió frente al bosque aleatorio por dos motivos. En primer lugar, ofrece más recursos para evitar que el modelo memorice los datos de entrenamiento, como limitar la profundidad de cada árbol o penalizar los valores de las hojas. En segundo lugar, el peso de la clase positiva se ajusta como un hiperparámetro más y no se elige dentro de una grilla fija. Además, las variables tabulares de escalas distintas no necesitan normalizarse, porque los métodos basados en árboles las aceptan tal como están. Todos los hiperparámetros se buscaron de forma automática, sin fijar ninguno a mano.
 
-Para comparar familias de algoritmos se implementó además un bosque aleatorio. Recorre el mismo camino que el modelo principal, con las mismas particiones, el mismo criterio de umbral y las mismas métricas, de modo que las cifras de uno y otro se puedan poner lado a lado.
+Para comparar familias de algoritmos se implementó además un bosque aleatorio, que entrena muchos árboles con muestras distintas de los datos y promedia sus salidas \citep{breiman2001rf}. Se eligió este algoritmo porque es la técnica del modelo en desarrollo del INTA y la UNLPam para el mismo índice y la misma región. Así se puede ver si el cambio de familia mejora el pronóstico. El bosque aleatorio recorre el mismo camino que el modelo principal, con las mismas particiones, el mismo criterio de umbral y las mismas métricas. De este modo, los resultados de ambos modelos se pueden comparar directamente.
 
 %----------------------------------------------------------------------------------------
 \section{Entrenamiento y optimización}
 \label{sec:entrenamiento}
 
-En esta sección se describe cómo se entrenó el modelo, cómo se separaron los datos en el tiempo, cómo se eligieron los hiperparámetros y el umbral de alerta, y qué archivos deja cada corrida.
+En esta sección se presentan el procedimiento de entrenamiento del modelo, los criterios utilizados para la partición temporal de los datos, la metodología de selección de hiperparámetros y la determinación del umbral de alerta. Asimismo, se describen los archivos y resultados generados en cada ejecución del proceso de entrenamiento.
 
-El entrenamiento sigue siempre las mismas etapas, en el mismo orden. En la figura~\ref{fig:flujoEntrenamiento} se presenta ese flujo. Parte del conjunto curado y descarta los últimos días, que todavía no tienen completa su ventana de 15 días. Después imputa los huecos cortos, agrega el calendario y las interacciones, y separa el entrenamiento de la prueba. Sobre el entrenamiento arma 12 particiones de validación, busca los hiperparámetros, fija el umbral de cada estación y ajusta el modelo final. Por último lo evalúa sobre el conjunto de prueba y sobre el \textit{hindcast}, la reconstrucción del pronóstico que el sistema habría emitido en años pasados, y guarda el modelo y el archivo de resultados.
+El procedimiento de entrenamiento comprende una secuencia de etapas que se ejecutan siempre en el mismo orden. En la figura~\ref{fig:flujoEntrenamiento} se presenta ese flujo. El proceso parte del conjunto de datos curado y descarta los últimos días, que todavía no cuentan con los 15 días posteriores observados que definen la variable objetivo. Después imputa los huecos cortos, es decir, los períodos de hasta 10 días sin datos dentro de la serie, y agrega las variables de calendario y las interacciones.
 
-La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de datos no cambió, se reutilizan los de la corrida anterior y el reentrenamiento diario solo ajusta el modelo a los datos nuevos.
+Una vez preparado el conjunto de datos, se realiza la partición temporal en conjuntos de entrenamiento y prueba. Sobre el conjunto de entrenamiento se arman 12 particiones de validación, que se utilizan para buscar los hiperparámetros y fijar el umbral de alerta de cada estación. Luego se ajusta el modelo final con todo el conjunto de entrenamiento.
+
+A continuación, el modelo se evalúa sobre el conjunto de prueba y sobre el \textit{hindcast}, la reconstrucción del pronóstico que el sistema habría emitido en años pasados. Finalmente, se almacenan el modelo y el archivo de resultados.
+
+La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de datos de entrada no cambió, se reutilizan los correspondientes a la corrida anterior y el reentrenamiento diario solo ajusta el modelo a los datos nuevos.
 
 \begin{figure}[htbp]
     \centering
@@ -492,19 +494,19 @@ La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de
 
 \subsection{Validación temporal}
 
-En una serie diaria los días vecinos se parecen mucho entre sí. Si se los reparte al azar entre entrenamiento y prueba, el modelo acierta porque ya vio días similares, y el desempeño medido queda mejor que el real \citep{roberts2017crossvalidation}. Por eso toda la evaluación se hace con separaciones temporales en tres niveles.
+En una serie temporal diaria, las observaciones de días cercanos se parecen mucho entre sí. Por este motivo, si se las reparte al azar entre el conjunto de entrenamiento y el de prueba, el modelo acierta porque ya vio días similares. El desempeño medido resulta entonces mejor que el real, lo que introduce un sesgo optimista y una sobreestimación de la capacidad predictiva \citep{roberts2017crossvalidation}. Para evitarlo, toda la evaluación se hace con separaciones temporales en tres niveles.
 
-El primero es el conjunto de prueba, formado por las últimas tres temporadas de cada estación. Esas temporadas no participan de ninguna decisión y se usan una sola vez, al final. El corte toma temporadas completas, así ninguna queda partida entre entrenamiento y prueba.
+El primero es el conjunto de prueba, formado por las últimas tres temporadas de cada estación. Esas temporadas no participan de ninguna decisión y se usan una sola vez, al final del proceso, para medir el desempeño del modelo ya ajustado. El corte toma temporadas completas, de modo que ninguna queda partida entre el conjunto de entrenamiento y el de prueba.
 
-El segundo nivel es la validación. Sirve para comparar hiperparámetros y usa solo el conjunto de entrenamiento. Se arman 12 particiones, una por mes. Cada una valida con un mes y entrena con los otros once. Se dejan fuera los 15 días previos, porque predicen lluvia del mes evaluado \citep{bergmeir2012crossvalidation}. Como cada partición entrena con años anteriores y posteriores, mide si el modelo generaliza y no cómo funcionaría en uso real, donde solo hay pasado.
+El segundo nivel es la validación, cuyo objetivo es comparar distintas configuraciones de hiperparámetros usando solo el conjunto de entrenamiento. Para ello se arman 12 particiones, una por cada mes del año. En cada partición, el modelo se entrena con los datos de los otros once meses y se valida con el mes restante, tomado de todos los años. Además, se excluyen del entrenamiento los 15 días previos al mes de validación, porque su variable objetivo incluye lluvia de ese mes \citep{bergmeir2012crossvalidation}. Como en cada partición el modelo se entrena con años anteriores y posteriores a los evaluados, este nivel mide si el modelo generaliza a meses que no vio. En cambio, no mide cómo funcionaría el sistema en uso real, donde solo se dispone de datos del pasado.
 
-El tercer nivel es el \textit{hindcast}. Se repite el entrenamiento una vez por año, de 2018 en adelante. Cada modelo se entrena con los años previos del conjunto de entrenamiento y se evalúa sobre su año. Por ejemplo, el de 2020 se entrena con los datos hasta 2019 y se evalúa sobre 2020. Así se aproxima al uso real, en el que el modelo solo conoce el pasado.
+El tercer nivel es el \textit{hindcast}, que se aproxima a ese uso real. En este caso, el entrenamiento se repite una vez por año, de 2018 en adelante. Cada modelo se entrena con los años previos del conjunto de entrenamiento y luego se evalúa sobre el año siguiente. Por ejemplo, el modelo correspondiente a 2020 se entrena con los datos hasta 2019 y se evalúa sobre ese año. De este modo, al igual que en la operación diaria, cada modelo solo conoce el pasado.
 
 \subsection{Búsqueda de hiperparámetros}
 
-Los hiperparámetros se buscaron con Optuna \citep{akiba2019optuna}. Cada ensayo propone una combinación de valores, entrena un modelo sobre cada una de las 12 particiones y devuelve el área bajo la curva ROC promedio. La búsqueda corre 50 ensayos y se queda con la mejor combinación.
+La selección de hiperparámetros se realizó mediante Optuna \citep{akiba2019optuna}. Cada ensayo propone una combinación de valores y entrena un modelo sobre cada una de las 12 particiones. Con cada modelo se calcula el área bajo la curva ROC sobre su mes de validación, y el ensayo devuelve el promedio simple de esas 12 áreas. La búsqueda ejecuta 50 ensayos y selecciona la combinación que obtiene el mayor valor de esta métrica.
 
-En la tabla~\ref{tab:hiperparametros} se presenta el espacio de búsqueda. Los rangos se recorren en escala lineal, salvo la tasa de aprendizaje y las dos regularizaciones, que se recorren en escala logarítmica porque abarcan mayores órdenes de magnitud.
+En la tabla~\ref{tab:hiperparametros} se presenta el espacio de búsqueda definido para cada hiperparámetro. Los rangos se recorren en escala lineal, salvo los correspondientes a la tasa de aprendizaje y a los dos parámetros de regularización, para los cuales se utiliza una escala logarítmica porque abarcan varios órdenes de magnitud.
 
 \begin{table}[!htbp]
     \centering
@@ -529,7 +531,7 @@ En la tabla~\ref{tab:hiperparametros} se presenta el espacio de búsqueda. Los r
 \end{table}
 \FloatBarrier
 
-Los nueve valores controlan cuatro aspectos del modelo:
+Los nueve hiperparámetros controlan cuatro aspectos del modelo:
 
 \begin{itemize}
     \item Tamaño del ensamble: el número de árboles y la tasa de aprendizaje, que fija cuánto corrige cada árbol nuevo.
@@ -538,25 +540,25 @@ Los nueve valores controlan cuatro aspectos del modelo:
     \item Control del sobreajuste: las dos regularizaciones, que castigan los valores grandes en las hojas.
 \end{itemize}
 
-El peso de la clase positiva define cuánto vale un día con evento frente a uno sin evento. Los parámetros que no aparecen en la tabla quedan en sus valores por defecto. 
+El peso de la clase positiva define cuánto vale un día con evento frente a uno sin evento. Los hiperparámetros que no aparecen en la tabla quedan en sus valores por defecto.
 
 \subsection{Umbral de alerta por estación}
 
-El sistema avisa si en los próximos 15 días va a llover lo suficiente como para cortar la sequía. La alerta está pensada para decisiones de siembra, cosecha y seguros, donde equivocarse cuesta en dos sentidos. Anunciar lluvia que no llega lleva a decisiones erróneas y no anunciarla hace perder la oportunidad de aprovecharla, por ejemplo para sembrar. El modelo emite una probabilidad y la alerta sale de compararla contra un umbral. La frecuencia del evento cambia mucho a lo largo del año, así que hay un umbral por estación. Con un valor fijo habría demasiadas alertas en una estación y pocas en otra.
+El sistema avisa si en los próximos 15 días va a llover lo suficiente como para cortar la sequía. La alerta está pensada para decisiones de siembra, cosecha y seguros, donde equivocarse cuesta en dos sentidos. Anunciar lluvia que no llega lleva a decisiones erróneas y no anunciarla hace perder la oportunidad de aprovecharla, por ejemplo para sembrar. El modelo emite una probabilidad y la alerta sale de compararla contra un umbral. La frecuencia del evento cambia mucho a lo largo del año, por lo que se define un umbral para cada estación. Un único valor fijo, en cambio, generaría demasiadas alertas en una estación y pocas en otra.
 
-El umbral no se puede elegir con los días que el modelo ya usó para entrenar, porque sobre esos días acierta de memoria. En cada una de las 12 particiones de validación el modelo predice el mes que no entrenó, y esas predicciones sirven para elegir el umbral. Sobre esas predicciones se probaron distintos umbrales y se eligió, en cada estación, el que mejor combina HSS, sensibilidad y especificidad. El HSS pesa más porque castiga tanto las alertas falsas como las lluvias no anticipadas. Se exigió además un mínimo de sensibilidad. 
+El umbral no se puede elegir con los días usados para entrenar, porque sobre esos días el modelo ya conoce la respuesta y su capacidad predictiva quedaría sobreestimada. Por ese motivo se usan las 12 particiones de validación. En cada una, el modelo predice el mes excluido del entrenamiento, de modo que cada día recibe la predicción de un modelo que no lo vio. Sobre esas predicciones se probaron distintos umbrales y se eligió, en cada estación, el que obtiene el mayor valor de una suma ponderada del HSS, la sensibilidad y la especificidad. Se asigna más peso al HSS, dado que castiga tanto las alertas falsas como las lluvias no anticipadas. Se exigió además un mínimo de sensibilidad, para asegurar que el umbral elegido conserve una capacidad mínima de detección de eventos.
 
 \subsection{Artefactos del entrenamiento}
 
-Cada nuevo entrenamiento genera dos archivos, el modelo final y el archivo de resultados. Este reúne los hiperparámetros elegidos, los umbrales por estación, las métricas de validación y de prueba, la tabla del \textit{hindcast} y la lista ordenada de las 38 variables de entrada, útil para luego predecir.
+Cada nuevo entrenamiento genera dos archivos, el modelo final y el archivo de resultados. Este último reúne los hiperparámetros elegidos, los umbrales por estación, las métricas de validación y de prueba, la tabla del \textit{hindcast} y la lista ordenada de las 38 variables de entrada, útil para luego predecir.
 
 %----------------------------------------------------------------------------------------
 \section{Orquestación del ciclo diario}
 \label{sec:orquestacion}
 
-En esta sección se describe cómo se ejecutan a diario, una detrás de otra, la descarga de los datos, la construcción del conjunto curado, el entrenamiento y la publicación del modelo. La corrida diaria sigue las prácticas de MLOps (\textit{machine learning operations}), que buscan que un modelo se reentrene, se evalúe y se publique siempre de la misma forma y sin intervención manual. La herramienta elegida para implementarlo fue Metaflow, que organiza el proceso en pasos y guarda en disco el resultado de cada uno. De ese modo se puede consultar después qué se descargó, con qué datos se entrenó y qué se publicó.
+En esta sección se describe cómo se ejecutan diariamente, de forma secuencial, la descarga de los datos de entrada, la construcción del conjunto curado, el entrenamiento y la publicación del modelo. El flujo diario sigue las prácticas de MLOps (\textit{Machine Learning Operations}), que buscan que un modelo se reentrene, se evalúe y se publique siempre de la misma forma y sin intervención manual. La herramienta elegida para implementarlo fue Metaflow, que organiza el proceso en pasos y guarda en disco el resultado de cada uno. De ese modo, se puede consultar después qué se descargó, con qué datos se entrenó y qué se publicó.
 
-En la figura~\ref{fig:dagMetaflow} se presenta el orden de los pasos. El paso \texttt{start} fija los parámetros de la corrida, entre ellos la ventana de descarga y la cantidad de días faltantes que se tolera. Siguen cinco descargas en paralelo, una por fuente. El flujo guarda en qué estado terminó cada archivo y el control de cobertura decide si la corrida puede continuar. Después vienen \texttt{build\_dataset}, que actualiza el conjunto, \texttt{prepare} y \texttt{train}, que rehacen el modelo, y \texttt{publish}, que lo deja disponible. El paso \texttt{end} imprime el resumen final.
+En la figura~\ref{fig:dagMetaflow} se presenta el orden de los pasos. El paso \texttt{start} fija los parámetros de la corrida, entre ellos la ventana de descarga y la cantidad de días faltantes que se tolera. Siguen cinco descargas en paralelo, una por fuente. El flujo guarda en qué estado terminó cada archivo y el control de cobertura decide si la corrida puede continuar. A continuación se ejecutan \texttt{build\_dataset}, que actualiza el conjunto, \texttt{prepare} y \texttt{train}, que rehacen el modelo, y \texttt{publish}, que lo deja disponible. El paso \texttt{end} imprime el resumen final.
 
 \begin{figure}[!htb]
     \centering
@@ -619,65 +621,65 @@ En la figura~\ref{fig:dagMetaflow} se presenta el orden de los pasos. El paso \t
 
 \subsection{Control de cobertura}
 
-El control de cobertura decide si el flujo puede continuar con los datos recibidos. Recorre los archivos en disco por nombre y cuenta qué días llegaron. Se revisan las cuatro fuentes de frecuencia diaria, la altura geopotencial y la humedad relativa del GFS, la precipitación de IMERG y la temperatura del mar de OISST. La temperatura máxima y los índices climáticos no entran en el control, porque los índices vienen en un único archivo con la serie completa y la temperatura máxima en un archivo por año.
+El control de cobertura decide si el flujo puede continuar con los datos recibidos. Recorre por nombre los archivos almacenados en disco y contabiliza los días disponibles de cada fuente. Se revisan las cuatro fuentes de frecuencia diaria, la altura geopotencial y la humedad relativa del GFS, la precipitación de IMERG y la temperatura del mar de OISST. La temperatura máxima y los índices climáticos no entran en el control, porque los índices vienen en un único archivo con la serie completa y la temperatura máxima en un archivo por año.
 
-Se cuentan únicamente los días que faltan dentro de la ventana de 7 días. Los huecos anteriores se informan y no detienen la corrida, porque los de pocos días se imputan más adelante. Si a una fuente le faltan más de 3 días, el flujo se detiene y muestra la tabla de cobertura. Si no, continúa y deja un aviso, porque las fuentes recientes llegan con 1 a 3 días de retraso. El corte existe para no construir el conjunto con huecos que pasan inadvertidos y dejan filas incompletas.
+Se cuentan únicamente los días que faltan dentro de la ventana de 7 días. Los huecos anteriores se informan y no detienen la corrida, porque los de pocos días se imputan más adelante. Si a una fuente le faltan más de 3 días, el flujo se detiene y muestra la tabla de cobertura. En caso contrario, continúa y deja un aviso, porque las fuentes recientes llegan con 1 a 3 días de retraso. El corte existe para no construir el conjunto con huecos que pasan inadvertidos y dejan filas incompletas.
 
 \subsection{Actualización del conjunto y reentrenamiento}
 
-En la corrida diaria, \texttt{build\_dataset} reescribe solo las últimas 16 filas, que son las que pudieron cambiar con los datos nuevos porque su ventana de 15 días todavía no estaba cerrada. Si el flujo estuvo más tiempo sin correr, reprocesa además el tramo que esas filas no alcanzan a cubrir. Rehacer toda la serie con el conjunto histórico del INTA es un modo aparte, fuera del ciclo diario.
+En la corrida diaria, \texttt{build\_dataset} reescribe solo las últimas 16 observaciones, que son las que pudieron cambiar con los datos nuevos porque su ventana de 15 días todavía no estaba cerrada. Si el flujo estuvo más tiempo sin correr, reprocesa además el tramo que esas filas no alcanzan a cubrir. Rehacer toda la serie con el conjunto histórico del INTA requiere una ejecución específica del flujo, fuera del ciclo diario.
 
-Si el conjunto de datos no cambió, los pasos \texttt{prepare} y \texttt{train} reutilizan lo que dejó la corrida anterior. El reentrenamiento diario usa los hiperparámetros ya elegidos y vuelve a ajustar el modelo sobre todo el conjunto de entrenamiento, que ahora incluye los días nuevos. Optuna vuelve a correr solo cuando se lo pide de forma explícita o cuando el conjunto de datos todavía no tiene valores guardados.
+Si el conjunto de datos no se modificó, los pasos \texttt{prepare} y \texttt{train} reutilizan lo que dejó la corrida anterior. El reentrenamiento diario usa los hiperparámetros ya elegidos y vuelve a ajustar el modelo sobre todo el conjunto de entrenamiento, que ahora incluye las observaciones más recientes. La búsqueda con Optuna se repite solo cuando se la pide de forma explícita o cuando todavía no existe el resultado de una búsqueda anterior.
 
 \subsection{Publicación del modelo}
 
-El paso \texttt{publish} deja disponible el modelo recién entrenado. Se lo copia al directorio desde el que lee el servicio y se lo exporta en el formato portable de XGBoost. El anterior se guarda con su fecha en una carpeta aparte, por si hay que volver a él. 
+El paso \texttt{publish} deja disponible el modelo recién entrenado. Para ello, se lo copia al directorio desde el que lee el servicio y se lo exporta en el formato portable de XGBoost. El modelo anterior se guarda con su fecha en una carpeta aparte, de modo que se lo pueda restaurar si fuera necesario.
 
-La ficha define lo que el servicio espera encontrar. Se escribe junto con el modelo y reúne la lista ordenada de variables, los umbrales por estación, los hiperparámetros y las métricas de prueba. Esos mismos datos, con la fecha y el identificador de la corrida, van también a un historial que suma una fila por publicación y deja el registro del desempeño de cada reentrenamiento.
+Junto con el modelo se escribe su ficha, un archivo que describe lo que el servicio espera encontrar. La ficha reúne la lista ordenada de variables, los umbrales por estación, los hiperparámetros y las métricas de prueba. Esos mismos datos, con la fecha y el identificador de la corrida, van también a un historial que suma una fila por publicación y deja el registro del desempeño de cada reentrenamiento.
 
-Al terminar, el flujo avisa al servicio con \texttt{POST /reload} para que cargue el modelo nuevo. El aviso es opcional. Si el servicio no responde, el flujo lo informa y termina igual, y el modelo anterior sigue en uso hasta la próxima recarga.
+Al finalizar, el flujo envía al servicio una solicitud \texttt{POST /reload} para que cargue el modelo nuevo. Esta solicitud es opcional, por lo que si el servicio no responde el flujo lo informa y termina igualmente. En ese caso, el modelo anterior sigue en uso hasta la próxima recarga.
 
 \subsection{Decisiones de robustez y alcance}
 
-El flujo está pensado para fallar de forma visible y retomarse sin repetir trabajo. Los errores de red se reintentan archivo por archivo, sin repetir el paso entero. Si aun así un paso falla, la corrida se detiene y se retoma desde ahí con el comando de reanudación de Metaflow, sin rehacer los pasos anteriores. Toda escritura es atómica, así que una corrida interrumpida no deja archivos a medias.
+El flujo está pensado para fallar de forma visible y retomarse sin repetir trabajo. Los errores de red se reintentan archivo por archivo, sin repetir el paso entero. Si aun así un paso falla, la corrida se detiene y se retoma a partir del paso fallido con el comando de reanudación de Metaflow, sin rehacer los pasos anteriores. Toda escritura es atómica: cada archivo se escribe completo o no se escribe, así que una corrida interrumpida no deja archivos incompletos.
 
-Metaflow puede disparar la corrida todos los días por su cuenta, pero solo cuando el flujo se despliega en un orquestador de producción, que queda fuera del alcance del trabajo. Durante el desarrollo las corridas se lanzaron de forma manual. Para dejarlas automatizadas en una máquina propia, se entrega además una tarea programada del sistema operativo que lanza el flujo todos los días a una hora fija.
+Metaflow permite programar la ejecución periódica del flujo, aunque esta funcionalidad requiere desplegarlo en un orquestador de producción, cuya implementación queda fuera del alcance de este trabajo. Durante el desarrollo las corridas se lanzaron de forma manual. Para dejarlas automatizadas en una máquina propia, se entrega además una tarea programada del sistema operativo que lanza el flujo todos los días en un horario preestablecido.
 
-El versionado también es acotado. Volver a una versión anterior es manual, y ningún modelo nuevo se compara con el vigente antes de reemplazarlo. Un registro de modelos con promoción automática basada en métricas queda como trabajo futuro.
+El versionado también es acotado: volver a una versión anterior del modelo requiere una intervención manual y no se realiza una comparación sistemática entre el modelo nuevo y el que está en servicio antes de su reemplazo. La incorporación de un registro de modelos que permita gestionar versiones y establecer criterios de promoción automática basados en métricas de desempeño se plantea como una línea de trabajo futuro.
 
 %----------------------------------------------------------------------------------------
 \section{Servicio web e interfaz de consulta}
 \label{sec:servicio}
 
-En esta sección se describen el servicio web y la interfaz de consulta sobre un mapa. Ninguno de los dos es un producto final. Se construyeron para probar el camino completo de la inferencia y para mostrar cómo se consulta el índice IS15d. Los dos se comunican por HTTP (\textit{Hypertext Transfer Protocol}), el mismo protocolo con el que un navegador pide una página web.
+En esta sección se describen el servicio web y la interfaz de consulta sobre un mapa desarrollados para el sistema PRONOSEQ. Ambos componentes están en una etapa experimental y no constituyen un producto final. Se construyeron con el objetivo de probar el flujo completo de la inferencia y de mostrar cómo se consulta el índice IS15d. La comunicación entre ambos se realiza mediante HTTP (\textit{Hypertext Transfer Protocol}), el mismo protocolo con el que un navegador pide una página web.
 
 \subsection{Servicio de inferencia}
 
-El servicio se implementó con FastAPI sobre el servidor uvicorn. Al iniciar carga en memoria:
+El servicio se implementó con FastAPI sobre el servidor uvicorn. Al iniciarse, realiza tres tareas:
 
 \begin{itemize}
-    \item Los archivos publicados, la ficha y el modelo entrenado. De la ficha salen la lista ordenada de las 38 variables y los umbrales por estación.
-    \item El conjunto de datos curado. Se le aplica la misma imputación que en el entrenamiento, pero acá se guardan también los días más recientes, que son los que hay que predecir.
-    \item El día de emisión, que es el último día con las 38 variables completas. Cae uno a tres días antes de la fecha del último entrenamiento, porque cada fuente publica sus datos con retraso.
+    \item Carga en memoria los archivos publicados, la ficha y el modelo entrenado. De la ficha obtiene la lista ordenada de las 38 variables predictoras y los umbrales por estación.
+    \item Carga el conjunto de datos curado y le aplica la misma imputación que en el entrenamiento. En este caso conserva también las observaciones de los días más recientes, que son las que hay que predecir.
+    \item Determina el día de emisión, que corresponde al último día con las 38 variables predictoras completas. Ese día se ubica entre uno y tres días antes de la fecha del último entrenamiento, porque cada fuente publica sus datos con retraso.
 \end{itemize}
 
-Si los archivos no están, el servicio arranca igual y lo informa en su estado. Esto ocurre cuando se lo inicia antes de la primera corrida del flujo diario.
+Si los archivos no están, el servicio inicia igualmente e informa esta condición en su estado. Esta situación puede presentarse cuando se lo inicia antes de la primera corrida del flujo diario de procesamiento.
 
 El servicio expone cinco puntos de acceso:
 
 \begin{itemize}
     \item \texttt{GET /health}: estado del servicio y si el modelo está cargado.
     \item \texttt{GET /info}: versión del modelo, cantidad de variables, umbrales por estación, día de emisión y límites de la región.
-    \item \texttt{POST /predict}: recibe longitud, latitud y, si se quiere, una fecha. Devuelve la probabilidad, la alerta, el umbral aplicado, la estación, el día de emisión y la ventana de 15 días.
+    \item \texttt{POST /predict}: recibe longitud, latitud y, opcionalmente, una fecha. Devuelve la probabilidad, la alerta, el umbral aplicado, la estación, el día de emisión y la ventana de 15 días.
     \item \texttt{GET /series}: probabilidad diaria de los últimos 90 días con su umbral, para dar contexto a la consulta.
     \item \texttt{POST /reload}: vuelve a cargar los archivos y el conjunto de datos. Lo llama el flujo diario después de publicar, así el servicio toma el modelo nuevo sin tener que reiniciarse.
 \end{itemize}
 
-Las consultas mal formadas se rechazan con el código que corresponde a cada caso. Se devuelve 422 cuando el punto cae fuera de la caja de referencia de General Pico, 404 cuando la fecha pedida no está en el conjunto de datos o tiene variables incompletas y 503 cuando el modelo no está cargado.
+Las consultas mal formadas se rechazan con el código que corresponde a cada caso. Se devuelve el código 422 cuando el punto cae fuera de la caja de referencia de General Pico, el 404 cuando la fecha pedida no está en el conjunto de datos o tiene variables incompletas y el 503 cuando el modelo no está cargado.
 
-Esa validación es el único papel de la coordenada, porque no cambia la predicción. De las 38 variables solo tres son locales, y esas tres son promedios de área sobre la caja de referencia de General Pico. El resto son índices de teleconexión, anomalías de temperatura del mar e indicadores de bloqueo, calculados sobre regiones fijas. Dos puntos distintos del recuadro reciben entonces la misma probabilidad, ya que la sequía se comporta parecido en toda la región.
+Esa validación es el único papel de la coordenada, porque no cambia la predicción. De las 38 variables solo tres son locales, y esas tres corresponden a promedios de área sobre esa misma caja. El resto son índices de teleconexión, anomalías de temperatura del mar e indicadores de bloqueo, calculados sobre regiones fijas. Por lo tanto, dos puntos cualesquiera dentro de la caja de referencia reciben la misma probabilidad, ya que la sequía se comporta de manera similar en toda la región.
 
-En la figura~\ref{fig:secuenciaPredict} se presenta el recorrido de una consulta. Al abrir la página se piden la información del modelo y la serie de los últimos 90 días. El clic sobre el mapa envía la longitud y la latitud del punto. El servicio comprueba que la coordenada caiga dentro de la caja, toma la fila del día de emisión, le pide la probabilidad al modelo y la compara con el umbral de esa estación. La página muestra la probabilidad, si el evento es probable o poco probable, la ventana de fechas y el punto consultado.
+En la figura~\ref{fig:secuenciaPredict} se presenta el diagrama de secuencia de una consulta. Al acceder a la página, la interfaz solicita al servicio la información del modelo y la serie histórica correspondiente a los últimos 90 días. Cuando el usuario selecciona un punto en el mapa, la interfaz envía al servicio la longitud y la latitud de ese punto. A continuación, el servicio comprueba que la coordenada se encuentre dentro de la caja, obtiene los datos correspondientes al día de emisión, pide al modelo la estimación de la probabilidad y la compara con el umbral de la estación del año correspondiente. Finalmente, la interfaz muestra la probabilidad estimada, la clasificación del evento como probable o poco probable, la ventana de fechas de predicción y la ubicación del punto consultado.
 
 \begin{figure}[htbp]
     \centering
@@ -728,9 +730,9 @@ En la figura~\ref{fig:secuenciaPredict} se presenta el recorrido de una consulta
 
 \subsection{Interfaz de consulta}
 
-La interfaz es una única página web que sirve el propio servicio. La interactividad se manejó con Alpine.js, el estilo con Tailwind CSS y el mapa con el servicio de Google.
+La interfaz es una única página web que el propio servicio entrega al navegador. La interactividad se manejó con Alpine.js, el estilo con Tailwind CSS y el mapa con el servicio de Google.
 
-La página centra la vista en la región, con la caja de referencia dibujada encima. A la derecha, un panel presenta la probabilidad en porcentaje, el umbral de la estación, el punto elegido y el período pronosticado. Debajo aparecen una tabla con las ventanas de 15 días todavía vigentes y un gráfico de los últimos 90 días contra el umbral. Un bloque plegable al pie informa el estado del servicio, el día de emisión y la versión del modelo.
+La página centra la vista en la región, con la caja de referencia dibujada por encima. A la derecha se dispone un panel que presenta la probabilidad expresada en porcentaje, el umbral correspondiente a la estación, el punto elegido y el período pronosticado. En la parte inferior se incluyen una tabla con las ventanas de predicción de 15 días aún vigentes y un gráfico con la probabilidad estimada en cada uno de los últimos 90 días, junto al umbral de su estación. Finalmente, un bloque desplegable al pie informa el estado del servicio, el día de emisión y la versión del modelo utilizada.
 
 En la figura~\ref{fig:interfaz} se presenta una captura de la interfaz con una consulta hecha. Los números sobre la imagen señalan sus cuatro partes, el mapa con la caja de referencia (1), el panel con la probabilidad, el umbral y la ventana de 15 días (2), la tabla de ventanas que todavía cubren fechas futuras (3) y el gráfico de los últimos 90 días (4). El bloque de detalles técnicos no aparece en la captura.
 
