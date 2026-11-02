@@ -120,7 +120,7 @@ En la figura~\ref{fig:confusion} se presentan las matrices de confusión, organi
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=.93\textwidth]{./Figures/confusion.pdf}
+    \includegraphics[width=.90\textwidth]{./Figures/confusion.pdf}
     \caption{Matrices de confusión sobre el conjunto de prueba, por estación y modelo.}
     \label{fig:confusion}
 \end{figure}
@@ -133,7 +133,7 @@ En la figura~\ref{fig:rocTest} se presentan las curvas ROC obtenidas sobre el co
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{./Figures/roc_test.pdf}
+    \includegraphics[width=.90\textwidth]{./Figures/roc_test.pdf}
     \caption{Áreas bajo la curva ROC sobre el conjunto de prueba, por estación.}
     \label{fig:rocTest}
 \end{figure}
@@ -144,7 +144,7 @@ En la figura~\ref{fig:cvMes} se comparan las 12 particiones de validación, con 
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{./Figures/cv_mes.pdf}
+    \includegraphics[width=.95\textwidth]{./Figures/cv_mes.pdf}
     \caption{Área bajo la curva ROC de cada partición de validación, por mes y modelo.}
     \label{fig:cvMes}
 \end{figure}
@@ -153,7 +153,7 @@ En la figura~\ref{fig:hindcast} se grafica el área bajo la curva ROC del \texti
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{./Figures/hindcast_auc.pdf}
+    \includegraphics[width=.95\textwidth]{./Figures/hindcast_auc.pdf}
     \caption{Área bajo la curva ROC del \textit{hindcast} por año de temporada y estación.}
     \label{fig:hindcast}
 \end{figure}
@@ -188,8 +188,6 @@ Ese resultado es compatible con una explicación física. En verano la lluvia de
 
 Los errores también tienen una estructura a lo largo del año. En la figura~\ref{fig:erroresMes} se muestra, para cada mes del conjunto de prueba, el porcentaje de días que son falsos positivos y el porcentaje que son falsos negativos. La línea marca la frecuencia del evento en cada mes, con su escala a la derecha.
 
-Los dos tipos de error se reparten en meses distintos. Los 128 falsos positivos caen entre septiembre y abril, los meses húmedos, y 41 de los 43 falsos negativos entre mayo y agosto, los secos. Septiembre es el peor mes en falsos positivos, con una alerta sin evento en el 53\,\% de sus días. Agosto es el peor en falsos negativos, con un 17\,\% de sus días. El modelo sobreestima la llegada de la temporada de lluvias en septiembre y subestima las lluvias de invierno.
-
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{./Figures/errores_mes.pdf}
@@ -197,6 +195,8 @@ Los dos tipos de error se reparten en meses distintos. Los 128 falsos positivos 
     \label{fig:erroresMes}
 \end{figure}
 \FloatBarrier
+
+Los dos tipos de error se reparten en meses distintos. Los 128 falsos positivos caen entre septiembre y abril, los meses húmedos, y 41 de los 43 falsos negativos entre mayo y agosto, los secos. Septiembre es el peor mes en falsos positivos, con una alerta sin evento en el 53\,\% de sus días. Agosto es el peor en falsos negativos, con un 17\,\% de sus días. El modelo sobreestima la llegada de la temporada de lluvias en septiembre y subestima las lluvias de invierno.
 
 
 La sequía previa explica buena parte de los falsos negativos. Cuando esa variable vale 1 el modelo emite probabilidades bajas, con una media de 0,06 en MAMJ y de 0,20 en JASO. En MAMJ el error casi se duplica en esos días, 0,24 frente a 0,13. Entre los falsos negativos, el 42\,\% cae en días con sequía previa, contra el 13\,\% de los aciertos. En esos días llueve después de un período seco y el modelo no lo anuncia.
@@ -238,6 +238,8 @@ El código tiene 207 pruebas automatizadas en 18 archivos, ejecutadas con pytest
 
 Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en corridas reales, lanzadas a mano en la computadora de desarrollo entre julio y septiembre de 2026. Los tiempos se midieron sobre las nueve que terminaron completas. Se tomaron de los registros de Metaflow, desde el comienzo hasta el final de cada paso, y en las descargas se midió la rama más lenta. En la tabla~\ref{tab:tiemposFlujo} se detallan la mediana y los valores mínimo y máximo de cada paso, en el orden en que se ejecutan. El control de cobertura figura como \texttt{join\_downloads}. El paso \texttt{train} ocupa tres filas porque tarda distinto tiempo según busque hiperparámetros, solo reentrene o tome el modelo ya guardado.
 
+El paso más lento es \texttt{build\_dataset}, con unos 3 minutos, porque lee miles de archivos GRIB2 y GeoTIFF. Los pasos de descarga tardan segundos porque solo bajan los archivos que faltan. La que más tarda es la de temperatura máxima, que baja el archivo anual completo y llegó a 142 segundos. Sin búsqueda de hiperparámetros la corrida completa tarda entre 3 y 6 minutos y con búsqueda unos 12.
+
 \begin{table}[!htbp]
     \centering
     \caption{Tiempos por paso del flujo diario en nueve corridas completas.}
@@ -267,8 +269,6 @@ Esas pruebas se aplican a cada paso por separado. El flujo entero se ensayó en 
 \end{table}
 \FloatBarrier
 
-El paso más lento es \texttt{build\_dataset}, con unos 3 minutos, porque lee miles de archivos GRIB2 y GeoTIFF. Los pasos de descarga tardan segundos porque solo bajan los archivos que faltan. La que más tarda es la de temperatura máxima, que baja el archivo anual completo y llegó a 142 segundos. Sin búsqueda de hiperparámetros la corrida completa tarda entre 3 y 6 minutos y con búsqueda unos 12.
-
 El área bajo la curva ROC del conjunto de prueba varía de 0,862 a 0,875 de una corrida a otra. Los umbrales cambian sobre todo con cada búsqueda de hiperparámetros y apenas se mueven sin ella. La última búsqueda devolvió los mismos hiperparámetros y umbrales que la anterior.
 
 En la figura~\ref{fig:corridaMetaflow} se presentan los registros de Metaflow de la última corrida completa, lanzada el 12 de septiembre de 2026 con búsqueda de hiperparámetros. Debajo del encabezado, cada línea lleva la hora, el paso que la escribe y el mensaje. Los tres puntos verticales marcan tramos del registro que se omitieron por simplicidad.
@@ -277,6 +277,11 @@ Las cinco descargas arrancaron juntas. El control de cobertura empezó antes de 
 
 La consulta completa se probó sobre la interfaz web. Para General Pico el servicio devolvió una probabilidad de 0,53, por encima del umbral de 0,40 de JASO, así que emitió alerta. La serie de los días previos, pedida con \texttt{GET /series}, dio entre 0,44 y 0,53, siempre por encima del umbral.
 
+También se probaron consultas inválidas. La primera pidió una coordenada de la ciudad de Buenos Aires, fuera del recuadro, y recibió el código 422 con los límites del área de referencia. Otras dos pidieron fechas sin datos y recibieron 404. Una quedaba fuera del conjunto de datos y la otra tenía variables incompletas, así que la respuesta las enumeró y devolvió la última fecha que el servicio puede responder.
+
+Cada llamada a \texttt{POST /predict} tardó entre 3 y 6 milisegundos en cinco repeticiones distintas. Los archivos publicados se cargan una vez al arrancar o recargar el servicio y lleva unos 70 milisegundos.
+
+\makeatletter\setlength{\@fptop}{0pt}\makeatother
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{./Figures/corrida_metaflow.pdf}
@@ -284,7 +289,3 @@ La consulta completa se probó sobre la interfaz web. Para General Pico el servi
     \label{fig:corridaMetaflow}
 \end{figure}
 \FloatBarrier
-
-También se probaron consultas inválidas. La primera pidió una coordenada de la ciudad de Buenos Aires, fuera del recuadro, y recibió el código 422 con los límites del área de referencia. Otras dos pidieron fechas sin datos y recibieron 404. Una quedaba fuera del conjunto de datos y la otra tenía variables incompletas, así que la respuesta las enumeró y devolvió la última fecha que el servicio puede responder.
-
-Cada llamada a \texttt{POST /predict} tardó entre 3 y 6 milisegundos en cinco repeticiones distintas. Los archivos publicados se cargan una vez al arrancar o recargar el servicio y lleva unos 70 milisegundos.

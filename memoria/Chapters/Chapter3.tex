@@ -27,61 +27,61 @@ En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que sig
         punteada/.style={dotted, thick, draw=black!60}]
 
     % fondos de las tres bandas y de la franja de orquestación
-    \fill[black!5, rounded corners=3pt] (2.0,0.4) rectangle (17.45,-4.0);
-    \fill[black!5, rounded corners=3pt] (2.0,-4.4) rectangle (17.45,-9.6);
-    \fill[black!5, rounded corners=3pt] (2.0,-10.4) rectangle (17.45,-12.6);
-    \fill[black!5, rounded corners=3pt] (0,0.4) rectangle (1.6,-9.6);
+    \fill[black!5, rounded corners=3pt] (2.0,0.4) rectangle (17.45,-3.25);
+    \fill[black!5, rounded corners=3pt] (2.0,-3.65) rectangle (17.45,-7.5);
+    \fill[black!5, rounded corners=3pt] (2.0,-8.1) rectangle (17.45,-10.0);
+    \fill[black!5, rounded corners=3pt] (0,0.4) rectangle (1.6,-7.5);
 
     \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,0.05) {ingesta de datos};
-    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,-4.75) {preparación y modelado};
-    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,-10.75) {servicio};
+    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,-4.0) {preparación y modelado};
+    \node[rotulo, fill=white, inner sep=1.5pt] at (2.1,-8.45) {servicio};
 
     % franja transversal de orquestación diaria
-    \node[align=center, rotate=90, text width=8.6cm] at (0.8,-4.6)
+    \node[align=center, rotate=90, text width=7.0cm] at (0.8,-3.55)
         {orquestación diaria \texttt{flows/daily\_flow.py}};
     \draw[decorate, decoration={brace, mirror, amplitude=4pt}, draw=black!60]
-        (1.75,0.35) -- (1.75,-9.55);
+        (1.75,0.35) -- (1.75,-7.45);
 
     % banda 1: los cinco descargadores sobre la infraestructura común
-    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl1) at (6.2,-1.5) {GFS\\ \texttt{gfs-download}};
-    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl2) at (8.65,-1.5) {GPM IMERG\\ \texttt{gpm-download}};
-    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl3) at (11.1,-1.5) {OISST\\ \texttt{sst-download}};
-    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl4) at (13.55,-1.5) {temperatura máxima\\ \texttt{tmax-download}};
-    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl5) at (16.0,-1.5) {índices\\ \texttt{index-download}};
-    \node[caja, text width=2.1cm, minimum height=1.35cm, font=\scriptsize, dash pattern=on 2pt off 1.5pt] (shared) at (3.5,-1.5)
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl1) at (6.2,-1.3) {GFS\\ \texttt{gfs-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl2) at (8.65,-1.3) {GPM IMERG\\ \texttt{gpm-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl3) at (11.1,-1.3) {OISST\\ \texttt{sst-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl4) at (13.55,-1.3) {temperatura máxima\\ \texttt{tmax-download}};
+    \node[caja, text width=2.25cm, minimum height=1.35cm, font=\scriptsize] (dl5) at (16.0,-1.3) {índices\\ \texttt{index-download}};
+    \node[caja, text width=2.1cm, minimum height=1.35cm, font=\scriptsize, dash pattern=on 2pt off 1.5pt] (shared) at (3.5,-1.3)
         {infraestructura común\\ \texttt{shared}};
 
-    \node[dato, text width=10.9cm, minimum height=0.7cm, font=\scriptsize] (crudos) at (11.1,-3.3)
+    \node[dato, text width=10.9cm, minimum height=0.7cm, font=\scriptsize] (crudos) at (11.1,-2.8)
         {archivos crudos \texttt{data/}};
 
     % la infraestructura común da servicio a los cinco descargadores
-    \draw[punteada] (shared.north) -- (3.5,-0.55) -- (16.0,-0.55);
+    \draw[punteada] (shared.north) -- (3.5,-0.35) -- (16.0,-0.35);
     \foreach \n in {dl1,dl2,dl3,dl4,dl5} { \draw[punteada] (\n.north) -- ++(0,0.275); }
     \foreach \n in {dl1,dl2,dl3,dl4,dl5} { \draw[flecha] (\n.south) -- (\n.south |- crudos.north); }
 
     % banda 2: construcción del conjunto de datos y modelado
-    \node[caja, text width=2.7cm, minimum height=1.05cm, font=\scriptsize] (dsb) at (5.75,-6.2) {\texttt{dataset\_builder}};
-    \node[dato, text width=3.3cm, minimum height=1.05cm, font=\scriptsize] (csv) at (10.0,-6.2)
+    \node[caja, text width=2.7cm, minimum height=1.05cm, font=\scriptsize] (dsb) at (5.75,-5.1) {\texttt{dataset\_builder}};
+    \node[dato, text width=3.3cm, minimum height=1.05cm, font=\scriptsize] (csv) at (10.0,-5.1)
         {conjunto curado\\ \texttt{PRONOSEQ\_dataset.csv}};
-    \node[caja, text width=2.7cm, minimum height=1.05cm, font=\scriptsize] (mp) at (14.2,-6.2) {\texttt{model\_pipeline}};
-    \node[dato, text width=3.3cm, minimum height=1.0cm, font=\scriptsize] (inta) at (10.0,-8.5)
+    \node[caja, text width=2.7cm, minimum height=1.05cm, font=\scriptsize] (mp) at (14.2,-5.1) {\texttt{model\_pipeline}};
+    \node[dato, text width=3.3cm, minimum height=1.0cm, font=\scriptsize] (inta) at (10.0,-6.8)
         {histórico del INTA\\ 1982-2020};
-    \node[dato, text width=3.7cm, minimum height=1.0cm, font=\scriptsize] (art) at (14.2,-8.5)
+    \node[dato, text width=3.7cm, minimum height=1.0cm, font=\scriptsize] (art) at (14.2,-6.8)
         {artefactos publicados\\ \texttt{data/modelos/serving/}};
 
-    \draw[flecha] (5.75,-3.65) -- (dsb.north);
+    \draw[flecha] (5.75,-3.15) -- (dsb.north);
     \draw[flecha] (dsb) -- (csv);
     \draw[flecha] (csv) -- (mp);
     \draw[flecha] (inta) -- (csv);
     \draw[flecha] (mp) -- (art);
 
     % banda 3: servicio y consulta
-    \node[caja, text width=2.6cm, minimum height=1.0cm, font=\scriptsize] (api) at (10.0,-11.5) {API (FastAPI)};
-    \node[caja, text width=2.4cm, minimum height=1.0cm, font=\scriptsize] (web) at (13.6,-11.5) {página web (mapa)};
-    \node[caja, text width=1.3cm, minimum height=1.0cm, font=\scriptsize] (user) at (16.3,-11.5) {usuario};
+    \node[caja, text width=2.6cm, minimum height=1.0cm, font=\scriptsize] (api) at (10.0,-9.2) {API (FastAPI)};
+    \node[caja, text width=2.4cm, minimum height=1.0cm, font=\scriptsize] (web) at (13.6,-9.2) {página web (mapa)};
+    \node[caja, text width=1.3cm, minimum height=1.0cm, font=\scriptsize] (user) at (16.3,-9.2) {usuario};
 
-    \draw[punteada, ->] (art.south) -- (14.2,-10.0) -- (10.0,-10.0) -- (api.north);
-    \node[black!70, anchor=north, font=\scriptsize] at (12.1,-10.08) {recarga (\texttt{POST /reload})};
+    \draw[punteada, ->] (art.south) -- (14.2,-7.8) -- (10.0,-7.8) -- (api.north);
+    \node[black!70, fill=white, inner sep=1.5pt, font=\scriptsize] at (12.1,-7.8) {recarga (\texttt{POST /reload})};
     \draw[flecha, arrows={Stealth[length=2mm]-Stealth[length=2mm]}] (api) -- (web);
     \draw[flecha, arrows={Stealth[length=2mm]-Stealth[length=2mm]}] (web) -- (user);
 
@@ -148,16 +148,16 @@ El archivo se escribe con la extensión \texttt{.part} y se renombra una vez com
     \node[proc] (local)  at (14.2,0) {localizar el archivo remoto};
 
     % --- segunda fila: descarga y guardado ---
-    \node[dec]  (d2)     at (0,-3.2) {¿está en el servidor?};
-    \node[proc] (baja)   at (5.2,-3.2) {descargar con hasta tres intentos};
-    \node[dec]  (d3)     at (9.6,-3.2) {¿falló?};
-    \node[proc] (valida) at (14.2,-3.2) {validar y guardar el archivo};
+    \node[dec]  (d2)     at (0,-2.4) {¿está en el servidor?};
+    \node[proc] (baja)   at (5.2,-2.4) {descargar con hasta tres intentos};
+    \node[dec]  (d3)     at (9.6,-2.4) {¿falló?};
+    \node[proc] (valida) at (14.2,-2.4) {validar y guardar el archivo};
 
     % --- resultados ---
-    \node[res] (romit) at (8.2,2.0) {omitido};
-    \node[res] (rnod)  at (0,-5.4) {no disponible};
-    \node[res] (rerr)  at (9.6,-5.4) {error};
-    \node[res] (rok)   at (14.2,-5.4) {descargado};
+    \node[res] (romit) at (8.2,1.5) {omitido};
+    \node[res] (rnod)  at (0,-4.1) {no disponible};
+    \node[res] (rerr)  at (9.6,-4.1) {error};
+    \node[res] (rok)   at (14.2,-4.1) {descargado};
 
     % --- camino de la primera fila ---
     \draw[linea] (inicio) -- (lista);
@@ -166,7 +166,7 @@ El archivo se escribe con la extensión \texttt{.part} y se renombra una vez com
     \draw[linea] (d1.north) -- node[rotv] {sí} (romit.south);
 
     % --- paso de la primera fila a la segunda ---
-    \draw[linea] (local.south) -- (14.2,-1.75) -- (0,-1.75) -- (d2.north);
+    \draw[linea] (local.south) -- (14.2,-1.25) -- (0,-1.25) -- (d2.north);
 
     % --- camino de la segunda fila ---
     \draw[linea] (d2) -- node[roth] {sí} (baja);
@@ -211,7 +211,8 @@ En la tabla~\ref{tab:variables} se presentan las 30 variables predictoras agrupa
     \caption{Variables predictoras del conjunto de datos.}
     \label{tab:variables}
     \small
-    \begin{tabular}{@{}L{2.4cm} L{4.4cm} L{4.1cm} L{1.5cm}@{}}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}L{2.3cm} L{3.7cm} L{6.0cm} L{1.2cm}@{}}
         \toprule
         \textbf{Grupo} & \textbf{Columna} & \textbf{Definición} & \textbf{Fuente} \\
         \midrule
@@ -232,11 +233,11 @@ En la tabla~\ref{tab:variables} se presentan las 30 variables predictoras agrupa
         \bottomrule
     \end{tabular}
 \end{table}
-\FloatBarrier
 
 Las grillas descargadas se transforman en valores diarios mediante distintas operaciones. La lluvia estimada por el IMERG y la humedad relativa del GFS se promedian sobre la caja de referencia de General Pico, representada en la figura~\ref{fig:areaPico}. En el caso de la humedad, cada píxel pesa según el coseno de su latitud, porque los píxeles lejanos al ecuador cubren menos superficie. La lluvia se promedia sin ponderación, siguiendo el criterio adoptado por el cliente. La temperatura máxima diaria se obtiene del punto de grilla más cercano a General Pico y la temperatura superficial del mar se promedia dentro de cada uno de los tres polígonos definidos en la figura~\ref{fig:zonasSST}.
 
 La lluvia estimada por satélite se corrige con la ecuación~\ref{eq:correccionGPM} antes de calcular cualquier acumulado. Como los coeficientes se ajustaron sobre totales mensuales, el término constante se divide por los 30,44 días que dura un mes en promedio. Si el resultado da negativo, en días muy secos, se lleva a cero.
+\FloatBarrier
 
 Los indicadores de bloqueo se calculan sobre la altura geopotencial en 500\,hPa. Un bloqueo es un centro de alta presión que frena el avance de los frentes durante varios días. Mientras dura, la altura geopotencial crece hacia el polo en lugar de decrecer. Para detectar esa inversión se comparan las alturas medias de las tres bandas de latitud de cada sector con la ecuación~\ref{eq:tibaldi}.
 
@@ -429,12 +430,6 @@ En esta sección se presentan el procedimiento de entrenamiento del modelo, los 
 
 El procedimiento de entrenamiento comprende una secuencia de etapas que se ejecutan siempre en el mismo orden. En la figura~\ref{fig:flujoEntrenamiento} se presenta ese flujo. El proceso parte del conjunto de datos curado y descarta los últimos días, que todavía no cuentan con los 15 días posteriores observados que definen la variable objetivo. Después imputa los huecos cortos, es decir, los períodos de hasta 10 días sin datos dentro de la serie, y agrega las variables de calendario y las interacciones.
 
-Una vez preparado el conjunto de datos, se realiza la partición temporal en conjuntos de entrenamiento y prueba. Sobre el conjunto de entrenamiento se arman 12 particiones de validación, que se utilizan para buscar los hiperparámetros y fijar el umbral de alerta de cada estación. Luego se ajusta el modelo final con todo el conjunto de entrenamiento.
-
-A continuación, el modelo se evalúa sobre el conjunto de prueba y sobre el \textit{hindcast}, la reconstrucción del pronóstico que el sistema habría emitido en años pasados. Finalmente, se almacenan el modelo y el archivo de resultados.
-
-La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de datos de entrada no cambió, se reutilizan los correspondientes a la corrida anterior y el reentrenamiento diario solo ajusta el modelo a los datos nuevos.
-
 \begin{figure}[htbp]
     \centering
     \shorthandoff{<>}\resizebox{0.92\textwidth}{!}{%
@@ -491,6 +486,12 @@ La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de
     \caption{Diagrama de flujo del proceso de preparación, validación y entrenamiento.}
     \label{fig:flujoEntrenamiento}
 \end{figure}
+
+Una vez preparado el conjunto de datos, se realiza la partición temporal en conjuntos de entrenamiento y prueba. Sobre el conjunto de entrenamiento se arman 12 particiones de validación, que se utilizan para buscar los hiperparámetros y fijar el umbral de alerta de cada estación. Luego se ajusta el modelo final con todo el conjunto de entrenamiento.
+
+A continuación, el modelo se evalúa sobre el conjunto de prueba y sobre el \textit{hindcast}, la reconstrucción del pronóstico que el sistema habría emitido en años pasados. Finalmente, se almacenan el modelo y el archivo de resultados.
+
+La búsqueda de hiperparámetros no se repite en cada corrida. Si el conjunto de datos de entrada no cambió, se reutilizan los correspondientes a la corrida anterior y el reentrenamiento diario solo ajusta el modelo a los datos nuevos.
 
 \subsection{Validación temporal}
 
@@ -705,24 +706,24 @@ En la figura~\ref{fig:secuenciaPredict} se presenta el diagrama de secuencia de 
     \node[cabezal] (api)     at (\xa,0) {servicio};
     \node[cabezal] (modelo)  at (\xm,0) {modelo en memoria};
 
-    \draw[vida] (\xu,-0.55) -- (\xu,-9.1);
-    \draw[vida] (\xp,-0.55) -- (\xp,-9.1);
-    \draw[vida] (\xa,-0.55) -- (\xa,-9.1);
-    \draw[vida] (\xm,-0.55) -- (\xm,-9.1);
+    \draw[vida] (\xu,-0.55) -- (\xu,-6.35);
+    \draw[vida] (\xp,-0.55) -- (\xp,-6.35);
+    \draw[vida] (\xa,-0.55) -- (\xa,-6.35);
+    \draw[vida] (\xm,-0.55) -- (\xm,-6.35);
 
     % --- carga inicial
-    \draw[msj] (\xp,-1.75) -- (\xa,-1.75) node[rot] {consulta inicial};
-    \draw[ret] (\xa,-2.65) -- (\xp,-2.65) node[rot] {región, umbrales y serie};
+    \draw[msj] (\xp,-1.2) -- (\xa,-1.2) node[rot] {consulta inicial};
+    \draw[ret] (\xa,-1.9) -- (\xp,-1.9) node[rot] {región, umbrales y serie};
 
     % --- consulta
-    \draw[msj] (\xu,-3.65) -- (\xp,-3.65) node[rot] {clic en un punto};
-    \draw[msj] (\xp,-4.45) -- (\xa,-4.45) node[rot] {\texttt{POST /predict}};
-    \draw[msj] (\xa,-5.6) -- (\xm,-5.6) node[rot] {evalúa el día $d_0$};
-    \draw[ret] (\xm,-6.9) -- (\xa,-6.9) node[rot] {probabilidad $p$};
+    \draw[msj] (\xu,-2.6) -- (\xp,-2.6) node[rot] {clic en un punto};
+    \draw[msj] (\xp,-3.3) -- (\xa,-3.3) node[rot] {\texttt{POST /predict}};
+    \draw[msj] (\xa,-4.0) -- (\xm,-4.0) node[rot] {evalúa el día $d_0$};
+    \draw[ret] (\xm,-4.7) -- (\xa,-4.7) node[rot] {probabilidad $p$};
 
     % --- respuesta
-    \draw[ret] (\xa,-8.2) -- (\xp,-8.2) node[rot] {probabilidad y umbral};
-    \draw[msj] (\xp,-8.85) -- (\xu,-8.85) node[rot, yshift=3pt] {muestra el resultado};
+    \draw[ret] (\xa,-5.4) -- (\xp,-5.4) node[rot] {probabilidad y umbral};
+    \draw[msj] (\xp,-6.1) -- (\xu,-6.1) node[rot] {muestra el resultado};
     \end{tikzpicture}}\shorthandon{<>}
     \caption{Diagrama de secuencia de una consulta desde la interfaz web hasta el modelo.}
     \label{fig:secuenciaPredict}
