@@ -93,6 +93,8 @@ En la figura~\ref{fig:arquitectura} se presentan los bloques y el camino que sig
 
 El bloque de ingesta reúne cinco programas de línea de comandos, uno por fuente de datos. El primero descarga el análisis del GFS desde el repositorio de NOAA alojado en Amazon S3 \citep{aws2026gfs}. El segundo descarga la precipitación IMERG desde el servidor del PPS \citep{huffman2020imerg}. El tercero descarga la temperatura superficial del mar del producto OISST \citep{huang2021doisst}. El cuarto descarga la temperatura máxima diaria del CPC \citep{psl2026cpctemp}. Finalmente, el quinto descarga los tres índices climáticos: la MJO, el Niño 1+2 y la AAO \citep{bom2026rmm, cpc2026wksst, cpc2026aao}.
 
+% Corte manual: evita que la figura 3.1 parta este párrafo (cátedra, 2026-11-04).
+\newpage
 Cada programa guarda los archivos en el directorio \texttt{data/} en su formato original, \texttt{GRIB2}, \texttt{GeoTIFF}, \texttt{NetCDF} o texto, sin transformarlos. La descarga queda así separada del cálculo de las variables. Si más adelante cambia la definición de alguna de ellas, alcanza con recalcularla sobre los archivos ya guardados, sin volver a bajar la serie completa.
 
 Los cinco descargadores comparten la infraestructura del paquete \texttt{shared}. Allí se implementó un cliente de descarga que hace hasta tres intentos por pedido, con una espera que crece entre uno y otro, para no reintentar sobre un servidor saturado. Los archivos se descargan inicialmente con un nombre temporal y se renombran una vez completada la descarga, de modo que una interrupción nunca deja un archivo incompleto. Antes de iniciar cada descarga, el sistema verifica si el archivo ya se encuentra disponible localmente, por lo que una corrida repetida solo pide lo que falta. Al finalizar el proceso, se informa el resultado de cada descarga. La ausencia o corrupción de un archivo no interrumpe el procesamiento del resto del lote. Los días sin datos se tratan después, en el control de cobertura del flujo diario y en la imputación de la serie.
@@ -239,7 +241,7 @@ Las grillas descargadas se transforman en valores diarios mediante distintas ope
 La lluvia estimada por satélite se corrige con la ecuación~\ref{eq:correccionGPM} antes de calcular cualquier acumulado. Como los coeficientes se ajustaron sobre totales mensuales, el término constante se divide por los 30,44 días que dura un mes en promedio. Si el resultado da negativo, en días muy secos, se lleva a cero.
 \FloatBarrier
 
-Los indicadores de bloqueo se calculan sobre la altura geopotencial en 500\,hPa. Un bloqueo es un centro de alta presión que frena el avance de los frentes durante varios días. Mientras dura, la altura geopotencial crece hacia el polo en lugar de decrecer. Para detectar esa inversión se comparan las alturas medias de las tres bandas de latitud de cada sector con la ecuación~\ref{eq:tibaldi}.
+Los indicadores de bloqueo se calculan sobre la altura geopotencial en 500\,hPa. Un bloqueo es un centro de alta presión que frena el avance de los frentes durante varios días. Mientras dura, la altura geopotencial crece hacia el polo en lugar de decrecer. Para detectar esa inversión se comparan las alturas medias de las tres bandas de latitud de cada sector con la ecuación~\ref{eq:tibaldi}:
 
 \begin{equation}
     \mathrm{GHGN}=\frac{Z_N - Z_C}{\Delta\varphi}, \qquad \mathrm{GHGS}=\frac{Z_C - Z_S}{\Delta\varphi}
