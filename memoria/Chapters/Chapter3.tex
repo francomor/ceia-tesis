@@ -191,7 +191,7 @@ El rango de fechas se indica con la opción \texttt{--days} o con el par \texttt
     \item IMERG: el servidor del PPS pide autenticación con el correo registrado y entrega un archivo comprimido con varias capas, de las que se conserva solo la de precipitación líquida, \texttt{liquid.tif}. Para las fechas de más de 120 días se usa el producto Final, calibrado con pluviómetros, y para las recientes el producto Late \citep{huffman2020imerg}.
     \item OISST: la dirección de cada archivo se arma con la fecha, sin consultar un catálogo. Para los días recientes se toma la versión preliminar si la definitiva todavía no fue publicada.
     \item Temperatura máxima del CPC: el archivo es anual y crece a diario, por lo tanto el correspondiente al año en curso se vuelve a descargar en cada ejecución con la opción \texttt{--force}.
-    \item Índices: cada uno de ellos se encuentra en un archivo de texto con la serie completa, que se reemplaza íntegramente en cada corrida por las series actualizadas.
+    \item Índices: cada uno se encuentra en un archivo de texto con la serie completa, que se reemplaza íntegramente en cada corrida por las series actualizadas.
 \end{itemize}
 
 \subsection{Construcción del conjunto de datos}
