@@ -25,7 +25,8 @@ figuras_presentacion.py       # genera los gráficos de resultados
 assets/figuras/               # PNG de resultados (roc, confiabilidad, hindcast, errores_mes, importancia)
 assets/figuras/_cap4/         # salida intermedia de figuras_cap4.py (tablas JSON + PDF); no se usa en el mazo
 assets/logos/  assets/mapas/  assets/capturas/
-presentaciones_catedra/       # pautas de la cátedra (Clase 5, técnicas para exponer). Solo lectura
+presentaciones_catedra/       # pautas de la cátedra (Clase 5, técnicas para exponer, cómo armar el video). Solo lectura
+video_ejemplos/               # videos de demostración CEIA 2025 (Conchari, Radhak, Salinas). Solo lectura
 presentaciones_de_ejemplo/    # defensas CEIA 2025. Solo lectura
 Uba_fiuba_ingenieria_logo.png # logo FIUBA usado en todas las diapositivas
 ```
@@ -78,6 +79,18 @@ Chrome headless sobre una página armada con `deck.css` + la diapositiva, reempl
 - El antecedente INTA-UNLPam se nombra como investigación en curso, sin hablar de su publicación.
 - No usar figuras ni cifras de `../docs/` (convenio en borrador, cifras sin fuente).
 - Toda prosa nueva pasa por el skill `humanizer`: sin rayas largas, sin tríadas forzadas, oraciones cortas para decir en voz alta.
+
+## Video de demostración
+
+El guion vigente está en el Doc (sección «Guion del video») y la diapositiva 22 anuncia lo mismo; si cambia uno, cambiar el otro. Criterios fijados el 2026-11-23 a partir de la presentación de la cátedra y de los tres videos de ejemplo:
+
+- Estructura de la cátedra: portada 5 s, introducción 40 s, desarrollo 60 s, demostración 60 s, créditos 15 s. El guion usa 3:10 en 13 escenas; duración final entre 3:00 y 3:30.
+- Tiene que entenderse sin voz: en la defensa se pasa sin sonido y queda publicado en la web del posgrado.
+- Subtítulos con un solo formato, abajo y centrados, oraciones completas de 8 a 14 palabras. Rótulo de sección aparte, arriba a la izquierda.
+- Grabar en 1080p con el navegador limpio y ampliado; acelerar las esperas con rótulo «×8»; placas de al menos 6 s.
+- Música de fondo baja (media −28 a −32 dB, picos bajo −6 dB) y créditos de música e imágenes.
+- Herramientas sugeridas por la cátedra: OBS Studio, Clipchamp, Pixabay y Pexels.
+- No resaltar la línea «AUC test 0.875» del registro de Metaflow.
 
 ## Verificación antes de dar un cambio por terminado
 
