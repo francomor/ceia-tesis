@@ -1,0 +1,24 @@
+<section id="s12" data-transition="fade">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">12 / 25</p>
+<h2>Un modelo, un umbral por estación</h2>
+<div class="bar"></div>
+<div class="body fill">
+<div class="row mid" style="gap:16px">
+<div class="box box-d" style="height:150px"><p class="m b">38 variables</p><p class="m">del día d₀</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box box-f" style="height:150px"><p class="m w b">XGBoost</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box" style="height:150px"><p class="m b">Probabilidad p</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box box-o" style="height:150px"><p class="m b">¿p ≥ umbral?</p><p class="m">alerta sí o no</p></div>
+</div>
+<div class="row">
+<div class="card" style="align-items:center"><p class="tag ndjf">NDJF · nov a feb</p><p class="num">0,53</p></div>
+<div class="card" style="align-items:center"><p class="tag mamj">MAMJ · mar a jun</p><p class="num">0,44</p></div>
+<div class="card" style="align-items:center"><p class="tag jaso">JASO · jul a oct</p><p class="num">0,40</p></div>
+</div>
+<p class="t ctr">Un solo modelo aprende de las cuatro décadas juntas</p>
+</div>
+<aside>El modelo es un único XGBoost para todo el año. XGBoost arma una suma de árboles pequeños, donde cada árbol corrige el error de los anteriores. Recibe las 38 variables del día de emisión y devuelve una probabilidad. Usar un solo modelo permite aprovechar las cuatro décadas de datos juntas. Para decidir si hay alerta, esa probabilidad se compara con un umbral, y el umbral es distinto en cada estación del año. La razón es que el evento es mucho más frecuente en verano que en invierno: va del 5 % de los días en junio al 66 % en enero. Los datos no se rebalancearon, porque eso deforma la probabilidad. Como referencia se entrenó un bosque aleatorio con el mismo esquema.</aside>
+</section>

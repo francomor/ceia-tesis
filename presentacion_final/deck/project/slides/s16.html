@@ -1,0 +1,24 @@
+<section id="s16" data-transition="fade">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">16 / 25</p>
+<h2>Cómo se evaluó el modelo</h2>
+<div class="bar"></div>
+<div class="body fill">
+<div class="row">
+<div class="card" style="gap:30px; padding:52px 48px">
+<p class="t b navy">Sobre la probabilidad</p>
+<p class="m"><b>AUC:</b> ¿separa los días con evento de los días sin evento?</p>
+<p class="m"><b>Brier y BSS:</b> ¿mejora a la frecuencia histórica?</p>
+</div>
+<div class="card" style="gap:30px; padding:52px 48px">
+<p class="t b navy">Sobre la alerta</p>
+<p class="m"><b>HSS:</b> aciertos, descontados los que da el azar</p>
+<p class="m"><b>Sensibilidad y especificidad:</b> eventos y días sin evento acertados</p>
+</div>
+</div>
+<div class="band">
+<p class="m w ctr">Dos referencias: la climatología por estación y un bosque aleatorio</p>
+</div>
+</div>
+<aside>El usuario recibe una probabilidad, pero decide con un umbral. Por eso hacen falta métricas de los dos tipos. Sobre la probabilidad se usó el área bajo la curva ROC, que mide si el modelo separa los días con evento de los días sin evento, y el puntaje de Brier, que compara cada probabilidad emitida con lo que después ocurrió. El BSS dice cuánto mejora ese puntaje respecto de la climatología. Sobre la alerta se usaron la sensibilidad, la especificidad y el puntaje de Heidke, que mide los aciertos y descuenta los que se lograrían por azar. Todo se comparó con dos referencias: la frecuencia histórica del evento en cada estación y un bosque aleatorio evaluado exactamente igual.</aside>
+</section>

@@ -1,0 +1,41 @@
+<section id="s08" data-transition="fade">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">8 / 25</p>
+<h2>Arquitectura del sistema PRONOSEQ</h2>
+<div class="bar"></div>
+<div class="body" style="gap:18px">
+<div class="frame">
+<p class="tag">Orquestación diaria con Metaflow</p>
+<div class="row mid" style="gap:14px">
+<div class="box"><p class="m">GFS</p></div>
+<div class="box"><p class="m">IMERG</p></div>
+<div class="box"><p class="m">OISST</p></div>
+<div class="box"><p class="m">T. máx.</p></div>
+<div class="box"><p class="m">Índices</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box box-d" style="flex:1.6"><p class="m">Archivos crudos</p></div>
+</div>
+<div class="row mid" style="gap:14px">
+<div class="box box-d"><p class="m">Histórico del INTA</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box"><p class="m">Conjunto de datos</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box box-f"><p class="m w b">XGBoost</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box box-d"><p class="m">Modelo publicado</p></div>
+</div>
+</div>
+<div class="row mid" style="justify-content:flex-end; gap:20px; padding-right:150px">
+<p class="m soft">recarga</p>
+<x-shape kind="arrow-down" class="ad"></x-shape>
+</div>
+<div class="row mid" style="gap:14px">
+<div class="box box-o"><p class="m">Usuario</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box"><p class="m">Página web con mapa</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box"><p class="m">Servicio web (FastAPI)</p></div>
+</div>
+</div>
+<aside>Esta es la arquitectura completa. Arriba está la ingesta: cinco programas descargan los datos de las fuentes públicas y los guardan crudos, sin transformar. Después se construye el conjunto de datos, que se une con el histórico del INTA para los años anteriores a 2021. Con ese conjunto se entrena el modelo y se publica. Todo ese recorrido lo ejecuta un flujo diario con Metaflow, sin intervención. Abajo está el servicio web. Cuando se publica un modelo nuevo, el servicio recibe un aviso y lo recarga. El usuario consulta desde una página con un mapa. Los datos avanzan en una sola dirección y cada corrida guarda sus datos y parámetros, así que un pronóstico se puede volver a generar.</aside>
+</section>

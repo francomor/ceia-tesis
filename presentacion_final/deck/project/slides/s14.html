@@ -1,0 +1,32 @@
+<section id="s14" data-transition="fade">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">14 / 25</p>
+<h2>El ciclo diario con Metaflow</h2>
+<div class="bar"></div>
+<div class="body" style="gap:14px">
+<div class="row mid" style="gap:14px">
+<div class="box" style="height:176px"><p class="m b">5 descargas</p><p class="m">en paralelo</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box box-o" style="height:176px"><p class="m b">Control de</p><p class="m b">cobertura</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box" style="height:176px"><p class="m b">Conjunto</p><p class="m b">de datos</p></div>
+<x-shape kind="arrow-right" class="ar"></x-shape>
+<div class="box" style="height:176px"><p class="m b">Preparación</p></div>
+</div>
+<div class="row mid" style="justify-content:flex-end; padding-right:170px"><x-shape kind="arrow-down" class="ad"></x-shape></div>
+<div class="row mid" style="gap:14px">
+<div class="box box-d" style="height:176px"><p class="m">Si faltan más de 3 días, se detiene</p></div>
+<div style="width:56px; flex:none"></div>
+<div class="box box-d" style="height:176px"><p class="m b">Recarga del</p><p class="m b">servicio web</p></div>
+<x-shape kind="arrow-left" class="ar"></x-shape>
+<div class="box" style="height:176px"><p class="m b">Publicación</p></div>
+<x-shape kind="arrow-left" class="ar"></x-shape>
+<div class="box box-f" style="height:176px"><p class="m w b">Entrenamiento</p></div>
+</div>
+<ul class="t" style="margin-top:34px">
+<li>Reescribe solo las últimas 16 observaciones</li>
+<li>Reentrena con los hiperparámetros guardados</li>
+</ul>
+</div>
+<aside>El ciclo diario está implementado con Metaflow, una herramienta que guarda el resultado de cada paso. Primero arrancan las cinco descargas en paralelo. Después hay un control de cobertura. Las fuentes llegan con uno a tres días de retraso, así que el flujo tolera hasta tres días faltantes dentro de una ventana de siete. Si faltan más, la corrida se detiene y no se publica nada. Luego se actualiza el conjunto de datos, donde solo se reescriben las últimas dieciséis observaciones. Se prepara, se reentrena con los hiperparámetros ya guardados y se publica el modelo. El modelo anterior se archiva con su fecha. Por último se le avisa al servicio web para que cargue el modelo nuevo.</aside>
+</section>

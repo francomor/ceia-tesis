@@ -1,0 +1,17 @@
+<section id="s18" data-transition="fade">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">18 / 25</p>
+<h2>Discriminación y calibración</h2>
+<div class="bar"></div>
+<div class="row" style="gap:64px; justify-content:center">
+<div class="col" style="gap:14px">
+<img class="fig-h" src="/_blob/ac477fce079327f2b30a0fbb6cb7d3e2" alt="Curvas ROC del XGBoost por estación: MAMJ con área 0,90, JASO con 0,85 y NDJF con 0,52">
+<p class="cap" style="width:800px">Curvas ROC por estación</p>
+</div>
+<div class="col" style="gap:14px">
+<img class="fig-h" src="/_blob/51a4fa2746261a962d12ffc431a80cb1" alt="Diagrama de confiabilidad: los puntos de probabilidad baja caen sobre la diagonal y los de probabilidad alta quedan por encima">
+<p class="cap" style="width:800px">Confiabilidad: emitido contra observado</p>
+</div>
+</div>
+<aside>A la izquierda están las curvas ROC por estación. Las de MAMJ y JASO se despegan de la diagonal, que representa el azar. La de verano queda pegada a ella. A la derecha está el diagrama de confiabilidad, que responde otra pregunta: cuando el modelo dice 20 %, ¿llueve el 20 % de las veces? En la parte baja los puntos caen sobre la diagonal, o sea que las probabilidades bajas son confiables. En la parte alta el modelo se queda corto. Cuando emite alrededor de 0,73, el evento ocurre el 89 % de las veces. La explicación es que en el período de prueba el evento fue más frecuente que en los años con que se entrenó el modelo.</aside>
+</section>

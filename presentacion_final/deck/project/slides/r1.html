@@ -1,0 +1,19 @@
+<section id="r1">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">Respaldo</p>
+<h2>Hiperparámetros del XGBoost</h2>
+<div class="bar" style="margin:16px 0 20px"></div>
+<table class="tb-s">
+<tr class="th-row"><th style="width:50%">Hiperparámetro</th><th class="c">Rango de búsqueda</th><th class="c">Valor elegido</th></tr>
+<tr><td>Número de árboles</td><td class="c">200 a 1000</td><td class="c">273</td></tr>
+<tr><td>Tasa de aprendizaje</td><td class="c">0,01 a 0,3</td><td class="c">0,026</td></tr>
+<tr><td>Profundidad máxima de cada árbol</td><td class="c">3 a 8</td><td class="c">3</td></tr>
+<tr><td>Peso mínimo por hoja</td><td class="c">1 a 10</td><td class="c">7</td></tr>
+<tr><td>Fracción de filas por árbol</td><td class="c">0,6 a 1,0</td><td class="c">0,77</td></tr>
+<tr><td>Fracción de columnas por árbol</td><td class="c">0,6 a 1,0</td><td class="c">0,74</td></tr>
+<tr><td>Regularización L1</td><td class="c">0,001 a 10</td><td class="c">0,24</td></tr>
+<tr><td>Regularización L2</td><td class="c">0,001 a 10</td><td class="c">0,94</td></tr>
+<tr><td>Peso de la clase positiva</td><td class="c">1 a 3</td><td class="c">1,09</td></tr>
+</table>
+<aside>Respaldo. La búsqueda se hizo con Optuna, 50 ensayos. Cada ensayo entrena las doce particiones de validación y devuelve el promedio de las doce áreas bajo la curva. Quedó un modelo chico: 273 árboles de profundidad 3.</aside>
+</section>

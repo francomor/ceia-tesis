@@ -1,0 +1,20 @@
+<section id="s17" data-transition="fade">
+<img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
+<p class="pg">17 / 25</p>
+<h2>Resultados sobre el conjunto de prueba</h2>
+<div class="bar"></div>
+<div class="body fill">
+<table class="tb">
+<tr class="th-row"><th style="width:25%">Estación</th><th class="c">AUC</th><th class="c">HSS</th><th class="c">BSS</th><th class="c" style="width:17%">Brier</th><th class="c" style="width:22%">Brier clim.</th></tr>
+<tr class="hl"><td>MAMJ · mar a jun</td><td class="c">0,903</td><td class="c">0,702</td><td class="c">0,474</td><td class="c">0,130</td><td class="c">0,248</td></tr>
+<tr class="hl"><td>JASO · jul a oct</td><td class="c">0,853</td><td class="c">0,559</td><td class="c">0,359</td><td class="c">0,149</td><td class="c">0,232</td></tr>
+<tr><td>NDJF · nov a feb</td><td class="c">0,523</td><td class="c">0,000</td><td class="c">0,130</td><td class="c">0,152</td><td class="c">0,174</td></tr>
+</table>
+<ul class="t">
+<li>MAMJ y JASO: separa bien los días</li>
+<li>NDJF, el verano: emite alerta todos los días</li>
+<li>Supera a la climatología en las tres estaciones</li>
+</ul>
+</div>
+<aside>Estos son los resultados del XGBoost sobre el conjunto de prueba, que son 1 019 días que el modelo nunca vio. En MAMJ, de marzo a junio, el área bajo la curva es 0,90 y el puntaje de Heidke 0,70. En JASO, de julio a octubre, 0,85 y 0,56. En esas dos estaciones el modelo separa bien los días con lluvia de los días sin lluvia. En NDJF, que es el verano, el resultado es distinto. El área es 0,52, casi el azar, y el modelo emite alerta todos los días, por eso el puntaje de Heidke da cero. Aun así, en las tres estaciones el puntaje de Brier es menor que el de la climatología. Es decir, la probabilidad que emite el modelo es mejor que repetir la frecuencia histórica, aunque en verano la alerta no aporte.</aside>
+</section>

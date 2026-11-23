@@ -1,0 +1,25 @@
+{
+  "v": 5,
+  "createdOnFiles": {"v": 1, "at": "2026-11-23T13:40:00Z"},
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "Defensa PRONOSEQ",
+  "cover": "s01",
+  "order": [
+    "s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10",
+    "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18", "s19", "s20",
+    "s21", "s22", "s23", "s24", "s25", "r1", "r2", "r3", "r4"
+  ],
+  "sections": {
+    "apertura": {"description": "Portada y contenidos de la defensa.", "start": "s01"},
+    "introduccion": {"description": "El problema de las sequías, la escala subestacional, el índice IS15d y los objetivos.", "start": "s03"},
+    "diseno": {"description": "Arquitectura, datos, variables, modelo, validación, ciclo diario y servicio web.", "start": "s08"},
+    "resultados": {"description": "Evaluación por estación, estabilidad entre años, errores, pruebas del sistema y demostración.", "start": "s16"},
+    "cierre": {"description": "Conclusiones, trabajo futuro y preguntas.", "start": "s23"},
+    "respaldo": {"description": "Diapositivas de respaldo para las preguntas del jurado.", "start": "r1"}
+  },
+  "faces": {
+    "inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"}
+  },
+  "designSystems": []
+}
