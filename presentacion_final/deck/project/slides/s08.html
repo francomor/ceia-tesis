@@ -37,5 +37,4 @@
 <div class="box"><p class="m">Servicio web (FastAPI)</p></div>
 </div>
 </div>
-<aside>Esta es la arquitectura completa. Arriba está la ingesta: cinco programas descargan los datos de las fuentes públicas y los guardan crudos, sin transformar. Después se construye el conjunto de datos, que se une con el histórico del INTA para los años anteriores a 2021. Con ese conjunto se entrena el modelo y se publica. Todo ese recorrido lo ejecuta un flujo diario con Metaflow, sin intervención. Abajo está el servicio web. Cuando se publica un modelo nuevo, el servicio recibe un aviso y lo recarga. El usuario consulta desde una página con un mapa. Los datos avanzan en una sola dirección y cada corrida guarda sus datos y parámetros, así que un pronóstico se puede volver a generar.</aside>
 </section>

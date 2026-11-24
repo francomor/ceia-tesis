@@ -30,5 +30,4 @@
 </div>
 </div>
 </div>
-<aside>La forma de evaluar fue una decisión central del trabajo. Si los días se reparten al azar entre entrenamiento y prueba, muchos días de prueba quedan pegados a días de entrenamiento casi iguales, y el desempeño medido sale mejor que el real. Por eso la evaluación tiene tres niveles. El primero es apartar un conjunto de prueba. Se entrena con los datos hasta 2023 y se reservan las tres últimas temporadas, 1019 días que se usan una sola vez, al final. El segundo es la validación, que trabaja solo dentro del conjunto de entrenamiento, con doce particiones, una por mes. Por ejemplo, en una se evalúa con todos los eneros y se entrena con los otros once meses. Con ella se eligen los hiperparámetros y los umbrales, y se descartan los días cuya ventana de quince días se superpone con el mes evaluado. El tercero es un hindcast: desde 2018 se entrena un modelo por año con los años anteriores y se lo evalúa sobre el año siguiente. Por ejemplo, el primero, el de 2018, se entrena con los datos hasta 2017. Así con cada año hasta 2026. Es lo que ocurriría en el uso real.</aside>
 </section>

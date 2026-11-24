@@ -29,5 +29,4 @@
 <li>Reentrenamiento: usa los hiperparámetros ya elegidos</li>
 </ul>
 </div>
-<aside>El ciclo diario está implementado con Metaflow, una herramienta que guarda el resultado de cada paso. Primero arrancan las cinco descargas en paralelo. Después hay un control de cobertura. Las fuentes llegan con uno a tres días de retraso, así que el flujo tolera hasta tres días faltantes dentro de una ventana de siete. Si faltan más, la corrida se detiene y no se publica nada. Luego se actualiza el conjunto de datos, donde solo se reescriben las últimas dieciséis observaciones. Se prepara, se reentrena con los hiperparámetros ya guardados y se publica el modelo. El modelo anterior se archiva con su fecha. Por último se le avisa al servicio web para que cargue el modelo nuevo.</aside>
 </section>

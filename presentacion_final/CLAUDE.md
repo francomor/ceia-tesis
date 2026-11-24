@@ -12,7 +12,7 @@ Guía para trabajar en `presentacion_final/`: presentación de la defensa públi
 | Guion hablado, guion del video, preguntas del jurado, lista de ensayo | Doc de Claude: https://claude.ai/artifact/FfGR59a2gXH8RLR6dvKuM5 |
 | Video de demostración (3 min) | Pendiente: lo graba el autor con el guion del Doc |
 
-El texto del guion está duplicado en el `<aside>` (notas del orador) de cada diapositiva. Si se cambia en un lugar, cambiarlo en el otro.
+Las diapositivas no llevan notas del orador (`<aside>`): el autor pidió quitarlas el 2026-11-24. El texto hablado vive solo en el Doc.
 
 ## Estructura
 
