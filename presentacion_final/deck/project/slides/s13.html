@@ -1,24 +1,34 @@
 <section id="s13" data-transition="fade">
 <img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
 <p class="pg">13 / 25</p>
-<h2>Validación que respeta el tiempo</h2>
-<div class="bar"></div>
-<div class="body fill" style="gap:22px">
-<div class="card" style="flex:none; flex-direction:row; align-items:center; gap:32px; padding:28px 36px">
+<h2>Validación temporal en tres niveles</h2>
+<div class="bar" style="margin:20px 0 22px"></div>
+<div class="body" style="gap:18px">
+<div class="row mid" style="gap:16px; justify-content:flex-end">
+<p class="seg seg-tr" style="padding:6px 26px">entrena</p>
+<p class="seg seg-ev" style="padding:6px 26px">evalúa</p>
+</div>
+<div class="card" style="flex:none; flex-direction:row; align-items:center; gap:28px; padding:40px 32px">
 <p class="badge">1</p>
-<div class="col f1" style="gap:4px"><p class="m b navy">Validación: 12 particiones, una por mes</p><p class="m">Elige los hiperparámetros y los umbrales</p></div>
+<div class="col f1" style="gap:4px"><p class="m b navy">Prueba: 1019 días reservados</p><p class="m">Tres temporadas, usadas una sola vez</p></div>
+<div class="row" style="gap:4px; flex:none; width:640px">
+<p class="seg seg-tr f1">1982 a 2023</p><p class="seg seg-ev" style="flex:none; width:300px">2024 a 2026</p>
 </div>
-<div class="card" style="flex:none; flex-direction:row; align-items:center; gap:32px; padding:28px 36px">
+</div>
+<div class="card" style="flex:none; flex-direction:row; align-items:center; gap:28px; padding:40px 32px">
 <p class="badge">2</p>
-<div class="col f1" style="gap:4px"><p class="m b navy">Prueba: temporadas 2024, 2025 y 2026</p><p class="m">1 019 días, usados una sola vez</p></div>
+<div class="col f1" style="gap:4px"><p class="m b navy">Validación: 12 particiones</p><p class="m">Dentro del entrenamiento, mes a mes</p></div>
+<div class="row" style="gap:4px; flex:none; width:640px">
+<p class="seg seg-ev f1">E</p><p class="seg seg-tr f1">F</p><p class="seg seg-tr f1">M</p><p class="seg seg-tr f1">A</p><p class="seg seg-tr f1">M</p><p class="seg seg-tr f1">J</p><p class="seg seg-tr f1">J</p><p class="seg seg-tr f1">A</p><p class="seg seg-tr f1">S</p><p class="seg seg-tr f1">O</p><p class="seg seg-tr f1">N</p><p class="seg seg-tr f1">D</p>
 </div>
-<div class="card" style="flex:none; flex-direction:row; align-items:center; gap:32px; padding:28px 36px">
+</div>
+<div class="card" style="flex:none; flex-direction:row; align-items:center; gap:28px; padding:40px 32px">
 <p class="badge">3</p>
-<div class="col f1" style="gap:4px"><p class="m b navy">Hindcast: un modelo por año, 2018 a 2026</p><p class="m">Entrena con el pasado, evalúa el año siguiente</p></div>
+<div class="col f1" style="gap:4px"><p class="m b navy">Hindcast: un modelo por año</p><p class="m">Ej.: entrena hasta 2017, evalúa 2018</p></div>
+<div class="row" style="gap:4px; flex:none; width:640px">
+<p class="seg seg-tr" style="flex:3">1982 a 2017</p><p class="seg seg-ev" style="flex:1">2018</p><p class="seg" style="flex:1; color:#51606F">…</p>
 </div>
-<div class="band">
-<p class="m w ctr">Repartir los días al azar hace que el desempeño medido sea mejor que el real</p>
 </div>
 </div>
-<aside>La forma de evaluar fue una decisión central del trabajo. Si los días se reparten al azar entre entrenamiento y prueba, muchos días de prueba quedan pegados a días de entrenamiento casi iguales, y el desempeño medido sale mejor que el real. Por eso la evaluación tiene tres niveles. El primero es la validación, con doce particiones, una por mes. Con ella se eligen los hiperparámetros y los umbrales, y se descartan los días cuya ventana de quince días se superpone con el mes validado. El segundo es el conjunto de prueba: las tres últimas temporadas, 1 019 días, que se usan una sola vez. El tercero es un hindcast: desde 2018 se entrena un modelo por año con los años anteriores y se lo evalúa sobre el año siguiente, como ocurriría en el uso real.</aside>
+<aside>La forma de evaluar fue una decisión central del trabajo. Si los días se reparten al azar entre entrenamiento y prueba, muchos días de prueba quedan pegados a días de entrenamiento casi iguales, y el desempeño medido sale mejor que el real. Por eso la evaluación tiene tres niveles. El primero es apartar un conjunto de prueba. Se entrena con los datos hasta 2023 y se reservan las tres últimas temporadas, 1019 días que se usan una sola vez, al final. El segundo es la validación, que trabaja solo dentro del conjunto de entrenamiento, con doce particiones, una por mes. Por ejemplo, en una se evalúa con todos los eneros y se entrena con los otros once meses. Con ella se eligen los hiperparámetros y los umbrales, y se descartan los días cuya ventana de quince días se superpone con el mes evaluado. El tercero es un hindcast: desde 2018 se entrena un modelo por año con los años anteriores y se lo evalúa sobre el año siguiente. Por ejemplo, el primero, el de 2018, se entrena con los datos hasta 2017. Así con cada año hasta 2026. Es lo que ocurriría en el uso real.</aside>
 </section>

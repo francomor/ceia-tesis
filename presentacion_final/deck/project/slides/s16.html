@@ -4,21 +4,23 @@
 <h2>Cómo se evaluó el modelo</h2>
 <div class="bar"></div>
 <div class="body fill">
-<div class="row">
-<div class="card" style="gap:30px; padding:52px 48px">
+<div class="row" style="flex:1">
+<div class="card" style="gap:22px; padding:40px 44px">
 <p class="t b navy">Sobre la probabilidad</p>
-<p class="m"><b>AUC:</b> ¿separa los días con evento de los días sin evento?</p>
-<p class="m"><b>Brier y BSS:</b> ¿mejora a la frecuencia histórica?</p>
+<p class="m"><b>AUC:</b> separa días con y sin evento<br><span class="soft">0,5 es azar, 1 es perfecto</span></p>
+<p class="m"><b>Brier:</b> error de la probabilidad<br><span class="soft">cuanto más bajo, mejor</span></p>
+<p class="m"><b>BSS:</b> mejora sobre la climatología<br><span class="soft">mayor que 0, mejora</span></p>
 </div>
-<div class="card" style="gap:30px; padding:52px 48px">
+<div class="card" style="gap:22px; padding:40px 44px">
 <p class="t b navy">Sobre la alerta</p>
-<p class="m"><b>HSS:</b> aciertos, descontados los que da el azar</p>
-<p class="m"><b>Sensibilidad y especificidad:</b> eventos y días sin evento acertados</p>
+<p class="m"><b>HSS:</b> aciertos más allá del azar<br><span class="soft">0 es azar, 1 es perfecto</span></p>
+<p class="m"><b>Sensibilidad:</b> de los días con evento, cuántos detecta</p>
+<p class="m"><b>Especificidad:</b> de los días sin evento, cuántos acierta</p>
 </div>
 </div>
 <div class="band">
 <p class="m w ctr">Dos referencias: la climatología por estación y un bosque aleatorio</p>
 </div>
 </div>
-<aside>El usuario recibe una probabilidad, pero decide con un umbral. Por eso hacen falta métricas de los dos tipos. Sobre la probabilidad se usó el área bajo la curva ROC, que mide si el modelo separa los días con evento de los días sin evento, y el puntaje de Brier, que compara cada probabilidad emitida con lo que después ocurrió. El BSS dice cuánto mejora ese puntaje respecto de la climatología. Sobre la alerta se usaron la sensibilidad, la especificidad y el puntaje de Heidke, que mide los aciertos y descuenta los que se lograrían por azar. Todo se comparó con dos referencias: la frecuencia histórica del evento en cada estación y un bosque aleatorio evaluado exactamente igual.</aside>
+<aside>El usuario recibe una probabilidad, pero decide con un umbral. Por eso hacen falta métricas de los dos tipos. Sobre la probabilidad se usaron tres. El área bajo la curva ROC, o AUC, mide si el modelo separa los días con evento de los días sin evento: 0,5 es el azar y 1 es perfecto. El puntaje de Brier mide el error de la probabilidad, comparándola con lo que después ocurrió: cuanto más bajo, mejor. Y el BSS dice cuánto mejora ese puntaje respecto de la climatología: por encima de cero, mejora. Sobre la alerta se usaron otras tres. El puntaje de Heidke, o HSS, mide los aciertos y descuenta los que se lograrían por azar: 0 es el azar y 1 es perfecto. La sensibilidad dice, de los días con evento, cuántos detecta el sistema. La especificidad dice, de los días sin evento, cuántos acierta. Todo se comparó con dos referencias. La primera es la climatología, que es la frecuencia histórica del evento en cada estación: el 64 % de los días en NDJF, el 30 % en MAMJ y el 31 % en JASO. Es el pronóstico más simple posible, el de quien repite siempre ese promedio sin mirar ningún dato del día. La segunda es un bosque aleatorio evaluado exactamente igual.</aside>
 </section>

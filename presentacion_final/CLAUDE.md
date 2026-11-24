@@ -8,7 +8,7 @@ Guía para trabajar en `presentacion_final/`: presentación de la defensa públi
 
 | Qué | Dónde |
 |---|---|
-| Mazo (25 diapositivas + 4 de respaldo) | Artifact Slides «Defensa PRONOSEQ»: https://claude.ai/artifact/MC5JN4LSF3Pk168E7gtAQR |
+| Mazo (25 diapositivas + 1 de anexo) | Artifact Slides «Defensa PRONOSEQ»: https://claude.ai/artifact/MC5JN4LSF3Pk168E7gtAQR |
 | Guion hablado, guion del video, preguntas del jurado, lista de ensayo | Doc de Claude: https://claude.ai/artifact/FfGR59a2gXH8RLR6dvKuM5 |
 | Video de demostración (3 min) | Pendiente: lo graba el autor con el guion del Doc |
 
@@ -20,7 +20,7 @@ El texto del guion está duplicado en el `<aside>` (notas del orador) de cada di
 deck/project/deck.json        # índice: orden, secciones, tipografía
 deck/project/deck.css         # estilos compartidos (paleta, tamaños, cajas, tablas)
 deck/project/slides/sNN.html  # una diapositiva por archivo (s01..s25), un <section> cada una
-deck/project/slides/rN.html   # respaldo (r1..r4), pie «Respaldo» en vez de número
+deck/project/slides/r4.html   # anexo (XGBoost frente al bosque aleatorio), pie «Anexo» en vez de número
 figuras_presentacion.py       # genera los gráficos de resultados
 assets/figuras/               # PNG de resultados (roc, confiabilidad, hindcast, errores_mes, importancia)
 assets/figuras/_cap4/         # salida intermedia de figuras_cap4.py (tablas JSON + PDF); no se usa en el mazo
@@ -39,6 +39,8 @@ Uba_fiuba_ingenieria_logo.png # logo FIUBA usado en todas las diapositivas
 
 Las imágenes son assets subidos al Artifact y se referencian como `/_blob/<id>`. Si se regenera una figura hay que subirla de nuevo (`asset: true`) y reemplazar el id en la diapositiva. Ids actuales: ver los `src` en `deck/project/slides/`.
 
+`<x-icon name>` solo acepta estos nombres exactos (cualquier otro se ve roto): Activity, Book, Chart, Chat, Check, CheckCircle, Clock, Cloud, Code, Database, Globe, GraduationCap, Home, Key, Lightbulb, Lightning, Link, Lock, PaperPlane, Play, Search, Settings, Star, ThumbsUp, Tool, Trust, Users, Verified, Warning, Wrench.
+
 Formato de diapositiva: lienzo fijo de 1920×1080, HTML y CSS comunes, sin scripts. Antes de usar algo fuera de lo que ya hay en `deck.css`, leer `artifact-type/reference/format.md` del Artifact (lista lo que Slides descarta: `z-index`, `float`, `grid-template-areas`, etc.).
 
 ## Figuras de resultados
@@ -56,7 +58,7 @@ Chrome headless sobre una página armada con `deck.css` + la diapositiva, reempl
 
 ## Reglas de formato (cátedra, Clase 5, más notas del autor)
 
-- 25 diapositivas como máximo; las de respaldo van aparte y sin número.
+- 25 diapositivas como máximo; la de anexo va aparte y sin número.
 - Una sola tipografía (Inter). Cuerpo 48 px (= 24 pt), rótulos de diagramas, tablas y epígrafes 40 px (= 20 pt), pie 28 px. Las tablas de respaldo usan 32 px.
 - Máximo 6 líneas por diapositiva, bullets cortos y de largo parejo, sin párrafos.
 - Títulos en minúscula tipo oración, específicos, un solo título por diapositiva.
@@ -101,6 +103,5 @@ El guion vigente está en el Doc (sección «Guion del video») y la diapositiva
 
 ## Pendientes del autor
 
-- Correo de contacto en `s25.html` (hoy dice «[correo de contacto]»).
 - Grabar el video e insertarlo en la diapositiva 22.
 - Probar la descarga a PowerPoint y PDF en la computadora de la defensa.

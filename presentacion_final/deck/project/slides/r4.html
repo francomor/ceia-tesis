@@ -1,17 +1,21 @@
 <section id="r4">
 <img class="logo" src="/_blob/3d4a4b92f006b54b649b66174d663399" alt="Logo de FIUBA">
-<p class="pg">Respaldo</p>
+<p class="pg">Anexo</p>
 <h2>XGBoost frente al bosque aleatorio</h2>
 <div class="bar"></div>
-<table class="tb">
-<tr class="th-row"><th style="width:22%">Estación</th><th class="c">AUC</th><th class="c">HSS</th><th class="c">Brier</th><th class="c">Hindcast</th></tr>
-<tr><td>NDJF</td><td class="c">0,523 · 0,657</td><td class="c">0,000 · 0,000</td><td class="c">0,152 · 0,144</td><td class="c">0,44 · 0,55</td></tr>
-<tr><td>MAMJ</td><td class="c">0,903 · 0,922</td><td class="c">0,702 · 0,643</td><td class="c">0,130 · 0,123</td><td class="c">0,89 · 0,87</td></tr>
-<tr><td>JASO</td><td class="c">0,853 · 0,832</td><td class="c">0,559 · 0,544</td><td class="c">0,149 · 0,152</td><td class="c">0,85 · 0,82</td></tr>
+<div class="body fill">
+<table class="tb tb-k">
+<tr class="th-row"><th style="width:25%">Estación</th><th style="width:23%">Modelo</th><th class="c">AUC</th><th class="c">HSS</th><th class="c">Brier</th><th class="c" style="width:19%">AUC hindcast</th></tr>
+<tr class="hl"><td>MAMJ · mar a jun</td><td>XGBoost</td><td class="c">0,903</td><td class="c">0,702</td><td class="c">0,130</td><td class="c">0,89</td></tr>
+<tr><td></td><td>Bosque aleatorio</td><td class="c">0,922</td><td class="c">0,643</td><td class="c">0,123</td><td class="c">0,87</td></tr>
+<tr class="hl"><td>JASO · jul a oct</td><td>XGBoost</td><td class="c">0,853</td><td class="c">0,559</td><td class="c">0,149</td><td class="c">0,85</td></tr>
+<tr><td></td><td>Bosque aleatorio</td><td class="c">0,832</td><td class="c">0,544</td><td class="c">0,152</td><td class="c">0,82</td></tr>
+<tr class="hl"><td>NDJF · nov a feb</td><td>XGBoost</td><td class="c">0,523</td><td class="c">0,000</td><td class="c">0,152</td><td class="c">0,44</td></tr>
+<tr><td></td><td>Bosque aleatorio</td><td class="c">0,657</td><td class="c">0,000</td><td class="c">0,144</td><td class="c">0,55</td></tr>
 </table>
-<p class="m soft ctr" style="margin-top:20px">En cada celda: XGBoost · bosque aleatorio</p>
-<div class="band" style="margin-top:40px">
+<div class="band">
 <p class="m w ctr">Resultados parejos: se mantuvo XGBoost por su HSS y su estabilidad entre años</p>
 </div>
-<aside>Respaldo. Las dos familias dan resultados parejos. El bosque aleatorio gana en área bajo la curva y en Brier en NDJF y MAMJ. XGBoost gana en el puntaje de Heidke y en el hindcast de MAMJ y JASO. Se mantuvo XGBoost por el Heidke y por la estabilidad entre años. Eso no implica una superioridad general.</aside>
+</div>
+<aside>Anexo. Las dos familias dan resultados parejos. El bosque aleatorio gana en área bajo la curva y en Brier en NDJF y MAMJ. XGBoost gana en el puntaje de Heidke y en el hindcast de MAMJ y JASO. Se mantuvo XGBoost por el Heidke y por la estabilidad entre años. Eso no implica una superioridad general.</aside>
 </section>

@@ -8,15 +8,15 @@
 <p class="m w">Desarrollar y validar un sistema reproducible que estime la probabilidad de lluvia ≥ 30 mm en los 15 días siguientes</p>
 </div>
 <div class="row" style="gap:28px">
-<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">1</p><p class="m">Flujo automático de datos</p></div>
-<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">2</p><p class="m">Verificación contra el INTA</p></div>
+<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">1</p><p class="m">Automatizar la ingesta de datos</p></div>
+<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">2</p><p class="m">Verificar los datos reconstruidos</p></div>
 <div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">3</p><p class="m">Comparar dos familias de modelos</p></div>
 </div>
 <div class="row" style="gap:28px">
-<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">4</p><p class="m">Umbral por estación y evaluación</p></div>
-<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">5</p><p class="m">Reentrenamiento diario automático</p></div>
+<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">4</p><p class="m">Definir umbrales y evaluar el modelo</p></div>
+<div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">5</p><p class="m">Automatizar el reentrenamiento</p></div>
 <div class="card" style="flex-direction:row; align-items:center; gap:24px; padding:44px 32px"><p class="badge">6</p><p class="m">Servicio web e interfaz de consulta</p></div>
 </div>
 </div>
-<aside>El objetivo general fue desarrollar y validar un sistema reproducible que estime esa probabilidad para el centro de Argentina. De ahí salen seis objetivos específicos. Uno, un flujo automático que descargue y prepare los datos. Dos, verificar esa reconstrucción contra el conjunto del cliente. Tres, comparar dos familias de algoritmos, bosques aleatorios y árboles potenciados por gradiente, con el mismo esquema de validación. Cuatro, definir un umbral de alerta por estación del año y evaluar el modelo sobre un período posterior al de entrenamiento. Cinco, reentrenar todos los días sin intervención. Y seis, exponer la predicción en un servicio web con una interfaz de consulta sobre un mapa. Quedó fuera del alcance la puesta en producción.</aside>
+<aside>El objetivo general fue desarrollar y validar un sistema reproducible que estime esa probabilidad para el centro de Argentina. De él se desprenden seis objetivos específicos, que siguen el recorrido del trabajo. El primero, automatizar la descarga y la preparación de los datos. El segundo, verificar los datos reconstruidos contra el conjunto del INTA. El tercero, comparar dos familias de modelos, bosques aleatorios y árboles potenciados por gradiente, con un mismo esquema de validación. El cuarto, definir el umbral de alerta de cada estación del año y evaluar el modelo sobre un período posterior al de entrenamiento. El quinto, automatizar el reentrenamiento diario, sin intervención. Y el sexto, exponer el pronóstico mediante un servicio web con una interfaz de consulta sobre un mapa. La puesta en producción quedó fuera del alcance.</aside>
 </section>

@@ -3,22 +3,10 @@
 <p class="pg">24 / 25</p>
 <h2>Trabajo futuro</h2>
 <div class="bar"></div>
-<div class="row" style="margin-top:30px; height:600px">
-<div class="card" style="gap:34px; padding:56px 48px">
-<x-icon name="Database" style="width:88px; height:88px; color:#003D7A"></x-icon>
-<p class="t b navy">Datos</p>
-<p class="m">Reconstruir bloqueos y humedad anteriores a 2021</p>
+<div class="body fill">
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:36px; padding:24px 44px"><x-icon name="Cloud" style="width:80px; height:80px; color:#003D7A; flex:none"></x-icon><div class="col f1" style="gap:8px"><p class="m b navy">Verano</p><p class="m">Sumar variables que describan las tormentas locales</p></div></div>
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:36px; padding:24px 44px"><x-icon name="Globe" style="width:80px; height:80px; color:#003D7A; flex:none"></x-icon><div class="col f1" style="gap:8px"><p class="m b navy">Región</p><p class="m">Entrenar con otros puntos para predecir por zona</p></div></div>
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:36px; padding:24px 44px"><x-icon name="Settings" style="width:80px; height:80px; color:#003D7A; flex:none"></x-icon><div class="col f1" style="gap:8px"><p class="m b navy">Sistema</p><p class="m">Comparar cada modelo nuevo con el que está en servicio</p></div></div>
 </div>
-<div class="card" style="gap:34px; padding:56px 48px">
-<x-icon name="Cloud" style="width:88px; height:88px; color:#003D7A"></x-icon>
-<p class="t b navy">Modelo</p>
-<p class="m">Verano: sumar variables de tormentas locales</p>
-</div>
-<div class="card" style="gap:34px; padding:56px 48px">
-<x-icon name="Settings" style="width:88px; height:88px; color:#003D7A"></x-icon>
-<p class="t b navy">Sistema</p>
-<p class="m">Comparar con GFS, GEFS y ECMWF, y pasar a producción</p>
-</div>
-</div>
-<aside>El trabajo futuro tiene tres frentes. En los datos, reconstruir los bloqueos y la humedad relativa anteriores a 2021 con un reanálisis global, para no depender del conjunto histórico. En el modelo, la prioridad es el verano: hacen falta variables que describan las tormentas locales. También entrenar con otros puntos de la región, porque hoy la predicción es la misma en todo el recuadro. En el sistema, comparar contra los modelos globales en el mismo período de prueba y dar el paso a producción. El flujo se puede desplegar sin cambios en un orquestador. El servicio web y la interfaz, en cambio, necesitarían una versión definitiva.</aside>
+<aside>El trabajo futuro tiene tres frentes. El primero es el verano, que es la prioridad: hacen falta variables que describan las tormentas locales de la estación cálida. El segundo es la región. Hoy la predicción es la misma en todo el recuadro. Entrenar con series de otros puntos permitiría una predicción propia de cada zona. El tercero es el sistema. Falta un registro que compare cada modelo nuevo con el que está en servicio antes de reemplazarlo. También queda comparar contra los modelos globales en el mismo período de prueba, reconstruir con un reanálisis global los bloqueos y la humedad anteriores a 2021 y dar el paso a producción.</aside>
 </section>

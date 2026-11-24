@@ -58,12 +58,18 @@ ul.m li { margin: 10px 0; }
 .ad { width: 30px; height: 50px; background: #FF8C42; flex: none; }
 .frame { border: 4px dashed #FF8C42; border-radius: 20px; padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 20px; }
 
+/* Segmentos de una línea de tiempo: con qué se entrena y con qué se evalúa */
+.seg { border-radius: 10px; padding: 12px 6px; text-align: center; font-size: 40px; line-height: 1.2; color: #1F2D3D; }
+.seg-tr { background: #BCCDE4; }
+.seg-ev { background: #FF8C42; font-weight: 700; }
+
 /* Tablas */
 .tb { width: 100%; font-size: 40px; color: #1F2D3D; }
 .tb-s { width: 100%; font-size: 32px; color: #1F2D3D; }
 .th-row { background: #003D7A; }
 .th-row th { color: #FBFCFE; text-align: left; }
 .tb th, .tb td { padding: 0.52em 0.6em; }
+.tb-k th, .tb-k td { padding: 0.3em 0.6em; }
 .hl { background: #FFE7D3; }
 .c { text-align: center; }
 

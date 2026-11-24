@@ -18,7 +18,7 @@
 <div class="card" style="align-items:center"><p class="tag mamj">MAMJ · mar a jun</p><p class="num">0,44</p></div>
 <div class="card" style="align-items:center"><p class="tag jaso">JASO · jul a oct</p><p class="num">0,40</p></div>
 </div>
-<p class="t ctr">Un solo modelo aprende de las cuatro décadas juntas</p>
+<p class="t ctr">Un solo modelo aprende de todo el conjunto de datos</p>
 </div>
-<aside>El modelo es un único XGBoost para todo el año. XGBoost arma una suma de árboles pequeños, donde cada árbol corrige el error de los anteriores. Recibe las 38 variables del día de emisión y devuelve una probabilidad. Usar un solo modelo permite aprovechar las cuatro décadas de datos juntas. Para decidir si hay alerta, esa probabilidad se compara con un umbral, y el umbral es distinto en cada estación del año. La razón es que el evento es mucho más frecuente en verano que en invierno: va del 5 % de los días en junio al 66 % en enero. Los datos no se rebalancearon, porque eso deforma la probabilidad. Como referencia se entrenó un bosque aleatorio con el mismo esquema.</aside>
+<aside>El modelo es un único XGBoost para todo el año. XGBoost arma una suma de árboles pequeños, donde cada árbol corrige el error de los anteriores. Recibe las 38 variables del día de emisión y devuelve una probabilidad. Usar un solo modelo le permite aprender de todo el conjunto de datos, sin separarlo por estación. Para decidir si hay alerta, esa probabilidad se compara con un umbral, y el umbral es distinto en cada estación del año. La razón es que el evento es mucho más frecuente en verano que en invierno: va del 5 % de los días en junio al 66 % en enero. Los datos no se rebalancearon, porque eso deforma la probabilidad. Como referencia se entrenó un bosque aleatorio con el mismo esquema.</aside>
 </section>
