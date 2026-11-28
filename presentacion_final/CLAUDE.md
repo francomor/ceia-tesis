@@ -10,7 +10,7 @@ Guía para trabajar en `presentacion_final/`: presentación de la defensa públi
 |---|---|
 | Mazo (25 diapositivas + 1 de anexo) | Artifact Slides «Defensa PRONOSEQ»: https://claude.ai/artifact/MC5JN4LSF3Pk168E7gtAQR |
 | Guion hablado, guion del video, preguntas del jurado, lista de ensayo | Doc de Claude: https://claude.ai/artifact/FfGR59a2gXH8RLR6dvKuM5 |
-| Video de demostración (3 min) | Pendiente: lo graba el autor con el guion del Doc |
+| Video de demostración (3 min 1 s) | Artifact Motion «Video de demostración PRONOSEQ»: https://claude.ai/artifact/4oqoZao33M8WubZRtLJiKr (16 escenas con los clips de `videos_pantalla/`, subtítulos y música propia; se exporta a MP4 desde la página) |
 
 Las diapositivas no llevan notas del orador (`<aside>`): el autor pidió quitarlas el 2026-11-24. El texto hablado vive solo en el Doc.
 
@@ -86,6 +86,7 @@ Chrome headless sobre una página armada con `deck.css` + la diapositiva, reempl
 
 El guion vigente está en el Doc (sección «Guion del video») y la diapositiva 22 anuncia lo mismo; si cambia uno, cambiar el otro. Criterios fijados el 2026-11-23 a partir de la presentación de la cátedra y de los tres videos de ejemplo:
 
+- **Sin diapositivas** (pedido del autor, 2026-11-28): la única es la portada. Todo lo demás es captura real del sistema (terminal del flujo, carpetas de datos, pytest, `/docs` de la API, interfaz), como en los tres videos de ejemplo. El problema y los resultados quedan para la exposición.
 - Estructura de la cátedra: portada 5 s, introducción 40 s, desarrollo 60 s, demostración 60 s, créditos 15 s. El guion usa 3:10 en 13 escenas; duración final entre 3:00 y 3:30.
 - Tiene que entenderse sin voz: en la defensa se pasa sin sonido y queda publicado en la web del posgrado.
 - Subtítulos con un solo formato, abajo y centrados, oraciones completas de 8 a 14 palabras. Rótulo de sección aparte, arriba a la izquierda.
